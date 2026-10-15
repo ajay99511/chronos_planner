@@ -8,6 +8,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:chronosky/core/services/alarm_scheduler_service.dart';
+import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/local_scheduled_notifier.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
@@ -137,13 +138,43 @@ void main() async {
     );
   }
 
+  final audioStore = AudioStore(logger);
+
+  // Reclaims sounds nothing points at any more. Deliberately after startup
+  // rather than on delete: sounds are content-addressed, so several tasks can
+  // share one file and "delete mine" would take it from the others. Fired
+  // without awaiting — the app must not wait on housekeeping to show a frame.
+  unawaited(_sweepUnusedSounds(deps.todoRepo, audioStore, logger));
+
   runApp(MyApp(
     scheduleStateProvider: deps.scheduleStateProvider,
     scheduleRepo: deps.scheduleRepo,
     todoRepo: deps.todoRepo,
     prefRepo: deps.prefRepo,
+    audioStore: audioStore,
     logger: logger,
   ),);
+}
+
+/// Deletes saved sounds no todo item references.
+///
+/// Reads the todo list once rather than subscribing: this is a one-off at
+/// startup, and a long-lived subscription would re-sweep on every edit for no
+/// benefit. Failures are logged and swallowed — reclaiming disk space must
+/// never stop the app from starting.
+Future<void> _sweepUnusedSounds(
+  TodoRepository todoRepo,
+  AudioStore audioStore,
+  Logger logger,
+) async {
+  try {
+    final items = await todoRepo.watchTodos().first;
+    await audioStore.sweepUnreferenced(
+      items.map((item) => item.audioFilePath),
+    );
+  } catch (e, stackTrace) {
+    logger.error('Could not sweep unused sounds', e, stackTrace);
+  }
 }
 
 class _WindowHandler extends WindowListener {
@@ -187,6 +218,7 @@ class MyApp extends StatelessWidget {
   final LocalScheduleRepository scheduleRepo;
   final TodoRepository todoRepo;
   final PreferenceRepository prefRepo;
+  final AudioStore audioStore;
   final Logger logger;
 
   const MyApp({
@@ -195,6 +227,7 @@ class MyApp extends StatelessWidget {
     required this.scheduleRepo,
     required this.todoRepo,
     required this.prefRepo,
+    required this.audioStore,
     required this.logger,
   });
 
@@ -202,6 +235,10 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // One store for the whole app: the pick sites save through it and the
+        // alarm service resolves through it, so both agree on where a sound
+        // lives.
+        Provider<AudioStore>.value(value: audioStore),
         ChangeNotifierProvider.value(value: scheduleStateProvider),
         ChangeNotifierProvider(
           create: (_) => AnalyticsProvider(scheduleStateProvider, scheduleRepo),
@@ -224,7 +261,8 @@ class MyApp extends StatelessWidget {
           lazy: false,
         ),
         ChangeNotifierProvider(
-          create: (_) => AlarmSchedulerService(todoRepo, logger),
+          create: (_) =>
+              AlarmSchedulerService(todoRepo, logger, audioStore: audioStore),
           lazy: false, // Alarms must arm at startup, not on first UI access.
         ),
         ChangeNotifierProvider(

@@ -99,6 +99,23 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **A picked alarm sound stopped working after a while.** The file picker
+  returns a path into the app's *cache*, which Android empties whenever it
+  wants storage — so a sound you chose worked when you set it and was silently
+  gone days later, reported as if you had moved your own file. Picked sounds
+  are now copied into app storage, stored once however many tasks use them,
+  and resolved at playback. Sounds nothing references any more are reclaimed at
+  startup. Picking a file that is empty, unreadable, or over 20 MB now says so
+  instead of failing quietly.
+- **A sample alarm could ring if you switched it on.** The operating-system
+  schedule excluded sample content but the in-app path did not, so a sample
+  alarm armed with a future time would have gone off while the app was open and
+  stayed silent once it closed — and a past one was reported as a *missed*
+  alarm for something you never created.
+- **A hidden sample plan kept writing tasks into your week.** If a starter plan
+  was set to repeat and sample content was then switched off, the plan vanished
+  from the library while still creating tasks every day, with nothing visible
+  to trace them to. Tasks already created are left alone.
 - **Editing a task opened the time picker on 09:00** instead of the task's own
   start and end time. The row displaying the time was right, so the only clue
   was the dial — and confirming it without touching anything silently rewrote

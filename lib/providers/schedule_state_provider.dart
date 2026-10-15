@@ -13,6 +13,7 @@ import 'package:chronosky/data/repositories/schedule_repository.dart';
 import 'package:chronosky/data/repositories/template_repository.dart';
 import 'package:chronosky/data/repositories/preference_repository.dart';
 import 'package:chronosky/domain/clock_time.dart';
+import 'package:chronosky/providers/settings_provider.dart';
 
 enum UndoType { deleteTask, clearDay }
 
@@ -160,6 +161,8 @@ class ScheduleStateProvider extends ChangeNotifier {
             _sortOrder = val == 'desc' ? SortOrder.desc : SortOrder.asc,
         onFailure: (f) => _logger.warning('Failed to load sort order'),
       );
+
+      await _loadDemoVisibility();
 
       dismissResult.fold(
         onSuccess: (val) => _dismissedRecurring = _decodeDismissals(val),
@@ -770,8 +773,36 @@ class ScheduleStateProvider extends ChangeNotifier {
     );
   }
 
+  /// Whether sample content is currently shown.
+  ///
+  /// Read straight from preferences rather than taken from `SettingsProvider`,
+  /// so this provider does not depend on another one; the key is shared as a
+  /// constant so the two cannot drift apart.
+  bool _demoVisible = true;
+
+  Future<void> _loadDemoVisibility() async {
+    final result = await _prefRepo.get(SettingsProvider.demoVisiblePrefKey);
+    _demoVisible = result.fold(
+      // Absent means a first run, where samples are shown.
+      onSuccess: (value) => value == null || value == 'true',
+      onFailure: (f) {
+        _logger.warning('Could not read demo visibility: ${f.message}');
+        return true;
+      },
+    );
+  }
+
   Future<void> _applyRecurringTemplates() async {
-    final recurring = _templates.where((t) => t.isRecurring).toList();
+    // A hidden sample must not keep writing tasks into the week. The plan is
+    // gone from the library, so tasks appearing from it have no traceable
+    // source — the user cannot find what is creating them, let alone stop it.
+    //
+    // Only future creation is suppressed: tasks already applied stay, because
+    // they are in the user's schedule and deleting them would be the data loss
+    // the demo switch exists to avoid.
+    final recurring = _templates
+        .where((t) => t.isRecurring && (_demoVisible || !t.isDemo))
+        .toList();
     for (final tmpl in recurring) {
       for (int i = 0; i < _weekPlan.length; i++) {
         final weekday = _weekPlan[i].date.weekday - 1; // 0-indexed Mon=0

@@ -1,4 +1,9 @@
 import 'package:chronosky/core/result.dart';
+import 'dart:io';
+
+import 'package:chronosky/core/services/alarm_output.dart';
+import 'package:chronosky/core/services/alarm_scheduler_service.dart';
+import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
 import 'package:chronosky/core/services/scheduled_notifier.dart';
@@ -26,6 +31,7 @@ Future<void> pumpWithProviders(
   AnalyticsProvider? analyticsProvider,
   NotificationCoordinator? notificationCoordinator,
   SettingsProvider? settingsProvider,
+  AlarmSchedulerService? alarmSchedulerService,
   Size surfaceSize = const Size(1200, 900),
   bool reduceMotion = false,
 }) async {
@@ -35,6 +41,9 @@ Future<void> pumpWithProviders(
   await tester.pumpWidget(
     MultiProvider(
       providers: [
+        // The sound pickers read this. Pointed at a temp directory so no test
+        // reaches the real documents directory or writes outside its sandbox.
+        Provider<AudioStore>.value(value: _inertAudioStore()),
         ChangeNotifierProvider<ScheduleStateProvider>.value(
           value: scheduleProvider,
         ),
@@ -55,6 +64,11 @@ Future<void> pumpWithProviders(
         // case to lay out.
         ChangeNotifierProvider<SettingsProvider>.value(
           value: settingsProvider ?? _inertSettings(),
+        ),
+        // Needed to pump the app shell itself, which shows the ringing-alarm
+        // overlay. Backed by a silent output so no test reaches just_audio.
+        ChangeNotifierProvider<AlarmSchedulerService>.value(
+          value: alarmSchedulerService ?? _inertAlarmService(),
         ),
       ],
       child: MaterialApp(
@@ -100,6 +114,43 @@ NotificationCoordinator _inertCoordinator() {
   );
   addTearDown(coordinator.dispose);
   return coordinator;
+}
+
+/// An audio store confined to a temporary directory, removed afterwards.
+AudioStore _inertAudioStore() {
+  final dir = Directory.systemTemp.createTempSync('chronos_harness_audio');
+  addTearDown(() {
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+  });
+  return AudioStore(const NoOpLogger(), baseDirectory: dir);
+}
+
+/// Keeps `just_audio` and `window_manager` out of a widget test.
+class _SilentAlarmOutput implements AlarmOutput {
+  @override
+  Future<void> playLooping(String path) async {}
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> bringToFront() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// An alarm service that watches nothing and can make no sound.
+AlarmSchedulerService _inertAlarmService() {
+  final todoRepo = MockTodoRepository();
+  stubTodoRepoEmpty(todoRepo);
+  final service = AlarmSchedulerService(
+    todoRepo,
+    const NoOpLogger(),
+    output: _SilentAlarmOutput(),
+  );
+  addTearDown(service.dispose);
+  return service;
 }
 
 /// Settings over fresh mocks, with nothing stored.

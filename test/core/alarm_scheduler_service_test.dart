@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/core/services/alarm_output.dart';
+import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/alarm_scheduler_service.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/data/models/todo_item_model.dart';
+import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -47,9 +50,13 @@ void main() {
   late StreamController<List<TodoItem>> alarms;
   late _FakeAlarmOutput output;
 
+  /// Stands in for the documents directory when a sound path is resolved.
+  late Directory audioBase;
+
   setUpAll(registerCommonFallbacks);
 
   setUp(() {
+    audioBase = Directory.systemTemp.createTempSync('chronos_alarm_audio');
     repo = MockTodoRepository();
     output = _FakeAlarmOutput();
     // Broadcast so a retry can resubscribe, matching Drift's watch().
@@ -60,7 +67,10 @@ void main() {
         .thenAnswer((_) async => const Success(null));
   });
 
-  tearDown(() => alarms.close());
+  tearDown(() {
+    alarms.close();
+    if (audioBase.existsSync()) audioBase.deleteSync(recursive: true);
+  });
 
   AlarmSchedulerService service({
     Duration retryBaseDelay = const Duration(milliseconds: 10),
@@ -69,6 +79,12 @@ void main() {
         repo,
         const NoOpLogger(),
         output: output,
+        // An explicit base directory, so locating a sound never reaches
+        // getApplicationDocumentsDirectory (no platform channel in a unit
+        // test) and so the fixture path resolves identically on Windows and
+        // on a POSIX CI runner — `p.isAbsolute` disagrees about "C:/..."
+        // between the two.
+        audioStore: AudioStore(const NoOpLogger(), baseDirectory: audioBase),
         retryBaseDelay: retryBaseDelay,
       );
 
@@ -197,6 +213,89 @@ void main() {
       await pumpEventQueue();
 
       expect(subject.ringing?.id, 'soonest');
+    });
+  });
+
+  group('locating a picked sound', () {
+    test('a relative stored path is made absolute before playback', () async {
+      // Sounds are persisted relative to the documents directory, because an
+      // app sandbox path is not stable across a reinstall or a restore. The
+      // platform needs a real path, so it is rebuilt here.
+      final soundsDir = Directory(p.join(audioBase.path, 'sounds'))
+        ..createSync(recursive: true);
+      final file = File(p.join(soundsDir.path, 'abc123.mp3'))
+        ..writeAsBytesSync([1, 2, 3]);
+
+      final subject = service();
+      addTearDown(subject.dispose);
+
+      alarms.add([
+        alarm(at: DateTime.now(), audioFilePath: 'sounds/abc123.mp3'),
+      ]);
+      await pumpEventQueue();
+
+      expect(output.played, [file.path]);
+    });
+
+    test('a legacy absolute path is played unchanged', () async {
+      // Rows written before sounds were copied into app storage hold whatever
+      // file_picker returned; they keep working while the file survives.
+      final legacy = File(p.join(audioBase.path, 'legacy.mp3'))
+        ..writeAsBytesSync([9]);
+
+      final subject = service();
+      addTearDown(subject.dispose);
+
+      alarms.add([alarm(at: DateTime.now(), audioFilePath: legacy.path)]);
+      await pumpEventQueue();
+
+      expect(output.played, [legacy.path]);
+    });
+  });
+
+  group('sample content', () {
+    test('a demo alarm never rings, even when armed for the future', () async {
+      // The OS path excludes demo rows unconditionally. If this path did not,
+      // a sample alarm the user switched on would ring while the app was open
+      // and go silent the moment it closed.
+      final subject = service();
+      addTearDown(subject.dispose);
+
+      alarms.add([
+        alarm(at: DateTime.now().add(const Duration(milliseconds: 20)))
+            .copyWith(isDemo: true),
+      ]);
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+
+      expect(subject.ringing, isNull);
+      expect(output.played, isEmpty);
+    });
+
+    test('a past demo alarm is not reported as missed', () async {
+      // Telling someone they missed an alarm they never created is worse than
+      // saying nothing.
+      final subject = service();
+      addTearDown(subject.dispose);
+
+      alarms.add([
+        alarm(at: DateTime.now().subtract(const Duration(hours: 2)))
+            .copyWith(isDemo: true),
+      ]);
+      await pumpEventQueue();
+
+      expect(subject.missedAlarms, isEmpty);
+    });
+
+    test('an identical non-demo alarm still rings', () async {
+      // Proves the exclusions above are the demo flag doing the work.
+      final subject = service();
+      addTearDown(subject.dispose);
+
+      alarms.add([alarm(at: DateTime.now())]);
+      await pumpEventQueue();
+
+      expect(subject.ringing, isNotNull);
     });
   });
 
