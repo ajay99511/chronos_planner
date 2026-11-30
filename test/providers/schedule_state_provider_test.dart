@@ -9,6 +9,7 @@ import 'package:chronosky/data/repositories/schedule_repository.dart';
 import 'package:chronosky/data/repositories/template_repository.dart';
 import 'package:chronosky/data/repositories/preference_repository.dart';
 import 'package:chronosky/providers/schedule_state_provider.dart';
+import 'package:chronosky/providers/settings_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -342,6 +343,76 @@ void main() {
       expect(added, hasLength(1));
       expect(added.single.reminderEnabled, isTrue);
       expect(added.single.reminderLeadMinutes, 30);
+    });
+
+    group('hidden sample plans', () {
+      /// A recurring template, optionally flagged as sample content.
+      PlanTemplate recurringTemplate({required bool isDemo}) => PlanTemplate(
+            id: isDemo ? 'sample' : 'mine',
+            name: isDemo ? 'Weekday Essentials' : 'My plan',
+            description: '',
+            isDemo: isDemo,
+            // Every weekday index, so it applies whatever today is.
+            activeDays: const [0, 1, 2, 3, 4, 5, 6],
+            tasks: [
+              TemplateTask(
+                id: 'tt-${isDemo ? 'sample' : 'mine'}',
+                templateId: isDemo ? 'sample' : 'mine',
+                title: 'Block',
+                startTime: '09:00',
+                endTime: '10:00',
+                type: TaskType.work,
+              ),
+            ],
+          );
+
+      Future<List<Task>> loadWith({
+        required bool isDemo,
+        required bool demoVisible,
+      }) async {
+        when(() => mockTemplateRepo.getAllTemplates()).thenAnswer(
+          (_) async => Success([recurringTemplate(isDemo: isDemo)]),
+        );
+        when(() => mockPrefRepo.get(SettingsProvider.demoVisiblePrefKey))
+            .thenAnswer((_) async => Success(demoVisible.toString()));
+
+        final applied = <Task>[];
+        when(() => mockScheduleRepo.addTasksToDate(any(), any()))
+            .thenAnswer((inv) async {
+          applied.addAll(inv.positionalArguments[1] as List<Task>);
+          return const Success(null);
+        });
+
+        provider = ScheduleStateProvider(
+          scheduleRepo: mockScheduleRepo,
+          templateRepo: mockTemplateRepo,
+          prefRepo: mockPrefRepo,
+          logger: mockLogger,
+        );
+        await provider.loadData();
+        await pumpEventQueue();
+        return applied;
+      }
+
+      test('a hidden sample plan stops writing tasks into the week', () async {
+        // The plan is gone from the library, so tasks appearing from it have
+        // no traceable source — the user cannot find what creates them.
+        final applied = await loadWith(isDemo: true, demoVisible: false);
+
+        expect(applied, isEmpty);
+      });
+
+      test('a visible sample plan still recurs', () async {
+        final applied = await loadWith(isDemo: true, demoVisible: true);
+
+        expect(applied, isNotEmpty);
+      });
+
+      test('your own recurring plan is never suppressed', () async {
+        final applied = await loadWith(isDemo: false, demoVisible: false);
+
+        expect(applied, isNotEmpty);
+      });
     });
 
     group('starter templates', () {

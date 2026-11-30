@@ -42,6 +42,13 @@ class LocalScheduledNotifier implements ScheduledNotifier {
     enableVibration: true,
   );
 
+  /// The reminder channel id used before tones existed.
+  ///
+  /// Removed on first run of this build so it stops cluttering the user's
+  /// notification settings. Kept as a literal because the id is history: it
+  /// can never be derived from the current scheme.
+  static const String _legacyReminderChannelId = 'chronos_reminders';
+
   /// The reminder tone whose channel is currently in place, if any.
   ///
   /// Tracked so [sync] can skip the channel churn when nothing changed, which
@@ -110,7 +117,7 @@ class LocalScheduledNotifier implements ScheduledNotifier {
 
   @override
   Future<void> initialise() async {
-    if (_initialised) return;
+    if (_initialised || kIsWeb) return;
 
     // zonedSchedule needs a real IANA zone. Without it tz.local is UTC and
     // every notification fires at the wrong wall-clock time; a fixed offset
@@ -135,7 +142,22 @@ class LocalScheduledNotifier implements ScheduledNotifier {
 
     // Only the alarm channel here. The reminder channel depends on the tone
     // the user has chosen, which sync() knows and initialise() does not.
-    await _android?.createNotificationChannel(_alarmChannel);
+    final android = _android;
+    if (android != null) {
+      await android.createNotificationChannel(_alarmChannel);
+      // An earlier build used a single un-versioned reminder channel with no
+      // custom sound. It is not referenced any more, but a channel the app
+      // stops using does not disappear — it stays listed under the app's
+      // notification settings forever, and a stale channel with no sound is
+      // exactly the thing to blame when a tone seems not to work.
+      try {
+        await android.deleteNotificationChannel(
+          channelId: _legacyReminderChannelId,
+        );
+      } catch (e) {
+        _logger.debug('No legacy reminder channel to remove: $e');
+      }
+    }
     _initialised = true;
   }
 
@@ -171,6 +193,7 @@ class LocalScheduledNotifier implements ScheduledNotifier {
 
   @override
   Future<bool> requestPermission() async {
+    if (kIsWeb) return false;
     final android = _android;
     if (android == null) return hasPermission();
 
@@ -194,6 +217,7 @@ class LocalScheduledNotifier implements ScheduledNotifier {
     List<ScheduledNotification> items, {
     ReminderTone reminderTone = ReminderTone.fallback,
   }) async {
+    if (kIsWeb) return;
     await initialise();
     // The zone can change without the process restarting, and a stale zone
     // silently offsets everything scheduled below.
@@ -262,7 +286,42 @@ class LocalScheduledNotifier implements ScheduledNotifier {
   }
 
   @override
+  Future<void> previewReminderTone({
+    required ReminderTone reminderTone,
+  }) async {
+    if (kIsWeb) return;
+    await initialise();
+    // The channel has to exist, and carry this tone's sound, before anything
+    // posted against it can make a noise.
+    await _installReminderChannel(reminderTone);
+
+    try {
+      await _plugin.show(
+        id: notificationIdFor('preview:${reminderTone.name}'),
+        title: 'Reminder sound',
+        body: reminderTone.ringsForTenSeconds
+            ? '${reminderTone.label} — rings for about ten seconds.'
+            : '${reminderTone.label} — the short sound your phone uses.',
+        payload: 'preview:${reminderTone.name}',
+        notificationDetails: _detailsFor(
+          ScheduledNotification(
+            kind: ScheduledNotificationKind.reminder,
+            ownerId: 'preview',
+            title: 'Reminder sound',
+            body: '',
+            fireAt: DateTime.now(),
+          ),
+          reminderTone,
+        ),
+      );
+    } catch (e, stackTrace) {
+      _logger.error('Could not show the tone preview', e, stackTrace);
+    }
+  }
+
+  @override
   Future<void> cancelAll() async {
+    if (kIsWeb) return;
     try {
       await _plugin.cancelAll();
     } catch (e, stackTrace) {

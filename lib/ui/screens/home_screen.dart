@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -88,7 +89,7 @@ class _ChronosHomeState extends State<ChronosHome>
       _isFocusMode = !_isFocusMode;
     });
 
-    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    if (!kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
       if (_isFocusMode) {
         await windowManager.setAlwaysOnTop(true);
         await windowManager.setSize(const Size(320, 200));

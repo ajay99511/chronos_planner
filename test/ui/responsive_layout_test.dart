@@ -1,6 +1,7 @@
 import 'package:chronosky/providers/analytics_provider.dart';
 import 'package:chronosky/providers/todo_provider.dart';
 import 'package:chronosky/ui/screens/analytics_view.dart';
+import 'package:chronosky/ui/screens/home_screen.dart';
 import 'package:chronosky/ui/screens/schedule_view.dart';
 import 'package:chronosky/ui/screens/settings_view.dart';
 import 'package:chronosky/ui/screens/todo_list_view.dart';
@@ -45,6 +46,10 @@ void main() {
 
   /// Screens are built lazily so each case gets a fresh widget.
   final screens = <String, Widget Function()>{
+    // The shell first: it is what the user actually sees, and the navigation
+    // chrome is what a new destination can overflow. A gate that only covered
+    // individual screens would not have noticed a fifth tab being added.
+    'App shell': () => const ChronosHome(),
     'Schedule': () => const ScheduleView(),
     'WorkPlans': () => const WorkPlansView(),
     'Analytics': () => const AnalyticsView(),

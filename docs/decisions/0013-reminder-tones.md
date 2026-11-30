@@ -44,6 +44,51 @@ Three platform facts shaped everything:
 | One channel, swap the sound | Impossible — see fact 2. |
 | Send the user to Android's channel settings to pick any system sound | Rejected for now: it needs an intent the plugin does not expose, and it cannot offer a ten-second sound, which is the point of the feature. Still the honest escape hatch if an arbitrary file is ever wanted. |
 
+## A per-task picked song, and the line it cannot cross
+
+The request extended to "I pick a song and it is saved for that task". Half of
+that is now true and half of it is not possible, so the line is worth stating
+precisely.
+
+**A notification's sound belongs to its channel, and on API 26+ an individual
+notification cannot override it.** `AndroidNotificationDetails.sound` is only
+honoured below API 26. So a sound that differs *per task* can only be delivered
+by a channel per task — unbounded channels, each appearing separately in the
+user's system settings, created and destroyed as tasks come and go. That is not
+a trade-off worth making; it is a mess.
+
+| | App in the foreground | App backgrounded or killed |
+|---|---|---|
+| Per-task picked song | **Yes** — `just_audio` plays the stored file | **No** — the channel owns the sound |
+| One global picked song | Yes | **Possible**, via one extra channel with a `UriAndroidNotificationSound` |
+| Bundled 10s tone | Yes | **Yes** — this is what ships |
+
+What is therefore built:
+
+- **Picked sounds are stored durably and play in the foreground**, which is
+  where the existing alarm overlay already lives. This is the half that works
+  per task, and it is the half that was broken — see below.
+- **The app-closed case uses the chosen bundled tone**, globally. A user who
+  wants their own song when the app is closed needs it as a *global* choice;
+  that is a one-channel extension of `ReminderTone`, not a per-task one, and is
+  not built yet.
+
+### The bug this uncovered
+
+`file_picker` does not return a path to the file the user chose. On Android it
+copies the content into the app's **cache** directory and returns that path,
+and Android empties the cache whenever it wants storage. Both pick sites stored
+that path directly, so a picked sound worked when it was set and was silently
+gone days later — surfacing as `SoundFailure.fileMissing`, which reads as if
+the *user* moved their own file.
+
+`AudioStore` fixes it: the bytes are copied into the documents directory,
+content-addressed as `sounds/<sha1>.<ext>` so the same song on ten tasks is one
+file, with POSIX separators so a row written on desktop still resolves on
+Android, and swept at startup for anything no row references. Paths are stored
+**relative**, because an app's sandbox directory is not stable across a
+reinstall or a device-to-device restore.
+
 ## Consequences
 
 - Three bundled tones at 10.0 s, 16 kHz mono, ~313 KB each (~940 KB of APK).

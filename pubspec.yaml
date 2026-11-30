@@ -30,6 +30,10 @@ dependencies:
   # Pinned to the versions pubspec.lock already resolves. `any` let these
   # cross minor versions unreviewed -- meta moved 1.17 -> 1.19 during a routine
   # `pub get` -- and sqlite3 is the native engine behind all persistence.
+  # Content-addresses user-picked sounds so the same song assigned to several
+  # tasks is stored once. Already present transitively; declared because this
+  # app imports it directly.
+  crypto: ^3.0.7
   meta: ^1.19.0
   sqlite3: ^2.9.4
   flutter_local_notifications: ^22.3.1

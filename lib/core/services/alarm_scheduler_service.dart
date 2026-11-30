@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:chronosky/core/services/alarm_output.dart';
+import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/data/models/todo_item_model.dart' as domain;
 import 'package:chronosky/data/repositories/todo_repository.dart';
@@ -35,8 +36,10 @@ class AlarmSchedulerService extends ChangeNotifier {
     this._repository,
     this._logger, {
     AlarmOutput? output,
+    AudioStore? audioStore,
     Duration retryBaseDelay = const Duration(seconds: 1),
   })  : _output = output ?? PlatformAlarmOutput(),
+        _audioStore = audioStore ?? AudioStore(_logger),
         _retryBaseDelay = retryBaseDelay {
     _subscribe();
   }
@@ -44,6 +47,14 @@ class AlarmSchedulerService extends ChangeNotifier {
   final TodoRepository _repository;
   final Logger _logger;
   final AlarmOutput _output;
+
+  /// Turns a stored sound path into one the platform can open.
+  ///
+  /// A picked sound is persisted as a path *relative* to the documents
+  /// directory, because an app's sandbox path is not stable across a reinstall
+  /// or a device restore. It has to be made absolute again here, at the moment
+  /// of playback.
+  final AudioStore _audioStore;
   final Duration _retryBaseDelay;
 
   static const Duration _missedGrace = Duration(minutes: 1);
@@ -133,6 +144,13 @@ class AlarmSchedulerService extends ChangeNotifier {
 
   /// (Re)arms the timer for the soonest enabled future alarm. Runs after
   /// every repository change, so edits/deletes/toggles take effect at once.
+  ///
+  /// Sample content is skipped, matching `schedulableAlarms` on the OS side.
+  /// The two paths have to agree: if only the OS path excluded demo rows, a
+  /// sample alarm the user switched on would ring while the app was open and
+  /// stay silent once it closed — the worst of both behaviours — and a
+  /// past-dated one would be reported as a *missed* alarm for something they
+  /// never created. See docs/decisions/0014-demo-data.md.
   void _rearm() {
     _armed?.cancel();
     _armed = null;
@@ -142,7 +160,7 @@ class AlarmSchedulerService extends ChangeNotifier {
     domain.TodoItem? next;
     for (final alarm in _alarms) {
       final at = alarm.scheduledAt;
-      if (!alarm.enabled || at == null) continue;
+      if (alarm.isDemo || !alarm.enabled || at == null) continue;
       if (at.isBefore(now.subtract(_missedGrace))) {
         // Missed while the app was closed or asleep. Disarm so it cannot
         // ambush the user later, but record it so they are told.
@@ -195,7 +213,12 @@ class AlarmSchedulerService extends ChangeNotifier {
 
     if (alarm.audioFilePath.isNotEmpty) {
       try {
-        await _output.playLooping(alarm.audioFilePath);
+        // Located, not existence-checked: AlarmOutput distinguishes a missing
+        // file from an unsupported platform, and that diagnosis is what tells
+        // the user whether to re-pick their sound.
+        await _output.playLooping(
+          await _audioStore.locate(alarm.audioFilePath),
+        );
       } on SoundException catch (e) {
         _logger.warning('Alarm sound failed (${e.reason.name}): ${e.cause}');
         if (_disposed) return;

@@ -171,6 +171,28 @@ class NotificationCoordinator extends ChangeNotifier {
     );
   }
 
+  /// Posts a reminder now, so the chosen tone can actually be heard.
+  ///
+  /// A channel's sound is played by the OS when a notification is posted; it
+  /// is not app audio, and the tone files are Android raw resources that
+  /// Flutter cannot read. So hearing a tone means posting a notification, and
+  /// that is also the most honest test available — it exercises permission,
+  /// the channel and the sound in one go.
+  ///
+  /// Returns false when the OS would drop it, so the caller can say why
+  /// instead of leaving the user tapping a silent button.
+  Future<bool> previewReminderTone() async {
+    final granted = await ensureNotificationPermission();
+    if (!granted) return false;
+    try {
+      await _notifier.previewReminderTone(reminderTone: _reminderTone);
+      return true;
+    } catch (e, stackTrace) {
+      _logger.error('Could not preview the reminder tone', e, stackTrace);
+      return false;
+    }
+  }
+
   void _subscribe() {
     _alarmSub?.cancel();
     _scheduleSub?.cancel();
