@@ -47,6 +47,19 @@ abstract class ScheduledNotifier {
     ReminderTone reminderTone,
   });
 
+  /// Shows a reminder on [reminderTone]'s channel immediately.
+  ///
+  /// The only way to actually hear a reminder tone. A channel's sound is
+  /// played by the operating system when a notification is posted — it is not
+  /// app audio, so nothing in Dart can play it directly, and the tone files
+  /// are Android raw resources that Flutter cannot read at all.
+  ///
+  /// Exists so the sound can be confirmed on a device without waiting for a
+  /// real reminder: it exercises the whole delivery path — permission, the
+  /// channel, the sound, its length — which is exactly what is otherwise only
+  /// discoverable by setting a task and waiting.
+  Future<void> previewReminderTone({required ReminderTone reminderTone});
+
   /// Removes every scheduled notification.
   Future<void> cancelAll();
 }
@@ -71,6 +84,11 @@ class NoOpScheduledNotifier implements ScheduledNotifier {
   Future<void> sync(
     List<ScheduledNotification> items, {
     ReminderTone reminderTone = ReminderTone.fallback,
+  }) async {}
+
+  @override
+  Future<void> previewReminderTone({
+    required ReminderTone reminderTone,
   }) async {}
 
   @override

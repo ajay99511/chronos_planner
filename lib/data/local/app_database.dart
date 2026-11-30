@@ -1,13 +1,7 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
 import 'package:meta/meta.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart';
-import 'package:sqlite3_flutter_libs/sqlite3_flutter_libs.dart';
 
+import 'package:chronosky/data/local/connection/connection.dart';
 import 'package:chronosky/data/local/tables.dart';
 import 'package:chronosky/data/local/daos/task_dao.dart';
 import 'package:chronosky/data/local/daos/day_plan_dao.dart';
@@ -87,7 +81,7 @@ part 'app_database.g.dart';
   daos: [TaskDao, DayPlanDao, TemplateDao, PreferenceDao, TodoItemDao],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase._() : super(_openConnection());
+  AppDatabase._() : super(openConnection());
 
   @visibleForTesting
   AppDatabase.forTesting(DatabaseConnection super.connection);
@@ -693,23 +687,4 @@ class AppDatabase extends _$AppDatabase {
           }
         },
       );
-}
-
-LazyDatabase _openConnection() {
-  return LazyDatabase(() async {
-    final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'chronos_planner.sqlite'));
-
-    if (Platform.isAndroid) {
-      // Work around limitations on old Android versions
-      await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
-
-      // SQLite needs a place to store temporary files for large transactions/migrations
-      // The default /tmp is not accessible on Android due to sandboxing.
-      final cachebase = (await getTemporaryDirectory()).path;
-      sqlite3.tempDirectory = cachebase;
-    }
-
-    return NativeDatabase.createInBackground(file);
-  });
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:just_audio/just_audio.dart';
 import 'package:window_manager/window_manager.dart';
@@ -37,12 +38,12 @@ class SoundException implements Exception {
       '${cause == null ? '' : ': $cause'}';
 }
 
-/// True on platforms where `just_audio` has no implementation.
+/// True on platforms where local file audio playback is supported.
 ///
 /// Checked up front rather than discovered by catching, so the app can tell a
 /// user their sound will not play *before* they rely on it.
 bool get audioSupportedOnThisPlatform =>
-    !(Platform.isWindows || Platform.isLinux);
+    !kIsWeb && !(Platform.isWindows || Platform.isLinux);
 
 /// Everything a firing alarm needs from the outside world: a looping sound and
 /// the user's attention.
@@ -106,7 +107,10 @@ class PlatformAlarmOutput implements AlarmOutput {
 
   @override
   Future<void> bringToFront() async {
-    if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) return;
+    if (kIsWeb ||
+        (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS)) {
+      return;
+    }
     await windowManager.show();
     await windowManager.focus();
   }

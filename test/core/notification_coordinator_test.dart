@@ -49,6 +49,14 @@ class _FakeNotifier implements ScheduledNotifier {
     lastTone = reminderTone;
   }
 
+  List<ReminderTone> previewed = [];
+
+  @override
+  Future<void> previewReminderTone({
+    required ReminderTone reminderTone,
+  }) async =>
+      previewed.add(reminderTone);
+
   @override
   Future<void> cancelAll() async => cancelAllCount++;
 }
@@ -70,6 +78,11 @@ class _FailingNotifier implements ScheduledNotifier {
     ReminderTone reminderTone = ReminderTone.fallback,
   }) async =>
       throw Exception('no platform');
+
+  @override
+  Future<void> previewReminderTone({
+    required ReminderTone reminderTone,
+  }) async {}
 
   @override
   Future<void> cancelAll() async {}
@@ -426,6 +439,41 @@ void main() {
       await pumpEventQueue();
 
       expect(notifier.syncCount, before);
+    });
+  });
+
+  group('hearing the tone', () {
+    test('posts the currently chosen tone', () async {
+      final subject = coordinator(withPrefs: prefsWithTone(null));
+      addTearDown(subject.dispose);
+      await pumpEventQueue();
+      await subject.setReminderTone(ReminderTone.marimba);
+
+      final delivered = await subject.previewReminderTone();
+
+      expect(delivered, isTrue);
+      expect(notifier.previewed, [ReminderTone.marimba]);
+    });
+
+    test('asks for permission first, and reports a refusal', () async {
+      // Otherwise the user taps a button, hears nothing, and has no idea the
+      // OS dropped it.
+      notifier.permitted = false;
+      notifier.grantOnRequest = false;
+      final subject = coordinator(withPrefs: prefsWithTone(null));
+      addTearDown(subject.dispose);
+
+      final delivered = await subject.previewReminderTone();
+
+      expect(delivered, isFalse);
+      expect(notifier.previewed, isEmpty);
+    });
+
+    test('a platform that cannot deliver does not throw', () async {
+      final subject = coordinator(withNotifier: _FailingNotifier());
+      addTearDown(subject.dispose);
+
+      await expectLater(subject.previewReminderTone(), completes);
     });
   });
 

@@ -110,7 +110,7 @@ void main() async {
 
   logger.info('App starting...');
 
-  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
     await windowManager.ensureInitialized();
     WindowOptions windowOptions = const WindowOptions(
       size: Size(1200, 800),
@@ -132,7 +132,7 @@ void main() async {
 
   final deps = await composeDependencies(logger: logger);
 
-  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
     windowManager.addListener(
       _WindowHandler(deps.scheduleStateProvider, deps.db, logger),
     );

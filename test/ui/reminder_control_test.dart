@@ -38,6 +38,11 @@ class _FakeNotifier implements ScheduledNotifier {
   }) async {}
 
   @override
+  Future<void> previewReminderTone({
+    required ReminderTone reminderTone,
+  }) async {}
+
+  @override
   Future<void> cancelAll() async {}
 }
 

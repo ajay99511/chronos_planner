@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -152,7 +153,7 @@ class AudioStore {
   /// For the UI, which should show a picked sound as lost *before* the alarm
   /// fires rather than after.
   Future<bool> exists(String stored) async {
-    if (stored.isEmpty) return false;
+    if (kIsWeb || stored.isEmpty) return false;
     return File(await locate(stored)).exists();
   }
 
@@ -167,6 +168,7 @@ class AudioStore {
   /// Returns the number of files removed. Never throws: reclaiming disk space
   /// is housekeeping, and failing it must not stop the app from starting.
   Future<int> sweepUnreferenced(Iterable<String> referenced) async {
+    if (kIsWeb) return 0;
     try {
       final dir = await _soundsDir();
       // Compared by basename so a relative path, an absolute one and a

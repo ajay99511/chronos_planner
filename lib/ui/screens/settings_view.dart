@@ -122,6 +122,30 @@ class _Section extends StatelessWidget {
 class _ReminderToneSection extends StatelessWidget {
   const _ReminderToneSection();
 
+  /// Plays the chosen tone by posting a real reminder.
+  ///
+  /// There is no way to make the sound audible from inside the app: a
+  /// channel's sound belongs to the operating system, and the tone files are
+  /// Android raw resources Flutter cannot read. Posting a notification is
+  /// therefore both the only option and the most useful one — it proves
+  /// permission, the channel and the sound all work.
+  Future<void> _play(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final delivered =
+        await context.read<NotificationCoordinator>().previewReminderTone();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          delivered
+              ? 'Sent a test reminder. If you hear nothing, check your '
+                  'notification volume and Do Not Disturb.'
+              : 'Notifications are off, so the test could not be delivered.',
+        ),
+        duration: const Duration(seconds: 5),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final coordinator = context.watch<NotificationCoordinator>();
@@ -166,6 +190,24 @@ class _ReminderToneSection extends StatelessWidget {
                       .copyWith(color: AppColors.textSecondary, fontSize: 12),
                 ),
               ),
+            // Not a per-row play button: the sound comes from the channel the
+            // *chosen* tone owns, so what can be heard is the current
+            // selection, not an arbitrary row.
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => _play(context),
+                icon: const Icon(Icons.volume_up_rounded, size: 18),
+                label: const Text('Hear it'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.neonBlue,
+                  side: BorderSide(
+                    color: AppColors.neonBlue.withValues(alpha: 0.4),
+                  ),
+                ),
+              ),
+            ),
             ],
           ),
         ),
