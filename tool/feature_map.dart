@@ -378,6 +378,11 @@ class FeatureMap {
           problems.add('${f.id}: depends_on unknown feature "$d"');
         }
         if (d == f.id) problems.add('${f.id}: depends on itself');
+        if (byId[d]?.isFoundation ?? false) {
+          problems.add(
+            '${f.id}: remove "$d" from depends_on -- foundation is implicit',
+          );
+        }
       }
       void globsMustMatch(
         String field,
@@ -528,6 +533,16 @@ class FeatureMap {
       ...?testOwners[path],
       ...?assetOwners[path],
     };
+    // A deleted file is in no ownership index (those cover files on disk), but
+    // the manifest's globs still name it -- and a deletion is a change too.
+    if (result.isEmpty) {
+      for (final f in features) {
+        if ([...f.files, ...f.tests, ...f.assets]
+            .any((g) => globToRegExp(g).hasMatch(path))) {
+          result.add(f.id);
+        }
+      }
+    }
     final adr = RegExp(r'^docs/decisions/(\d{4})-').firstMatch(path);
     if (adr != null) {
       result.addAll(
