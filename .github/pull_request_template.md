@@ -90,6 +90,8 @@ needs saying out loud, because it cannot be reverted by a revert.
 
 ## Docs
 
+- [ ] `dart run tool/feature_map.dart check` passes; any new `depends_on` is intended
+      <!-- `dart run tool/feature_map.dart impact` lists touched features, risks and tests to run. -->
 - [ ] ADR added or amended if a decision here is expensive to reverse
 - [ ] `CHANGELOG.md` updated under `Unreleased` for anything user-visible
 - [ ] Comments explain *why*, not what, where the reason is not obvious from the code
