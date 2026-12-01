@@ -130,6 +130,7 @@ features:
       - lib/ui/screens/timer_view.dart
 
   - id: alarms
+<<<<<<< HEAD
     name: OS-level alarms
     area: act
     summary: >
@@ -137,12 +138,24 @@ features:
       app closed and survive a reboot, re-arms against the wall clock on
       resume, reports missed alarms by name, and drives the ring-until-
       dismissed overlay. Sample alarms can never ring.
+=======
+    name: Alarms (in-app ringing)
+    area: act
+    summary: >
+      The in-app half of alarm delivery. While the app runs it arms the next
+      enabled alarm on a wall-clock timer, fires it once (then disarms it),
+      loops its sound until dismissed and drives the ringing overlay, and
+      re-arms against the wall clock on resume so missed alarms are reported
+      by name. The OS half -- firing with the app closed and surviving a
+      reboot -- is owned by Notification delivery. Sample alarms never ring.
+>>>>>>> 994e923 (feat: add feature mapping tool and documentation)
     entry: Tasks tab -> alarm item; ringing overlay
     depends_on: [workspace, alarm-audio]
     files:
       - lib/core/services/alarm_scheduler_service.dart
     tests:
       - test/core/alarm_scheduler_service_test.dart
+<<<<<<< HEAD
     assets:
       - android/app/src/main/AndroidManifest.xml
       - android/app/src/main/kotlin/**
@@ -150,6 +163,15 @@ features:
     risk: >
       Fails silently -- an alarm that does not arrive looks identical to one
       never set. Verify on a device with the app killed and after a reboot.
+=======
+    adrs: [6, 10]
+    risk: >
+      Fails silently -- an alarm that does not arrive looks identical to one
+      never set. The two delivery paths are coupled by ADR 0010, not by an
+      import, so `impact` will not connect them: change alarm timing here and
+      re-check Notification delivery too. Verify on a device with the app
+      killed and after a reboot.
+>>>>>>> 994e923 (feat: add feature mapping tool and documentation)
 
   - id: alarm-audio
     name: Alarm & timer sound
@@ -172,9 +194,16 @@ features:
     area: act
     status: beta
     summary: >
+<<<<<<< HEAD
       Desktop-only compact HUD: shrinks the window to an always-on-top
       corner panel showing the current task, and restores it on exit.
     entry: Focus toggle in the app shell (desktop)
+=======
+      Swaps the app for a compact HUD showing the current task. On Windows,
+      macOS and Linux it also shrinks the window to an always-on-top corner
+      panel and restores it on exit; the toggle is offered on wide layouts.
+    entry: Focus toggle in the app shell sidebar (wide layouts)
+>>>>>>> 994e923 (feat: add feature mapping tool and documentation)
     depends_on: [schedule]
     files:
       - lib/ui/widgets/focus_hud.dart
@@ -205,8 +234,15 @@ features:
     name: Notification delivery & tones
     area: remind
     summary: >
+<<<<<<< HEAD
       The one OS notification schedule shared by task reminders and alarms:
       reconciles what should be scheduled against what is, asks for permission
+=======
+      The one OS notification schedule, shared by task reminders and alarms:
+      registers both with the operating system so they fire with the app
+      closed and survive a reboot, reconciles what should be scheduled
+      against what is (one owner, replaced wholesale), asks for permission
+>>>>>>> 994e923 (feat: add feature mapping tool and documentation)
       at the first moment it has a visible reason, degrades plainly when
       denied, and plays the chosen reminder tone for ten seconds.
     entry: Permission banner; Settings -> reminder sound
@@ -221,9 +257,16 @@ features:
       - test/core/notification_coordinator_test.dart
       - test/core/scheduled_notification_test.dart
     assets:
+<<<<<<< HEAD
       - android/app/src/main/res/raw/reminder_*.wav
       - tool/generate_reminder_tones.py
     adrs: [12, 13]
+=======
+      - android/app/src/main/AndroidManifest.xml
+      - android/app/src/main/res/raw/reminder_*.wav
+      - tool/generate_reminder_tones.py
+    adrs: [10, 12, 13]
+>>>>>>> 994e923 (feat: add feature mapping tool and documentation)
     risk: >
       Renaming a ReminderTone orphans an Android notification channel on
       users' devices; channels are immutable once created.
