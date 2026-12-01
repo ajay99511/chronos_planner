@@ -191,8 +191,11 @@ void main() {
 
     test('passes a legacy absolute path straight through', () async {
       // Rows written before this class existed hold whatever file_picker
-      // returned. They keep working while the file survives.
-      const legacy = r'C:\Users\someone\Music\old.mp3';
+      // returned. They keep working while the file survives. Built per-OS:
+      // a "C:\..." literal is absolute only on Windows, and Android, the
+      // primary platform, stores POSIX paths.
+      final legacy =
+          p.absolute(p.join(Directory.systemTemp.path, 'Music', 'old.mp3'));
 
       expect(await store.locate(legacy), legacy);
     });

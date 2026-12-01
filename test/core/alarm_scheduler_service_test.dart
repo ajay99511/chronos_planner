@@ -81,18 +81,22 @@ void main() {
         output: output,
         // An explicit base directory, so locating a sound never reaches
         // getApplicationDocumentsDirectory (no platform channel in a unit
-        // test) and so the fixture path resolves identically on Windows and
-        // on a POSIX CI runner — `p.isAbsolute` disagrees about "C:/..."
-        // between the two.
+        // test).
         audioStore: AudioStore(const NoOpLogger(), baseDirectory: audioBase),
         retryBaseDelay: retryBaseDelay,
       );
+
+  // Absolute on whichever OS runs the test. A literal like "C:/sounds/x" is
+  // absolute only on Windows; on the Linux CI runner AudioStore.locate rightly
+  // treats it as relative and resolves it under the store directory.
+  final wakeSound =
+      p.absolute(p.join(Directory.systemTemp.path, 'sounds', 'wake.mp3'));
 
   TodoItem alarm({
     String id = 'alarm-1',
     required DateTime at,
     bool enabled = true,
-    String audioFilePath = 'C:/sounds/wake.mp3',
+    String? audioFilePath,
   }) =>
       TodoItem(
         id: id,
@@ -101,7 +105,7 @@ void main() {
         itemType: TodoItemType.alarm,
         scheduledAt: at,
         enabled: enabled,
-        audioFilePath: audioFilePath,
+        audioFilePath: audioFilePath ?? wakeSound,
       );
 
   group('firing', () {
@@ -115,7 +119,7 @@ void main() {
       await pumpEventQueue();
 
       expect(subject.ringing?.id, 'alarm-1');
-      expect(output.played, ['C:/sounds/wake.mp3']);
+      expect(output.played, [wakeSound]);
       expect(subject.soundFailure, isNull);
     });
 
@@ -126,9 +130,8 @@ void main() {
       alarms.add([alarm(at: DateTime.now())]);
       await pumpEventQueue();
 
-      final written = verify(() => repo.updateTodo(captureAny()))
-          .captured
-          .cast<TodoItem>();
+      final written =
+          verify(() => repo.updateTodo(captureAny())).captured.cast<TodoItem>();
       expect(written.any((t) => t.enabled == false), isTrue);
     });
 
@@ -369,7 +372,8 @@ void main() {
     test('the same missed alarm is not reported twice', () async {
       final subject = service();
       addTearDown(subject.dispose);
-      final missed = alarm(at: DateTime.now().subtract(const Duration(hours: 2)));
+      final missed =
+          alarm(at: DateTime.now().subtract(const Duration(hours: 2)));
 
       alarms.add([missed]);
       await pumpEventQueue();
