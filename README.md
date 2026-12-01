@@ -17,7 +17,7 @@
 
 ## 🌟 What is Chronos Planner?
 
-Chronos Planner is a **desktop-first productivity application** built with Flutter that combines intelligent scheduling with beautiful, glassmorphic design. Unlike traditional todo apps, Chronos focuses on **time-blocking methodology** with energy-aware task scheduling and actionable productivity insights.
+Chronos Planner is an **Android-first productivity application** built with Flutter (it also runs on Windows, macOS and Linux) that combines intelligent scheduling with beautiful, glassmorphic design. Unlike traditional todo apps, Chronos focuses on **time-blocking methodology** with energy-aware task scheduling and actionable productivity insights.
 
 ### Why Chronos?
 
@@ -413,7 +413,7 @@ flutter test --coverage
 ### Coming Soon
 
 - [ ] **Cloud Sync** — Optional cloud backup via Firebase/Supabase
-- [ ] **Notifications** — Task reminders and daily planning prompts
+- [ ] **Daily planning prompts** — a morning nudge to plan the day (task reminders and OS-level alarms have shipped; see [Features](docs/FEATURES.md))
 - [ ] **Calendar Integration** — Import from Google Calendar, Outlook
 - [ ] **Pomodoro Timer** — Built-in focus timer with break tracking
 - [ ] **Export/Import** — JSON backup and restore

@@ -110,7 +110,7 @@ Advisory -- these do not fail CI. They show where the architecture is drifting f
 
 `schedule` · Plan the week · feature · **stable**
 
-The core time-blocking surface. Always shows the next seven days from today, auto-creating missing days and rolling over at midnight. Tasks carry a time range, category, priority, energy level and cost; the schedule sorts them, flags overlaps, searches the week, and offers a short undo for deletes and day clears.
+The core time-blocking surface. Always shows the next seven days from today, auto-creating missing days and rolling over at midnight. Tasks carry a time range, category, priority, energy level and cost; the schedule sorts them, flags overlaps, searches the week, and offers a snackbar undo for task deletes. (UndoType.clearDay exists in the provider but nothing produces it -- there is no clear-day action.)
 
 - **Where users meet it:** Schedule tab; add-task sheet; task detail panel
 - **Depends on:** [`work-plans`](#work-plans), [`analytics`](#analytics), [`notifications`](#notifications), [`task-reminders`](#task-reminders), [`demo-data`](#demo-data)

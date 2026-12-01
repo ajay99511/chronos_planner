@@ -48,7 +48,8 @@ features:
       today, auto-creating missing days and rolling over at midnight. Tasks
       carry a time range, category, priority, energy level and cost; the
       schedule sorts them, flags overlaps, searches the week, and offers a
-      short undo for deletes and day clears.
+      snackbar undo for task deletes. (UndoType.clearDay exists in the
+      provider but nothing produces it -- there is no clear-day action.)
     entry: Schedule tab; add-task sheet; task detail panel
     depends_on: [work-plans, analytics, notifications, task-reminders, demo-data]
     files:
