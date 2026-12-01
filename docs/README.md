@@ -11,6 +11,7 @@ Welcome to the Chronos Planner documentation suite!
 |----------|---------|
 | [README](../README.md) | Project overview, features, quick start |
 | [Features](FEATURES.md) | Complete feature catalog |
+| [Feature Map](features/FEATURE_MAP.md) | **Generated, CI-verified** graph of features → files, tests, ADRs, dependencies |
 | [Getting Started](GETTING_STARTED.md) | Developer onboarding |
 
 ### For Contributors
@@ -135,7 +136,7 @@ This documentation suite follows best practices from top 1% GitHub repositories:
 
 | Change Type | Update These Docs |
 |-------------|-------------------|
-| New feature | FEATURES.md, README.md |
+| New feature | features/features.yaml (CI enforces), FEATURES.md, README.md |
 | Bug fix | CHANGELOG.md (if exists) |
 | API change | DATA_*.md, PROVIDERS.md |
 | UI change | UI_*.md, screenshots |

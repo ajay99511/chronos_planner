@@ -1,0 +1,384 @@
+# Chronos Planner feature manifest -- the single hand-edited source of the
+# feature map. `dart run tool/feature_map.dart check` verifies it against the
+# code on every CI run; `render` regenerates FEATURE_MAP.md from it.
+#
+# Guide: docs/features/README.md. In short:
+#   files       globs under lib/ this feature owns. Every lib/*.dart file must be
+#               claimed by at least one feature; shared files may be claimed by
+#               several.
+#   tests       globs under test/ (*_test.dart). Every test must be claimed.
+#   assets      optional non-Dart files that belong to the feature (native
+#               resources, scripts). Used by `impact`; not ownership-checked.
+#   depends_on  feature ids this one uses. Must match imports exactly: an
+#               import the manifest does not declare fails, and so does a
+#               declaration no import exercises. Foundation features are
+#               implicit -- never list them.
+#   kind        feature (default) | foundation (anyone may use) | shell
+#               (composition root; may use anything)
+#   status      stable (default) | beta | planned | deprecated
+#   adrs        decision record numbers under docs/decisions/
+
+areas:
+  plan:
+    name: Plan the week
+    summary: Time-blocking -- deciding what happens when, and reusing good days.
+  act:
+    name: Get it done
+    summary: Capturing and executing work in the moment -- notes, checklists, timers, alarms, focus.
+  remind:
+    name: Be reminded
+    summary: Reaching the user at the right time with the app closed. Fails silently, so it is the riskiest area.
+  reflect:
+    name: Reflect
+    summary: Turning what happened into insight that improves the next plan.
+  configure:
+    name: Configure
+    summary: User preferences and first-run content.
+  foundation:
+    name: Foundation
+    summary: Cross-cutting infrastructure every feature may use. Not user-facing.
+
+features:
+  # --- Plan -----------------------------------------------------------------
+  - id: schedule
+    name: Rolling-week schedule
+    area: plan
+    summary: >
+      The core time-blocking surface. Always shows the next seven days from
+      today, auto-creating missing days and rolling over at midnight. Tasks
+      carry a time range, category, priority, energy level and cost; the
+      schedule sorts them, flags overlaps, searches the week, and offers a
+      short undo for deletes and day clears.
+    entry: Schedule tab; add-task sheet; task detail panel
+    depends_on: [work-plans, analytics, notifications, task-reminders, demo-data]
+    files:
+      - lib/ui/screens/schedule_view.dart
+      - lib/ui/widgets/task_card.dart
+      - lib/ui/widgets/task_detail_panel.dart
+      - lib/ui/widgets/add_task_sheet.dart
+      - lib/providers/schedule_state_provider.dart
+      - lib/data/models/task_model.dart
+      - lib/data/models/day_plan_model.dart
+      - lib/data/repositories/schedule_repository.dart
+      - lib/data/repositories/local/local_schedule_repository.dart
+    tests:
+      - test/data/models/task_model_test.dart
+      - test/data/models/task_validation_test.dart
+      - test/data/models/equality_test.dart
+      - test/data/repositories/local_schedule_repository_test.dart
+      - test/data/repositories/local_schedule_repository_db_test.dart
+      - test/data/repositories/watch_upcoming_days_db_test.dart
+      - test/providers/schedule_state_provider_test.dart
+      - test/ui/add_task_sheet_test.dart
+    adrs: [4]
+
+  - id: work-plans
+    name: WorkPlans (templates)
+    area: plan
+    summary: >
+      Reusable day plans. A WorkPlan holds template tasks and can be applied to
+      chosen days or set to recur on weekdays; applied tasks keep a link back
+      to their source plan and inherit its reminders. Three starter plans ship
+      on a fresh install, none recurring, so nothing enters the week unasked.
+    entry: WorkPlans tab; plan detail dialog
+    depends_on: [schedule, demo-data]
+    files:
+      - lib/ui/screens/work_plans_view.dart
+      - lib/ui/widgets/work_plan_detail_dialog.dart
+      - lib/providers/schedule_state_provider.dart
+      - lib/data/models/plan_template_model.dart
+      - lib/data/repositories/template_repository.dart
+      - lib/data/repositories/local/local_template_repository.dart
+      - lib/data/seeds/default_plan_templates.dart
+    tests:
+      - test/data/models/plan_template_model_test.dart
+      - test/data/repositories/local_template_repository_test.dart
+      - test/data/seeds/default_plan_templates_test.dart
+      - test/providers/schedule_state_provider_test.dart
+
+  # --- Act ------------------------------------------------------------------
+  - id: workspace
+    name: Workspace (notes, checklists, items)
+    area: act
+    summary: >
+      Free-standing items outside the time grid: notes, checklists, timers and
+      alarms, each a TodoItem. Owns creating, editing, completing, sorting and
+      deleting items. Timer running and alarm firing are their own features.
+    entry: Tasks tab; new-item sheet; item detail screen
+    depends_on: [alarm-audio, timers, notifications, demo-data]
+    files:
+      - lib/ui/screens/todo_list_view.dart
+      - lib/ui/screens/todo_detail_screen.dart
+      - lib/ui/widgets/new_item_sheet.dart
+      - lib/providers/todo_provider.dart
+      - lib/data/models/todo_item_model.dart
+      - lib/data/repositories/todo_repository.dart
+      - lib/data/repositories/local/local_todo_repository.dart
+    tests:
+      - test/providers/todo_provider_test.dart
+      - test/ui/new_item_sheet_test.dart
+
+  - id: timers
+    name: Countdown timers
+    area: act
+    summary: >
+      Runs a timer item as a full-screen countdown, keeps the screen awake
+      while it runs, and plays the item's sound when it ends.
+    entry: Tasks tab -> timer item -> start
+    depends_on: [workspace, alarm-audio]
+    files:
+      - lib/ui/screens/timer_view.dart
+
+  - id: alarms
+    name: OS-level alarms
+    area: act
+    summary: >
+      Registers alarm items with the operating system so they fire with the
+      app closed and survive a reboot, re-arms against the wall clock on
+      resume, reports missed alarms by name, and drives the ring-until-
+      dismissed overlay. Sample alarms can never ring.
+    entry: Tasks tab -> alarm item; ringing overlay
+    depends_on: [workspace, alarm-audio]
+    files:
+      - lib/core/services/alarm_scheduler_service.dart
+    tests:
+      - test/core/alarm_scheduler_service_test.dart
+    assets:
+      - android/app/src/main/AndroidManifest.xml
+      - android/app/src/main/kotlin/**
+    adrs: [6, 10]
+    risk: >
+      Fails silently -- an alarm that does not arrive looks identical to one
+      never set. Verify on a device with the app killed and after a reboot.
+
+  - id: alarm-audio
+    name: Alarm & timer sound
+    area: act
+    summary: >
+      Plays alarm and timer sounds, and keeps user-picked sound files
+      reachable by copying them into app storage, content-addressed so one
+      song used by several items is stored once. Reports why a sound cannot
+      play (missing file vs unsupported platform).
+    entry: Sound picker in item editor; any ringing alarm or finished timer
+    files:
+      - lib/core/services/alarm_output.dart
+      - lib/core/services/audio_store.dart
+    tests:
+      - test/core/audio_store_test.dart
+    adrs: [9]
+
+  - id: focus-mode
+    name: Focus mode
+    area: act
+    status: beta
+    summary: >
+      Desktop-only compact HUD: shrinks the window to an always-on-top
+      corner panel showing the current task, and restores it on exit.
+    entry: Focus toggle in the app shell (desktop)
+    depends_on: [schedule]
+    files:
+      - lib/ui/widgets/focus_hud.dart
+
+  # --- Remind ---------------------------------------------------------------
+  - id: task-reminders
+    name: Per-task reminders
+    area: remind
+    summary: >
+      A scheduled task can notify a chosen lead time before it starts (at
+      start, 5-60 minutes). Off by default; armed from the task panel or the
+      add sheet and shown as a pill on the card. Completed, deleted or started
+      tasks are never reminded about.
+    entry: Reminder control on task detail / add-task sheet; pill on task card
+    depends_on: [schedule, notifications]
+    files:
+      - lib/core/services/task_reminders.dart
+      - lib/ui/widgets/reminder_control.dart
+    tests:
+      - test/core/task_reminders_test.dart
+      - test/ui/reminder_control_test.dart
+    adrs: [12]
+    risk: >
+      Delivery cannot be proven by unit tests; verify on a device with the app
+      closed.
+
+  - id: notifications
+    name: Notification delivery & tones
+    area: remind
+    summary: >
+      The one OS notification schedule shared by task reminders and alarms:
+      reconciles what should be scheduled against what is, asks for permission
+      at the first moment it has a visible reason, degrades plainly when
+      denied, and plays the chosen reminder tone for ten seconds.
+    entry: Permission banner; Settings -> reminder sound
+    depends_on: [schedule, workspace, task-reminders]
+    files:
+      - lib/core/services/notification_coordinator.dart
+      - lib/core/services/scheduled_notification.dart
+      - lib/core/services/scheduled_notifier.dart
+      - lib/core/services/local_scheduled_notifier.dart
+      - lib/ui/widgets/notification_permission_banner.dart
+    tests:
+      - test/core/notification_coordinator_test.dart
+      - test/core/scheduled_notification_test.dart
+    assets:
+      - android/app/src/main/res/raw/reminder_*.wav
+      - tool/generate_reminder_tones.py
+    adrs: [12, 13]
+    risk: >
+      Renaming a ReminderTone orphans an Android notification channel on
+      users' devices; channels are immutable once created.
+
+  # --- Reflect --------------------------------------------------------------
+  - id: analytics
+    name: Insights & energy peaks
+    area: reflect
+    summary: >
+      Efficiency score, category distribution and daily progress for the
+      week, plus energy peaks learned from completed tasks -- which the
+      add-task sheet uses to recommend a start time.
+    entry: Insights tab; time suggestion in add-task sheet
+    depends_on: [schedule]
+    files:
+      - lib/ui/screens/analytics_view.dart
+      - lib/providers/analytics_provider.dart
+      - lib/core/services/intelligence_service.dart
+    tests:
+      - test/core/intelligence_service_test.dart
+      - test/providers/analytics_provider_test.dart
+
+  # --- Configure ------------------------------------------------------------
+  - id: settings
+    name: Settings
+    area: configure
+    summary: >
+      Reminder sound, default reminder lead time for new reminders, and the
+      sample-content switch.
+    entry: Settings tab
+    depends_on: [workspace, notifications]
+    files:
+      - lib/ui/screens/settings_view.dart
+      - lib/providers/settings_provider.dart
+    tests:
+      - test/providers/settings_provider_test.dart
+
+  - id: demo-data
+    name: Sample content
+    area: configure
+    summary: >
+      Three each of sample notes, timers, alarms and checklists alongside the
+      starter plans. One switch hides or shows all of it; hiding filters
+      rather than deletes, so user edits survive and user items are never
+      touched.
+    entry: Settings -> show sample content
+    depends_on: [workspace]
+    files:
+      - lib/data/seeds/demo_todo_items.dart
+      - lib/providers/settings_provider.dart
+    tests:
+      - test/data/seeds/demo_todo_items_test.dart
+      - test/providers/settings_provider_test.dart
+      - test/ui/demo_data_visibility_test.dart
+    adrs: [14]
+
+  # --- Foundation -----------------------------------------------------------
+  - id: app-shell
+    name: App shell & composition
+    area: foundation
+    kind: shell
+    summary: >
+      Boots the app, wires repositories, services and providers together,
+      and hosts navigation (sidebar / bottom bar from one tab list), the
+      alarm ringing overlay and the focus-mode toggle.
+    files:
+      - lib/main.dart
+      - lib/ui/screens/home_screen.dart
+      - lib/ui/navigation/feature_tabs.dart
+    tests:
+      - test/bootstrap_test.dart
+      - test/widget_test.dart
+      - test/ui/feature_tabs_test.dart
+    adrs: [3]
+
+  - id: persistence
+    name: Local persistence
+    area: foundation
+    kind: foundation
+    summary: >
+      Drift/SQLite schema, DAOs, connections per platform, migrations
+      (destructive steps quarantine rather than delete), the legacy
+      SharedPreferences import, and the key-value preference store.
+    depends_on: [schedule, work-plans]
+    files:
+      - lib/data/local/**
+      - lib/data/repositories/local/db_guard.dart
+      - lib/data/repositories/preference_repository.dart
+      - lib/data/repositories/local/local_preference_repository.dart
+    tests:
+      - test/data/local/**
+      - test/data/repositories/local_preference_repository_test.dart
+    adrs: [2, 3, 4, 5]
+    risk: >
+      A wrong migration destroys user data and cannot be fixed by the next
+      release. Bump schemaVersion and test the whole migration chain.
+
+  - id: core
+    name: Core utilities
+    area: foundation
+    kind: foundation
+    summary: Result type for fallible operations and the logger / error sink.
+    files:
+      - lib/core/result.dart
+      - lib/core/services/logger.dart
+    tests:
+      - test/core/result_test.dart
+      - test/core/logger_test.dart
+    adrs: [8]
+
+  - id: design-system
+    name: Design system & accessibility
+    area: foundation
+    kind: foundation
+    summary: >
+      Theme, motion (respects reduce-motion), glass and neo components, the
+      user-facing string table (i18n seam), text-scale cap and responsive
+      breakpoints.
+    files:
+      - lib/core/theme/app_theme.dart
+      - lib/ui/motion.dart
+      - lib/ui/strings.dart
+      - lib/ui/widgets/glass_container.dart
+      - lib/ui/widgets/neo_button.dart
+    tests:
+      - test/ui/accessibility_test.dart
+      - test/ui/responsive_layout_test.dart
+      - test/ui/text_scale_clamp_test.dart
+      - test/ui/strings_test.dart
+    adrs: [7]
+
+  - id: domain
+    name: Domain vocabulary
+    area: foundation
+    kind: foundation
+    summary: >
+      Pure value types with no dependencies, shared across features: clock
+      times and ranges (HH:MM, overlap maths), reminder lead times, and the
+      closed set of reminder tones.
+    files:
+      - lib/domain/**
+    tests:
+      - test/domain/**
+      - test/core/reminder_tone_test.dart
+
+  - id: dev-tooling
+    name: Developer tooling
+    area: foundation
+    kind: foundation
+    summary: >
+      Repository tooling that is not shipped: this feature map and its
+      checker. Listed so changes to it show up in `impact` like any other.
+    tests:
+      - test/tool/**
+    assets:
+      - tool/feature_map*.dart
+      - docs/features/features.yaml
+      - docs/features/README.md

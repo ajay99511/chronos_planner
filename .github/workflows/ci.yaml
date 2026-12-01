@@ -43,6 +43,13 @@ jobs:
         # tree is clean today -- keep it that way.
         run: flutter analyze --fatal-infos --fatal-warnings
 
+      - name: Feature map is current
+        # Every source and test file must belong to a feature, declared
+        # cross-feature dependencies must match the imports, and the generated
+        # docs/features/FEATURE_MAP.md must be up to date. See
+        # docs/features/README.md.
+        run: dart run tool/feature_map.dart check
+
       - name: Test
         run: flutter test --coverage
 
