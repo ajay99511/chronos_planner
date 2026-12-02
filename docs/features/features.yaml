@@ -235,22 +235,26 @@ features:
     name: Notification delivery & tones
     area: remind
     summary: >
-      The one OS notification schedule, shared by task reminders and alarms:
+      The one OS notification schedule, shared by every source (alarms,
+      task reminders, purchase deadlines), each plugged in from the shell as
+      a NotificationSource so this feature imports none of them:
       registers both with the operating system so they fire with the app
       closed and survive a reboot, reconciles what should be scheduled
       against what is (one owner, replaced wholesale), asks for permission
       at the first moment it has a visible reason, degrades plainly when
       denied, and plays the chosen reminder tone for ten seconds.
     entry: Permission banner; Settings -> reminder sound
-    depends_on: [schedule, workspace, task-reminders]
+    depends_on: [workspace]
     files:
       - lib/core/services/notification_coordinator.dart
+      - lib/core/services/notification_source.dart
       - lib/core/services/scheduled_notification.dart
       - lib/core/services/scheduled_notifier.dart
       - lib/core/services/local_scheduled_notifier.dart
       - lib/ui/widgets/notification_permission_banner.dart
     tests:
       - test/core/notification_coordinator_test.dart
+      - test/core/notification_source_test.dart
       - test/core/scheduled_notification_test.dart
     assets:
       - android/app/src/main/AndroidManifest.xml

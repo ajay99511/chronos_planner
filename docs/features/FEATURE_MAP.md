@@ -23,7 +23,7 @@ flowchart LR
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
     purchases["Returns #amp; warranties<br/><small>6 files · 3 tests</small>"]
-    notifications["Notification delivery #amp; tones<br/><small>5 files · 2 tests</small>"]
+    notifications["Notification delivery #amp; tones<br/><small>6 files · 3 tests</small>"]
   end
   subgraph reflect["Reflect"]
     analytics["Insights #amp; energy peaks<br/><small>5 files · 3 tests</small>"]
@@ -59,9 +59,7 @@ flowchart LR
   task_reminders --> schedule
   task_reminders --> notifications
   purchases --> demo_data
-  notifications --> schedule
   notifications --> workspace
-  notifications --> task_reminders
   analytics --> schedule
   settings --> workspace
   settings --> notifications
@@ -92,13 +90,12 @@ _Grey = foundation and shell. Arrows **into** foundation are omitted because eve
 
 Advisory -- these do not fail CI. They show where the architecture is drifting from the layered design in ARCHITECTURE.md.
 
-- **Tangle (8 features reach each other):** `analytics`, `demo-data`, `notifications`, `schedule`, `task-reminders`, `timers`, `work-plans`, `workspace`
+- **Tangle (4 features reach each other):** `demo-data`, `notifications`, `timers`, `workspace`
+- **Tangle (4 features reach each other):** `analytics`, `schedule`, `task-reminders`, `work-plans`
 - **Mutual dependency:** `schedule` ⇄ `work-plans`
 - **Mutual dependency:** `schedule` ⇄ `task-reminders`
 - **Mutual dependency:** `timers` ⇄ `workspace`
-- **Mutual dependency:** `notifications` ⇄ `schedule`
 - **Mutual dependency:** `notifications` ⇄ `workspace`
-- **Mutual dependency:** `notifications` ⇄ `task-reminders`
 - **Mutual dependency:** `analytics` ⇄ `schedule`
 - **Mutual dependency:** `demo-data` ⇄ `workspace`
 - **Layering inversion:** foundation `persistence` depends on `schedule`
@@ -117,7 +114,7 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 
 - **Where users meet it:** Schedule tab; add-task sheet; task detail panel
 - **Depends on:** [`work-plans`](#work-plans), [`analytics`](#analytics), [`notifications`](#notifications), [`task-reminders`](#task-reminders), [`demo-data`](#demo-data)
-- **Used by:** [`work-plans`](#work-plans), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`notifications`](#notifications), [`analytics`](#analytics), [`persistence`](#persistence)
+- **Used by:** [`work-plans`](#work-plans), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`analytics`](#analytics), [`persistence`](#persistence)
 - **Decisions:** [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md)
 
 <details><summary>9 source · 8 test files</summary>
@@ -274,7 +271,7 @@ A scheduled task can notify a chosen lead time before it starts (at start, 5-60 
 
 - **Where users meet it:** Reminder control on task detail / add-task sheet; pill on task card
 - **Depends on:** [`schedule`](#schedule), [`notifications`](#notifications)
-- **Used by:** [`schedule`](#schedule), [`notifications`](#notifications)
+- **Used by:** [`schedule`](#schedule)
 - **Decisions:** [0012](../../docs/decisions/0012-task-reminders.md)
 - **Risk:** Delivery cannot be proven by unit tests; verify on a device with the app closed.
 
@@ -317,22 +314,24 @@ Track what you bought against its return window and warranty. Add an item with j
 
 `notifications` · Be reminded · feature · **stable**
 
-The one OS notification schedule, shared by task reminders and alarms: registers both with the operating system so they fire with the app closed and survive a reboot, reconciles what should be scheduled against what is (one owner, replaced wholesale), asks for permission at the first moment it has a visible reason, degrades plainly when denied, and plays the chosen reminder tone for ten seconds.
+The one OS notification schedule, shared by every source (alarms, task reminders, purchase deadlines), each plugged in from the shell as a NotificationSource so this feature imports none of them: registers both with the operating system so they fire with the app closed and survive a reboot, reconciles what should be scheduled against what is (one owner, replaced wholesale), asks for permission at the first moment it has a visible reason, degrades plainly when denied, and plays the chosen reminder tone for ten seconds.
 
 - **Where users meet it:** Permission banner; Settings -> reminder sound
-- **Depends on:** [`schedule`](#schedule), [`workspace`](#workspace), [`task-reminders`](#task-reminders)
+- **Depends on:** [`workspace`](#workspace)
 - **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`task-reminders`](#task-reminders), [`settings`](#settings)
 - **Decisions:** [0010](../../docs/decisions/0010-android-first-os-level-alarms.md), [0012](../../docs/decisions/0012-task-reminders.md), [0013](../../docs/decisions/0013-reminder-tones.md)
 - **Risk:** Renaming a ReminderTone orphans an Android notification channel on users' devices; channels are immutable once created.
 
-<details><summary>5 source · 2 test · 5 asset files</summary>
+<details><summary>6 source · 3 test · 5 asset files</summary>
 
 - [`lib/core/services/local_scheduled_notifier.dart`](../../lib/core/services/local_scheduled_notifier.dart)
 - [`lib/core/services/notification_coordinator.dart`](../../lib/core/services/notification_coordinator.dart)
+- [`lib/core/services/notification_source.dart`](../../lib/core/services/notification_source.dart)
 - [`lib/core/services/scheduled_notification.dart`](../../lib/core/services/scheduled_notification.dart)
 - [`lib/core/services/scheduled_notifier.dart`](../../lib/core/services/scheduled_notifier.dart)
 - [`lib/ui/widgets/notification_permission_banner.dart`](../../lib/ui/widgets/notification_permission_banner.dart)
 - 🧪 [`test/core/notification_coordinator_test.dart`](../../test/core/notification_coordinator_test.dart)
+- 🧪 [`test/core/notification_source_test.dart`](../../test/core/notification_source_test.dart)
 - 🧪 [`test/core/scheduled_notification_test.dart`](../../test/core/scheduled_notification_test.dart)
 - 📦 [`android/app/src/main/AndroidManifest.xml`](../../android/app/src/main/AndroidManifest.xml)
 - 📦 [`android/app/src/main/res/raw/reminder_chime.wav`](../../android/app/src/main/res/raw/reminder_chime.wav)
@@ -558,6 +557,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/core/services/local_scheduled_notifier.dart`](../../lib/core/services/local_scheduled_notifier.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/logger.dart`](../../lib/core/services/logger.dart) | [`core`](#core) |
 | [`lib/core/services/notification_coordinator.dart`](../../lib/core/services/notification_coordinator.dart) | [`notifications`](#notifications) |
+| [`lib/core/services/notification_source.dart`](../../lib/core/services/notification_source.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/scheduled_notification.dart`](../../lib/core/services/scheduled_notification.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/scheduled_notifier.dart`](../../lib/core/services/scheduled_notifier.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/task_reminders.dart`](../../lib/core/services/task_reminders.dart) | [`task-reminders`](#task-reminders) |

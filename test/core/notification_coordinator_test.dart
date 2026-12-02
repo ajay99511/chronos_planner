@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
+import 'package:chronosky/core/services/task_reminders.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/scheduled_notifier.dart';
 import 'package:chronosky/domain/reminder_tone.dart';
@@ -121,8 +122,10 @@ void main() {
     Duration retryBaseDelay = const Duration(milliseconds: 10),
   }) =>
       NotificationCoordinator(
-        todoRepo: todoRepo,
-        scheduleRepo: scheduleRepo,
+        sources: [
+          alarmNotificationSource(todoRepo),
+          taskReminderSource(scheduleRepo),
+        ],
         prefRepo: withPrefs,
         logger: const NoOpLogger(),
         notifier: withNotifier ?? notifier,

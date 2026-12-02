@@ -12,6 +12,8 @@ import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/local_scheduled_notifier.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
+import 'package:chronosky/core/services/scheduled_notification.dart';
+import 'package:chronosky/core/services/task_reminders.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/data/local/app_database.dart';
 import 'package:chronosky/data/local/migration_helper.dart';
@@ -279,12 +281,15 @@ class MyApp extends StatelessWidget {
           lazy: false, // Alarms must arm at startup, not on first UI access.
         ),
         ChangeNotifierProvider(
-          // The single owner of the OS notification schedule: todo alarms and
-          // task reminders both leave through here, because replacing the
-          // schedule wholesale only stays correct with one caller.
+          // The single owner of the OS notification schedule: every source
+          // leaves through here, because replacing the schedule wholesale only
+          // stays correct with one caller. Sources are assembled here, the one
+          // place allowed to import every feature.
           create: (_) => NotificationCoordinator(
-            todoRepo: todoRepo,
-            scheduleRepo: scheduleRepo,
+            sources: [
+              alarmNotificationSource(todoRepo),
+              taskReminderSource(scheduleRepo),
+            ],
             prefRepo: prefRepo,
             logger: logger,
             notifier: LocalScheduledNotifier(logger),

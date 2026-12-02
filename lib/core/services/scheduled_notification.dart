@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:chronosky/core/services/notification_source.dart';
 import 'package:chronosky/data/models/todo_item_model.dart';
+import 'package:chronosky/data/repositories/todo_repository.dart';
 
 /// What a scheduled notification is *for*, which decides how it presents.
 ///
@@ -170,3 +172,13 @@ List<ScheduledNotification> alarmNotifications(
           soundPath: alarm.audioFilePath,
         ),
     ];
+
+/// Todo alarms as a [NotificationSource]: every alarm item, projected by
+/// [alarmNotifications].
+NotificationSource alarmNotificationSource(TodoRepository repo) =>
+    StreamNotificationSource<List<TodoItem>>(
+      name: 'alarm',
+      watch: () => repo.watchByType(TodoItemType.alarm),
+      project: alarmNotifications,
+      initial: const [],
+    );

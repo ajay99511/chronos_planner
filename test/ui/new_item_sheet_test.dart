@@ -4,6 +4,7 @@ import 'package:chronosky/core/result.dart';
 import 'package:chronosky/core/services/alarm_output.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
+import 'package:chronosky/core/services/task_reminders.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/scheduled_notifier.dart';
 import 'package:chronosky/domain/reminder_tone.dart';
@@ -98,8 +99,10 @@ void main() {
 
     final todoProvider = TodoProvider(repo, prefRepo: prefRepo);
     final coordinator = NotificationCoordinator(
-      todoRepo: repo,
-      scheduleRepo: scheduleRepo,
+      sources: [
+        alarmNotificationSource(repo),
+        taskReminderSource(scheduleRepo),
+      ],
       logger: const NoOpLogger(),
       notifier: notifier,
     );

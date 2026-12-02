@@ -1,6 +1,8 @@
+import 'package:chronosky/core/services/notification_source.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/data/models/day_plan_model.dart';
 import 'package:chronosky/data/models/task_model.dart';
+import 'package:chronosky/data/repositories/schedule_repository.dart';
 import 'package:chronosky/domain/clock_time.dart';
 import 'package:chronosky/ui/strings.dart';
 
@@ -64,3 +66,27 @@ List<ScheduledNotification> reminderNotifications(
   }
   return schedulableNotifications(candidates, now, maxPending: maxPending);
 }
+
+/// How far ahead task reminders are scheduled, in days.
+///
+/// Matches the rolling window the schedule screen loads: there is nothing
+/// beyond it to remind about, and `NotificationCoordinator.refresh`
+/// re-subscribes at a day rollover so the horizon moves with the calendar.
+const int taskReminderHorizonDays = 7;
+
+/// Task reminders as a [NotificationSource]: the rolling window of upcoming
+/// days, projected by [reminderNotifications].
+///
+/// The window is read through a fresh `watchUpcomingDays` call on every
+/// subscribe, because a drift watch binds its date parameter at subscription
+/// time — re-subscribing is the only way to move the horizon past midnight.
+NotificationSource taskReminderSource(
+  ScheduleRepository repo, {
+  int horizonDays = taskReminderHorizonDays,
+}) =>
+    StreamNotificationSource<List<DayPlan>>(
+      name: 'schedule',
+      watch: () => repo.watchUpcomingDays(horizonDays),
+      project: reminderNotifications,
+      initial: const [],
+    );
