@@ -50,8 +50,29 @@ class PurchasesView extends StatefulWidget {
   State<PurchasesView> createState() => _PurchasesViewState();
 }
 
-class _PurchasesViewState extends State<PurchasesView> {
+class _PurchasesViewState extends State<PurchasesView>
+    with WidgetsBindingObserver {
   PurchaseFilter _filter = PurchaseFilter.active;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Every countdown is relative to today, and nothing else rebuilds this
+  /// screen when the date changes under it. Re-reading the date on resume
+  /// keeps "Last day to return is today" from being yesterday's news.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) setState(() {});
+  }
 
   CalendarDate get _today => widget.today ?? CalendarDate.today();
 

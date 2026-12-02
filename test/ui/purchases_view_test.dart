@@ -344,4 +344,18 @@ void main() {
     expect(saved.store, 'Walmart');
     expect(saved.returnWindowDays, 90);
   });
+
+  testWidgets('resuming the app rebuilds the countdowns', (tester) async {
+    await pump(tester, purchases: [purchaseFixture(startDate: dec1)]);
+    final before = tester.widget<Text>(find.text('21 days left to return'));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    // Same injected date, so the same text, but a fresh widget: the screen
+    // re-read the date rather than holding the old build.
+    final after = tester.widget<Text>(find.text('21 days left to return'));
+    expect(identical(before, after), isFalse);
+  });
 }
