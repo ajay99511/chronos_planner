@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:chronosky/ui/screens/profile_view.dart';
+import 'package:chronosky/ui/screens/purchases_view.dart';
 import 'package:chronosky/ui/screens/schedule_view.dart';
 import 'package:chronosky/ui/screens/todo_list_view.dart';
 import 'package:chronosky/ui/screens/work_plans_view.dart';
@@ -44,6 +45,12 @@ const List<FeatureTab> appFeatureTabs = [
     label: 'WorkPlans',
     compactLabel: 'Plans',
     screen: WorkPlansView(),
+  ),
+  FeatureTab(
+    icon: Icons.assignment_return_outlined,
+    label: 'Returns',
+    compactLabel: 'Returns',
+    screen: PurchasesView(),
   ),
   FeatureTab(
     icon: Icons.check_box_outlined,

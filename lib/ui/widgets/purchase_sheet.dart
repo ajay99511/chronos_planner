@@ -1,0 +1,331 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import 'package:chronosky/core/result.dart';
+import 'package:chronosky/core/theme/app_theme.dart';
+import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/domain/calendar_date.dart';
+import 'package:chronosky/providers/purchase_provider.dart';
+import 'package:chronosky/ui/widgets/neo_button.dart';
+
+/// Adds a purchase, or edits one.
+///
+/// Built for the moment at the counter: only the item, the date and one of
+/// the two windows are needed, and the date starts at today. Everything else
+/// is optional and can be filled in later.
+class PurchaseSheet extends StatefulWidget {
+  const PurchaseSheet({super.key, this.editing, this.today});
+
+  /// The purchase being edited, or null to add a new one.
+  final Purchase? editing;
+
+  /// Overrides today's date; for tests.
+  final CalendarDate? today;
+
+  /// Opens the sheet. Completes once it is closed.
+  static Future<void> show(BuildContext context, {Purchase? editing}) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => PurchaseSheet(editing: editing),
+    );
+  }
+
+  @override
+  State<PurchaseSheet> createState() => _PurchaseSheetState();
+}
+
+class _PurchaseSheetState extends State<PurchaseSheet> {
+  late final TextEditingController _name;
+  late final TextEditingController _store;
+  late final TextEditingController _window;
+  late final TextEditingController _warranty;
+  late final TextEditingController _notes;
+  late CalendarDate _startDate;
+  String? _error;
+  bool _saving = false;
+
+  bool get _isEditing => widget.editing != null;
+  CalendarDate get _today => widget.today ?? CalendarDate.today();
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.editing;
+    _name = TextEditingController(text: p?.itemName ?? '');
+    _store = TextEditingController(text: p?.store ?? '');
+    // A new purchase starts with a 30-day window: the most common policy, and
+    // a prompt to check rather than a blank the user has to think about.
+    _window = TextEditingController(
+      text: p == null ? '30' : (p.returnWindowDays?.toString() ?? ''),
+    );
+    _warranty = TextEditingController(
+      text: p?.warrantyMonths?.toString() ?? '',
+    );
+    _notes = TextEditingController(text: p?.notes ?? '');
+    _startDate = p?.startDate ?? _today;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _store.dispose();
+    _window.dispose();
+    _warranty.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  /// Blank is "not tracked"; anything else must be a whole number, or the
+  /// field is reported rather than silently dropped.
+  int? _parseOptional(String raw, String field) {
+    final text = raw.trim();
+    if (text.isEmpty) return null;
+    final value = int.tryParse(text);
+    if (value == null) throw FormatException('$field must be a whole number.');
+    return value;
+  }
+
+  Future<void> _pickDate() async {
+    final today = _today;
+    final picked = await showDatePicker(
+      context: context,
+      helpText: 'Purchase or delivery date',
+      initialDate: DateTime(_startDate.year, _startDate.month, _startDate.day),
+      // Twenty years back matches the longest warranty accepted, for cover
+      // bought long before the app was installed; a year ahead covers a
+      // pre-order or a delayed delivery.
+      firstDate: DateTime(today.year - 20, today.month, today.day),
+      lastDate: DateTime(today.year + 1, today.month, today.day),
+    );
+    if (picked != null && mounted) {
+      setState(() => _startDate = CalendarDate.fromDateTime(picked));
+    }
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final int? window;
+    final int? warranty;
+    try {
+      window = _parseOptional(_window.text, 'Return window');
+      warranty = _parseOptional(_warranty.text, 'Warranty');
+    } on FormatException catch (e) {
+      setState(() => _error = e.message);
+      return;
+    }
+
+    final provider = context.read<PurchaseProvider>();
+    final editing = widget.editing;
+    final Result<void> result;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    if (editing == null) {
+      final created = Purchase.create(
+        itemName: _name.text,
+        store: _store.text,
+        startDate: _startDate,
+        returnWindowDays: window,
+        warrantyMonths: warranty,
+        notes: _notes.text.trim(),
+      );
+      result = switch (created) {
+        Success(:final value) => await provider.add(value),
+        Failure(:final failure) => Failure(failure),
+      };
+    } else {
+      final invalid = validatePurchaseFields(
+        itemName: _name.text,
+        store: _store.text.trim(),
+        notes: _notes.text.trim(),
+        returnWindowDays: window,
+        warrantyMonths: warranty,
+        returnLeadDays: editing.returnLeadDays,
+      );
+      result = invalid != null
+          ? Failure(invalid)
+          : await provider.save(
+              editing.copyWith(
+                itemName: _name.text.trim(),
+                store: _store.text.trim(),
+                startDate: _startDate,
+                returnWindowDays: () => window,
+                warrantyMonths: () => warranty,
+                notes: _notes.text.trim(),
+              ),
+            );
+    }
+
+    if (!mounted) return;
+    switch (result) {
+      case Success():
+        Navigator.of(context).pop();
+      case Failure(:final failure):
+        setState(() {
+          _saving = false;
+          _error = failure is ValidationFailure
+              ? failure.message
+              : 'Could not save. Please try again.';
+        });
+    }
+  }
+
+  InputDecoration _field(String label, {String? hint, String? helper}) =>
+      InputDecoration(
+        labelText: label,
+        hintText: hint,
+        helperText: helper,
+        helperMaxLines: 2,
+        border: const OutlineInputBorder(),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final dateLabel = DateFormat.yMMMEd().format(
+      DateTime(_startDate.year, _startDate.month, _startDate.day),
+    );
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.9,
+        ),
+        decoration: const BoxDecoration(
+          color: AppColors.background,
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+          border: Border(
+            top: BorderSide(color: Colors.white10),
+            left: BorderSide(color: Colors.white10),
+            right: BorderSide(color: Colors.white10),
+          ),
+        ),
+        child: SingleChildScrollView(
+          padding: AppResponsive.screenPadding(context),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _isEditing ? 'Edit purchase' : 'New purchase',
+                      style: AppTextStyles.heading3,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, color: Colors.white54),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                key: const Key('purchase-name'),
+                controller: _name,
+                autofocus: !_isEditing,
+                textCapitalization: TextCapitalization.sentences,
+                maxLength: PurchaseLimits.maxItemName,
+                decoration: _field('Item', hint: 'e.g. Headphones'),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                key: const Key('purchase-store'),
+                controller: _store,
+                textCapitalization: TextCapitalization.words,
+                maxLength: PurchaseLimits.maxStore,
+                decoration: _field('Store (optional)'),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Semantics(
+                button: true,
+                label: 'Purchase or delivery date, $dateLabel. Change date.',
+                excludeSemantics: true,
+                child: OutlinedButton.icon(
+                  key: const Key('purchase-date'),
+                  onPressed: _pickDate,
+                  icon: const Icon(Icons.event_outlined),
+                  label: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Bought or delivered: $dateLabel',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                key: const Key('purchase-window'),
+                controller: _window,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: _field(
+                  'Return window (days)',
+                  helper: 'Check your receipt. Leave blank if it cannot be '
+                      'returned.',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                key: const Key('purchase-warranty'),
+                controller: _warranty,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: _field('Warranty (months, optional)'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                key: const Key('purchase-notes'),
+                controller: _notes,
+                maxLines: 3,
+                minLines: 1,
+                maxLength: PurchaseLimits.maxNotes,
+                decoration: _field(
+                  'Notes (optional)',
+                  hint: 'Order number, size, where the receipt is',
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _error!,
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: Colors.orangeAccent),
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              Semantics(
+                button: true,
+                label: _isEditing ? 'Save changes' : 'Add purchase',
+                excludeSemantics: true,
+                child: NeoButton(
+                  key: const Key('purchase-save'),
+                  onPressed: _saving ? null : _save,
+                  child: Text(
+                    _isEditing ? 'Save changes' : 'Add purchase',
+                    style: AppTextStyles.button,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

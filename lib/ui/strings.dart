@@ -188,4 +188,37 @@ class AppStrings {
           ? 'Reminder on, ${reminderLeadLabel(leadMinutes).toLowerCase()}, '
               'for $taskTitle'
           : 'Reminder off for $taskTitle';
+
+  // ── Returns & warranties ──────────────────────
+
+  /// How long is left to return something, for its row in the list.
+  ///
+  /// The last day is its own sentence, not "0 days left": that reads as
+  /// "too late" when it is in fact the last chance.
+  static String returnCountdown(int daysLeft) {
+    if (daysLeft < 0) return 'Return window closed';
+    if (daysLeft == 0) return 'Last day to return is today';
+    if (daysLeft == 1) return '1 day left to return';
+    return '$daysLeft days left to return';
+  }
+
+  /// How long a warranty has left, for its row in the list.
+  static String warrantyCountdown(int daysLeft) {
+    if (daysLeft < 0) return 'Warranty ended';
+    if (daysLeft == 0) return 'Warranty ends today';
+    if (daysLeft == 1) return 'Warranty ends tomorrow';
+    return 'Warranty ends in $daysLeft days';
+  }
+
+  /// Confirms a deletion and anchors the undo beside it.
+  static String deletedPurchase(String itemName) => 'Deleted "$itemName"';
+
+  /// Screen-reader label for one purchase row: what, where, and the status
+  /// line, in one utterance rather than three separate stops.
+  static String purchaseRowLabel({
+    required String itemName,
+    required String store,
+    required String status,
+  }) =>
+      store.isEmpty ? '$itemName, $status' : '$itemName from $store, $status';
 }

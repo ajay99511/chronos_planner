@@ -94,6 +94,18 @@ Alarms can be sorted by soonest, latest, newest or oldest.
   preview the tone in Settings. Alarms keep their own sound and ring until
   dismissed.
 
+## Returns & warranties — *Returns tab*
+
+- Add a purchase with just a name; the date starts at today (purchase **or
+  delivery** — many online stores count from delivery) and the return window
+  at 30 days. Store, warranty and notes are optional.
+- The last day to return is the start date plus the window, **inclusive**: 30
+  days from December 1st ends on December 31st.
+- **Active** lists purchases with a return still open or a warranty still
+  running, soonest deadline first; **Closed** holds the rest.
+- Mark returned (ends everything, warranty included) or kept (ends the return,
+  keeps the warranty); undo a delete from the snackbar.
+
 ## Reflect
 
 ### Insights — *Profile tab → weekly summary*

@@ -304,6 +304,48 @@ void main() {
     );
   });
 
+  test('v13 adds an empty purchases table with live constraints', () async {
+    final db = await upgradedFromV1();
+    addTearDown(db.close);
+
+    expect(await tableExists(db, 'purchases'), isTrue);
+    expect(
+      await db.customSelect('SELECT * FROM purchases').get(),
+      isEmpty,
+    );
+    // Existing data is untouched by the new step.
+    expect(await db.customSelect('SELECT * FROM tasks').get(), hasLength(1));
+
+    await db.customStatement(
+      'INSERT INTO purchases (id, item_name, start_date, return_window_days) '
+      "VALUES ('ok', 'Mug', '2026-12-01', 30)",
+    );
+    await expectLater(
+      db.customStatement(
+        'INSERT INTO purchases (id, item_name, start_date, return_window_days) '
+        "VALUES ('bad', 'Mug', '2026-02-30', 30)",
+      ),
+      throwsA(isA<Exception>()),
+      reason: 'the date CHECK must exist for upgraded databases too',
+    );
+  });
+
+  test('a v12 database gains purchases and keeps its rows', () async {
+    final db = await upgradedFromV1();
+    addTearDown(db.close);
+    // Simulate a device already on v12: drop the table v13 just made, then run
+    // only the final step, as drift would for `from == 12`.
+    await db.customStatement('DROP TABLE purchases');
+    await db.migration.onUpgrade(db.createMigrator(), 12, db.schemaVersion);
+
+    expect(await tableExists(db, 'purchases'), isTrue);
+    expect(await db.customSelect('SELECT * FROM tasks').get(), hasLength(1));
+    expect(
+      await db.customSelect('SELECT * FROM plan_templates').get(),
+      hasLength(1),
+    );
+  });
+
   test('re-running the whole chain is a no-op', () async {
     final db = await upgradedFromV1();
     addTearDown(db.close);
@@ -314,6 +356,7 @@ void main() {
 
     final tasks = await db.customSelect('SELECT id FROM tasks').get();
     expect(tasks.map((r) => r.read<String>('id')), ['task-1']);
+    expect(await tableExists(db, 'purchases'), isTrue);
   });
 
   test('v2 recurrence data lands in the junction table', () async {

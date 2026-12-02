@@ -205,6 +205,32 @@ features:
       Delivery cannot be proven by unit tests; verify on a device with the app
       closed.
 
+  - id: purchases
+    name: Returns & warranties
+    area: remind
+    summary: >
+      Track what you bought against its return window and warranty. Add an
+      item with just a name, a date and a window; the list shows the soonest
+      live deadline first, counted in words ("Last day to return is today").
+      Mark it returned or kept, edit it, or delete it with undo. Deadlines
+      are derived from the purchase date, never stored.
+    entry: Returns tab
+    depends_on: [demo-data]
+    files:
+      - lib/data/models/purchase_model.dart
+      - lib/data/repositories/purchase_repository.dart
+      - lib/data/repositories/local/local_purchase_repository.dart
+      - lib/providers/purchase_provider.dart
+      - lib/ui/screens/purchases_view.dart
+      - lib/ui/widgets/purchase_sheet.dart
+    tests:
+      - test/data/models/purchase_model_test.dart
+      - test/data/repositories/local_purchase_repository_test.dart
+      - test/ui/purchases_view_test.dart
+    risk: >
+      Table, column and status names ship to devices (schema v13); renaming
+      any of them is a migration.
+
   - id: notifications
     name: Notification delivery & tones
     area: remind

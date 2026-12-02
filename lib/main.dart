@@ -16,13 +16,16 @@ import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/data/local/app_database.dart';
 import 'package:chronosky/data/local/migration_helper.dart';
 import 'package:chronosky/data/repositories/local/local_preference_repository.dart';
+import 'package:chronosky/data/repositories/local/local_purchase_repository.dart';
 import 'package:chronosky/data/repositories/local/local_schedule_repository.dart';
 import 'package:chronosky/data/repositories/local/local_template_repository.dart';
 import 'package:chronosky/data/repositories/local/local_todo_repository.dart';
 import 'package:chronosky/data/repositories/preference_repository.dart';
+import 'package:chronosky/data/repositories/purchase_repository.dart';
 import 'package:chronosky/data/repositories/todo_repository.dart';
 import 'package:chronosky/providers/schedule_state_provider.dart';
 import 'package:chronosky/providers/analytics_provider.dart';
+import 'package:chronosky/providers/purchase_provider.dart';
 import 'package:chronosky/providers/settings_provider.dart';
 import 'package:chronosky/providers/todo_provider.dart';
 import 'package:chronosky/ui/screens/home_screen.dart';
@@ -37,6 +40,7 @@ class AppDependencies {
     required this.scheduleRepo,
     required this.todoRepo,
     required this.prefRepo,
+    required this.purchaseRepo,
     required this.scheduleStateProvider,
   });
 
@@ -45,6 +49,7 @@ class AppDependencies {
   final LocalScheduleRepository scheduleRepo;
   final TodoRepository todoRepo;
   final PreferenceRepository prefRepo;
+  final PurchaseRepository purchaseRepo;
   final ScheduleStateProvider scheduleStateProvider;
 }
 
@@ -69,6 +74,7 @@ Future<AppDependencies> composeDependencies({
   final templateRepo = LocalTemplateRepository(db.templateDao);
   final prefRepo = LocalPreferenceRepository(db.preferenceDao);
   final todoRepo = LocalTodoRepository(db.todoItemDao);
+  final purchaseRepo = LocalPurchaseRepository(db.purchaseDao);
 
   return AppDependencies(
     db: db,
@@ -76,6 +82,7 @@ Future<AppDependencies> composeDependencies({
     scheduleRepo: scheduleRepo,
     todoRepo: todoRepo,
     prefRepo: prefRepo,
+    purchaseRepo: purchaseRepo,
     scheduleStateProvider: ScheduleStateProvider(
       scheduleRepo: scheduleRepo,
       templateRepo: templateRepo,
@@ -151,6 +158,7 @@ void main() async {
     scheduleRepo: deps.scheduleRepo,
     todoRepo: deps.todoRepo,
     prefRepo: deps.prefRepo,
+    purchaseRepo: deps.purchaseRepo,
     audioStore: audioStore,
     logger: logger,
   ),);
@@ -218,6 +226,7 @@ class MyApp extends StatelessWidget {
   final LocalScheduleRepository scheduleRepo;
   final TodoRepository todoRepo;
   final PreferenceRepository prefRepo;
+  final PurchaseRepository purchaseRepo;
   final AudioStore audioStore;
   final Logger logger;
 
@@ -227,6 +236,7 @@ class MyApp extends StatelessWidget {
     required this.scheduleRepo,
     required this.todoRepo,
     required this.prefRepo,
+    required this.purchaseRepo,
     required this.audioStore,
     required this.logger,
   });
@@ -245,6 +255,9 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => TodoProvider(todoRepo, prefRepo: prefRepo),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => PurchaseProvider(purchaseRepo),
         ),
         ChangeNotifierProvider(
           // Not lazy: it seeds the Workspace samples on a first run, and the

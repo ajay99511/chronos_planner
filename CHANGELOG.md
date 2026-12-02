@@ -18,6 +18,15 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Returns & warranties.** A new Returns tab tracks what you bought against
+  its return window and warranty. Adding one takes an item name; the date
+  starts at today and the window at 30 days, both editable. The list puts the
+  soonest live deadline first and says it in words ("Last day to return is
+  today"). Mark an item returned or kept, edit it, or delete it with undo.
+  The return deadline is the purchase (or delivery) date plus the window,
+  inclusive. Database schema v13 adds the `purchases` table; existing data is
+  untouched.
+
 - **Reminders ring for ten seconds and stop**, with a choice of three bundled
   tones plus your device's own notification sound. Chosen in Settings; the
   default is Chime. **Alarms are unchanged** — they keep their own sound and

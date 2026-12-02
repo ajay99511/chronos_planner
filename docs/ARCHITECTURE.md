@@ -85,6 +85,7 @@ DayPlan (1) ──< Task (N)              one row per calendar day; rolling 7-da
 PlanTemplate (1) ──< TemplateTask (N)  reusable plans
 PlanTemplate (1) ──< TemplateActiveDay  weekdays a plan recurs on
 TodoItem                              notes, checklists, timers, alarms (one table, typed)
+Purchase                              return windows and warranties; deadlines derived, not stored
 Preference                            key–value settings
 ```
 

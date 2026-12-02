@@ -164,4 +164,35 @@ void main() {
       );
     });
   });
+
+  group('returns', () {
+    test('the last day is its own sentence, not "0 days left"', () {
+      expect(AppStrings.returnCountdown(0), 'Last day to return is today');
+      expect(AppStrings.returnCountdown(1), '1 day left to return');
+      expect(AppStrings.returnCountdown(12), '12 days left to return');
+      expect(AppStrings.returnCountdown(-1), 'Return window closed');
+    });
+
+    test('warranty countdown covers today, tomorrow and after', () {
+      expect(AppStrings.warrantyCountdown(0), 'Warranty ends today');
+      expect(AppStrings.warrantyCountdown(1), 'Warranty ends tomorrow');
+      expect(AppStrings.warrantyCountdown(30), 'Warranty ends in 30 days');
+      expect(AppStrings.warrantyCountdown(-3), 'Warranty ended');
+    });
+
+    test('a row label omits the store when there is none', () {
+      expect(
+        AppStrings.purchaseRowLabel(itemName: 'Mug', store: '', status: 'Kept'),
+        'Mug, Kept',
+      );
+      expect(
+        AppStrings.purchaseRowLabel(
+          itemName: 'Mug',
+          store: 'Target',
+          status: 'Kept',
+        ),
+        'Mug from Target, Kept',
+      );
+    });
+  });
 }
