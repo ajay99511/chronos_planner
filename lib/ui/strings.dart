@@ -188,4 +188,90 @@ class AppStrings {
           ? 'Reminder on, ${reminderLeadLabel(leadMinutes).toLowerCase()}, '
               'for $taskTitle'
           : 'Reminder off for $taskTitle';
+
+  // ── Returns & warranties ──────────────────────
+
+  /// How long is left to return something, for its row in the list.
+  ///
+  /// The last day is its own sentence, not "0 days left": that reads as
+  /// "too late" when it is in fact the last chance.
+  static String returnCountdown(int daysLeft) {
+    if (daysLeft < 0) return 'Return window closed';
+    if (daysLeft == 0) return 'Last day to return is today';
+    if (daysLeft == 1) return '1 day left to return';
+    return '$daysLeft days left to return';
+  }
+
+  /// How long a warranty has left, for its row in the list.
+  static String warrantyCountdown(int daysLeft) {
+    if (daysLeft < 0) return 'Warranty ended';
+    if (daysLeft == 0) return 'Warranty ends today';
+    if (daysLeft == 1) return 'Warranty ends tomorrow';
+    return 'Warranty ends in $daysLeft days';
+  }
+
+  /// Confirms a deletion and anchors the undo beside it.
+  static String deletedPurchase(String itemName) => 'Deleted "$itemName"';
+
+  /// Screen-reader label for one purchase row: what, where, and the status
+  /// line, in one utterance rather than three separate stops.
+  static String purchaseRowLabel({
+    required String itemName,
+    required String store,
+    required String status,
+  }) =>
+      store.isEmpty ? '$itemName, $status' : '$itemName from $store, $status';
+
+  // ── Deadline notifications ────────────────────
+
+  /// Title of the nudge a few days before the last return day.
+  static String returnLeadTitle(String itemName) =>
+      'Return window closing: $itemName';
+
+  /// Body of that nudge. [lastDay] is already formatted for display.
+  static String returnLeadBody({
+    required String store,
+    required String lastDay,
+  }) =>
+      store.isEmpty
+          ? 'Last day to return it is $lastDay.'
+          : 'Last day to return it to $store is $lastDay.';
+
+  /// Title of the nudge on the last return day.
+  static String returnLastDayTitle(String itemName) =>
+      'Last day to return $itemName';
+
+  /// Body of the last-day nudge.
+  static String returnLastDayBody(String store) => store.isEmpty
+      ? 'Today is the last day to return it.'
+      : 'Today is the last day to return it to $store.';
+
+  /// Title of the nudge before a warranty ends.
+  static String warrantyEndTitle(String itemName) =>
+      'Warranty ending: $itemName';
+
+  /// Body of the warranty nudge. [endsOn] is already formatted; [endsToday]
+  /// is the short-warranty case where the nudge lands on the last day.
+  static String warrantyEndBody({
+    required String endsOn,
+    required bool endsToday,
+  }) =>
+      endsToday
+          ? 'Cover ends today. Check it still works.'
+          : 'Cover ends $endsOn. Check it still works before then.';
+
+  /// How far ahead of the last return day the first nudge comes, as a chip.
+  static String leadDaysLabel(int days) =>
+      days == 1 ? '1 day before' : '$days days before';
+
+  /// A store preset chip: "Amazon · 30 days".
+  static String storePresetLabel({required String store, required int days}) =>
+      '$store · $days days';
+
+  /// Confirms a status change and anchors the undo beside it.
+  static String purchaseMarked({
+    required String itemName,
+    required bool returned,
+  }) =>
+      returned ? 'Marked "$itemName" returned' : 'Keeping "$itemName"';
 }

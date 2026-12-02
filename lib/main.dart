@@ -10,19 +10,28 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:chronosky/core/services/alarm_scheduler_service.dart';
 import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/local_scheduled_notifier.dart';
+import 'package:chronosky/core/services/device_receipt_capture.dart';
 import 'package:chronosky/core/services/logger.dart';
+import 'package:chronosky/core/services/receipt_capture.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
+import 'package:chronosky/core/services/purchase_reminders.dart';
+import 'package:chronosky/core/services/scheduled_notification.dart';
+import 'package:chronosky/core/services/task_reminders.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/data/local/app_database.dart';
 import 'package:chronosky/data/local/migration_helper.dart';
 import 'package:chronosky/data/repositories/local/local_preference_repository.dart';
+import 'package:chronosky/data/repositories/local/local_purchase_repository.dart';
 import 'package:chronosky/data/repositories/local/local_schedule_repository.dart';
 import 'package:chronosky/data/repositories/local/local_template_repository.dart';
 import 'package:chronosky/data/repositories/local/local_todo_repository.dart';
 import 'package:chronosky/data/repositories/preference_repository.dart';
+import 'package:chronosky/data/repositories/purchase_repository.dart';
 import 'package:chronosky/data/repositories/todo_repository.dart';
+import 'package:chronosky/data/seeds/demo_purchases.dart';
 import 'package:chronosky/providers/schedule_state_provider.dart';
 import 'package:chronosky/providers/analytics_provider.dart';
+import 'package:chronosky/providers/purchase_provider.dart';
 import 'package:chronosky/providers/settings_provider.dart';
 import 'package:chronosky/providers/todo_provider.dart';
 import 'package:chronosky/ui/screens/home_screen.dart';
@@ -37,6 +46,7 @@ class AppDependencies {
     required this.scheduleRepo,
     required this.todoRepo,
     required this.prefRepo,
+    required this.purchaseRepo,
     required this.scheduleStateProvider,
   });
 
@@ -45,6 +55,7 @@ class AppDependencies {
   final LocalScheduleRepository scheduleRepo;
   final TodoRepository todoRepo;
   final PreferenceRepository prefRepo;
+  final PurchaseRepository purchaseRepo;
   final ScheduleStateProvider scheduleStateProvider;
 }
 
@@ -69,6 +80,7 @@ Future<AppDependencies> composeDependencies({
   final templateRepo = LocalTemplateRepository(db.templateDao);
   final prefRepo = LocalPreferenceRepository(db.preferenceDao);
   final todoRepo = LocalTodoRepository(db.todoItemDao);
+  final purchaseRepo = LocalPurchaseRepository(db.purchaseDao);
 
   return AppDependencies(
     db: db,
@@ -76,6 +88,7 @@ Future<AppDependencies> composeDependencies({
     scheduleRepo: scheduleRepo,
     todoRepo: todoRepo,
     prefRepo: prefRepo,
+    purchaseRepo: purchaseRepo,
     scheduleStateProvider: ScheduleStateProvider(
       scheduleRepo: scheduleRepo,
       templateRepo: templateRepo,
@@ -146,14 +159,28 @@ void main() async {
   // without awaiting — the app must not wait on housekeeping to show a frame.
   unawaited(_sweepUnusedSounds(deps.todoRepo, audioStore, logger));
 
-  runApp(MyApp(
-    scheduleStateProvider: deps.scheduleStateProvider,
-    scheduleRepo: deps.scheduleRepo,
-    todoRepo: deps.todoRepo,
-    prefRepo: deps.prefRepo,
-    audioStore: audioStore,
-    logger: logger,
-  ),);
+  // Sample purchases for the Returns tab, once per install. Here rather than
+  // in SettingsProvider beside the Workspace samples so that settings does
+  // not have to depend on the purchases feature just to write three rows.
+  unawaited(
+    seedDemoPurchasesIfNeeded(
+      purchaseRepo: deps.purchaseRepo,
+      prefRepo: deps.prefRepo,
+      logger: logger,
+    ),
+  );
+
+  runApp(
+    MyApp(
+      scheduleStateProvider: deps.scheduleStateProvider,
+      scheduleRepo: deps.scheduleRepo,
+      todoRepo: deps.todoRepo,
+      prefRepo: deps.prefRepo,
+      purchaseRepo: deps.purchaseRepo,
+      audioStore: audioStore,
+      logger: logger,
+    ),
+  );
 }
 
 /// Deletes saved sounds no todo item references.
@@ -218,6 +245,7 @@ class MyApp extends StatelessWidget {
   final LocalScheduleRepository scheduleRepo;
   final TodoRepository todoRepo;
   final PreferenceRepository prefRepo;
+  final PurchaseRepository purchaseRepo;
   final AudioStore audioStore;
   final Logger logger;
 
@@ -227,6 +255,7 @@ class MyApp extends StatelessWidget {
     required this.scheduleRepo,
     required this.todoRepo,
     required this.prefRepo,
+    required this.purchaseRepo,
     required this.audioStore,
     required this.logger,
   });
@@ -239,12 +268,19 @@ class MyApp extends StatelessWidget {
         // alarm service resolves through it, so both agree on where a sound
         // lives.
         Provider<AudioStore>.value(value: audioStore),
+        // Camera, photo and PDF receipt reading for the Returns tab. Created
+        // here because it is platform wiring: the feature sees only the
+        // interface, and tests supply a fake.
+        Provider<ReceiptCapture>(create: (_) => DeviceReceiptCapture(logger)),
         ChangeNotifierProvider.value(value: scheduleStateProvider),
         ChangeNotifierProvider(
           create: (_) => AnalyticsProvider(scheduleStateProvider, scheduleRepo),
         ),
         ChangeNotifierProvider(
           create: (_) => TodoProvider(todoRepo, prefRepo: prefRepo),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => PurchaseProvider(purchaseRepo),
         ),
         ChangeNotifierProvider(
           // Not lazy: it seeds the Workspace samples on a first run, and the
@@ -266,12 +302,16 @@ class MyApp extends StatelessWidget {
           lazy: false, // Alarms must arm at startup, not on first UI access.
         ),
         ChangeNotifierProvider(
-          // The single owner of the OS notification schedule: todo alarms and
-          // task reminders both leave through here, because replacing the
-          // schedule wholesale only stays correct with one caller.
+          // The single owner of the OS notification schedule: every source
+          // leaves through here, because replacing the schedule wholesale only
+          // stays correct with one caller. Sources are assembled here, the one
+          // place allowed to import every feature.
           create: (_) => NotificationCoordinator(
-            todoRepo: todoRepo,
-            scheduleRepo: scheduleRepo,
+            sources: [
+              alarmNotificationSource(todoRepo),
+              taskReminderSource(scheduleRepo),
+              purchaseNotificationSource(purchaseRepo),
+            ],
             prefRepo: prefRepo,
             logger: logger,
             notifier: LocalScheduledNotifier(logger),

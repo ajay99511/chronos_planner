@@ -1,16 +1,25 @@
+import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/data/receipts/receipt_parser.dart';
+import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/providers/analytics_provider.dart';
+import 'package:chronosky/providers/purchase_provider.dart';
 import 'package:chronosky/providers/todo_provider.dart';
-import 'package:chronosky/ui/screens/analytics_view.dart';
 import 'package:chronosky/ui/screens/home_screen.dart';
+import 'package:chronosky/ui/screens/insights_screen.dart';
+import 'package:chronosky/ui/screens/profile_view.dart';
+import 'package:chronosky/ui/screens/purchases_view.dart';
+import 'package:chronosky/ui/screens/receipt_review_screen.dart';
 import 'package:chronosky/ui/screens/schedule_view.dart';
-import 'package:chronosky/ui/screens/settings_view.dart';
 import 'package:chronosky/ui/screens/todo_list_view.dart';
 import 'package:chronosky/ui/screens/work_plans_view.dart';
 import 'package:chronosky/ui/widgets/add_task_sheet.dart';
+import 'package:chronosky/ui/widgets/purchase_sheet.dart';
+import 'package:chronosky/ui/widgets/receipt_import_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import '../helpers/fake_purchase_repository.dart';
 import '../helpers/mocks.dart';
 import '../helpers/responsive_matrix.dart';
 import '../helpers/widget_harness.dart';
@@ -52,9 +61,31 @@ void main() {
     'App shell': () => const ChronosHome(),
     'Schedule': () => const ScheduleView(),
     'WorkPlans': () => const WorkPlansView(),
-    'Analytics': () => const AnalyticsView(),
+    'Returns': () => const PurchasesView(),
+    // Pushed from Profile rather than a tab, but still a full screen.
+    'Insights': () => const InsightsScreen(),
     'Tasks': () => const TodoListView(),
-    'Settings': () => const SettingsView(),
+    'Profile': () => const ProfileView(),
+    'Edit purchase sheet': () => PurchaseSheet(editing: _longPurchase()),
+    // Long names, a duplicate flag, a price and the missing-date warning: the
+    // widest the review gets.
+    'Receipt review': () => ReceiptReviewScreen(
+          receipt: ParsedReceipt(
+            store: 'Home Depot',
+            orderNumber: 'WM12345678',
+            items: [
+              ParsedReceiptItem(
+                name: _longPurchase().itemName,
+                quantity: 12,
+                priceCents: 129999,
+              ),
+              const ParsedReceiptItem(name: 'Hammer', priceCents: 1499),
+            ],
+          ),
+          sourceText: 'HOME DEPOT\nHammer 14.99',
+          today: CalendarDate(2026, 12, 1),
+        ),
+    'Receipt import sheet': () => const ReceiptImportSheet(),
     'Add/edit task sheet': () => AddTaskSheet(
           editingTask: taskFixture(reminderEnabled: true),
           showDateControls: false,
@@ -125,8 +156,16 @@ Future<void> _pumpScreen(
     prefRepo: prefRepo,
   );
   final todo = TodoProvider(todoRepo, prefRepo: prefRepo);
+  // A long name, a long store and an urgent deadline: the row's worst case.
+  final purchases = PurchaseProvider(
+    FakePurchaseRepository([
+      _longPurchase(),
+      purchaseFixture(id: 'p-2', itemName: 'Kettle', store: ''),
+    ]),
+  );
   addTearDown(provider.dispose);
   addTearDown(todo.dispose);
+  addTearDown(purchases.dispose);
 
   await pumpWithProviders(
     tester,
@@ -145,7 +184,17 @@ Future<void> _pumpScreen(
     ),
     scheduleProvider: provider,
     analyticsProvider: AnalyticsProvider(provider),
+    purchaseProvider: purchases,
     surfaceSize: size,
   );
   await tester.pumpAndSettle();
 }
+
+/// A purchase whose every text field is at the long end, due tomorrow.
+Purchase _longPurchase() => purchaseFixture(
+      id: 'p-long',
+      itemName: 'Noise-cancelling over-ear wireless headphones, midnight blue',
+      store: 'An Extremely Long Department Store Name Inc.',
+      startDate: CalendarDate.today().addDays(-29),
+      warrantyMonths: 24,
+    );

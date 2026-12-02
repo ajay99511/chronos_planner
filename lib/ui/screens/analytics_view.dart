@@ -37,23 +37,6 @@ class _AnalyticsViewState extends State<AnalyticsView>
     super.dispose();
   }
 
-  String _getPeakHourStr(Map<int, double> peaks) {
-    if (peaks.isEmpty) return 'N/A';
-    var bestHour = -1;
-    var maxScore = -1.0;
-    peaks.forEach((hour, score) {
-      if (score > maxScore) {
-        maxScore = score;
-        bestHour = hour;
-      }
-    });
-    if (bestHour == -1 || maxScore <= 0) return 'N/A';
-    final suffix = bestHour >= 12 ? 'PM' : 'AM';
-    final displayHour =
-        bestHour == 0 ? 12 : (bestHour > 12 ? bestHour - 12 : bestHour);
-    return '$displayHour $suffix';
-  }
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -139,7 +122,7 @@ class _AnalyticsViewState extends State<AnalyticsView>
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      _getPeakHourStr(energyPeaks),
+                      analytics.peakHourLabel,
                       style: AppTextStyles.heading2.copyWith(
                         fontSize: AppResponsive.heading2Size(context),
                       ),

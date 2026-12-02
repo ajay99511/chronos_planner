@@ -8,6 +8,7 @@ import 'package:chronosky/data/local/daos/day_plan_dao.dart';
 import 'package:chronosky/data/local/daos/template_dao.dart';
 import 'package:chronosky/data/local/daos/preference_dao.dart';
 import 'package:chronosky/data/local/daos/todo_item_dao.dart';
+import 'package:chronosky/data/local/daos/purchase_dao.dart';
 
 part 'app_database.g.dart';
 
@@ -18,7 +19,7 @@ part 'app_database.g.dart';
 /// - Schema version control and migrations
 /// - DAO factory (provides access to all data access objects)
 ///
-/// ## Schema Version: 12
+/// ## Schema Version: 13
 /// Migration history:
 /// - **v1→v2**: Added `sourceTemplateId` to tasks, `activeDays` to templates
 /// - **v2→v3**: Added `TodoItems` table
@@ -41,6 +42,9 @@ part 'app_database.g.dart';
 ///   the same place
 /// - **v11→v12**: Added `isDemo` to todo items and plan templates, so sample
 ///   content can be hidden and shown without being destroyed
+/// - **v12→v13**: Added the `Purchases` table for return and warranty
+///   deadlines. A new table, so it is created rather than rebuilt and is not
+///   exposed to the `TableMigration` ordering hazard described at v11
 ///
 /// ## Tables:
 /// | Table | Purpose |
@@ -51,6 +55,7 @@ part 'app_database.g.dart';
 /// | [TemplateTasks] | Tasks belonging to templates |
 /// | [Preferences] | Key-value store |
 /// | [TodoItems] | Standalone todo tasks |
+/// | [Purchases] | Return windows and warranties |
 ///
 /// ## Usage:
 /// ```dart
@@ -77,8 +82,16 @@ part 'app_database.g.dart';
     TemplateTasks,
     Preferences,
     TodoItems,
+    Purchases,
   ],
-  daos: [TaskDao, DayPlanDao, TemplateDao, PreferenceDao, TodoItemDao],
+  daos: [
+    TaskDao,
+    DayPlanDao,
+    TemplateDao,
+    PreferenceDao,
+    TodoItemDao,
+    PurchaseDao,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase._() : super(openConnection());
@@ -95,7 +108,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   /// Tables whose child rows could be orphaned while foreign keys were off,
   /// paired with the parent they must reference.
@@ -683,6 +696,18 @@ class AppDatabase extends _$AppDatabase {
             if (await _hasReminderColumns('template_tasks')) {
               // ignore: experimental_member_use
               await m.alterTable(TableMigration(templateTasks));
+            }
+          }
+          if (from < 13) {
+            // A new table, so there is nothing to copy and no ordering hazard.
+            // Existence-checked like the v3 step, so a re-run after a
+            // half-applied upgrade is a no-op rather than an error.
+            final existing = await customSelect(
+              'SELECT COUNT(*) AS cnt FROM sqlite_master '
+              "WHERE type='table' AND name='purchases'",
+            ).getSingle();
+            if (existing.read<int>('cnt') == 0) {
+              await m.createTable(purchases);
             }
           }
         },

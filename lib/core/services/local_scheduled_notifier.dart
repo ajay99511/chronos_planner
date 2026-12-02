@@ -12,8 +12,8 @@ import 'package:chronosky/domain/reminder_tone.dart';
 /// Schedules notifications through `flutter_local_notifications`.
 ///
 /// Thin by design: every decision about *which* notifications to schedule and
-/// what identity they get lives in `scheduled_notification.dart` and
-/// `task_reminders.dart` and is unit-tested. What is left here is platform
+/// what identity they get lives in `scheduled_notification.dart`,
+/// `task_reminders.dart` and `purchase_reminders.dart`, and is unit-tested. What is left here is platform
 /// wiring, which needs a device to verify — see docs/decisions/0010.
 ///
 /// Delivery also depends on two receivers being declared in
@@ -41,6 +41,52 @@ class LocalScheduledNotifier implements ScheduledNotifier {
     playSound: true,
     enableVibration: true,
   );
+
+  /// Return and warranty deadlines: their own channel per tone.
+  ///
+  /// **Not the task-reminder channel**, though both are nudges and share the
+  /// chosen tone: someone who mutes task reminders in Android's settings must
+  /// not silently lose a return deadline as a side effect, and that failure
+  /// would be invisible. **One per tone** for the same reason reminders are:
+  /// a channel's sound is fixed once it exists.
+  @visibleForTesting
+  static AndroidNotificationChannel deadlineChannel(ReminderTone tone) =>
+      AndroidNotificationChannel(
+        deadlineChannelId(tone),
+        'Return & warranty deadlines',
+        description: 'Nudges before a return window or a warranty ends.',
+        importance: Importance.high,
+        playSound: true,
+        enableVibration: true,
+        sound: tone.resource == null
+            ? null
+            : RawResourceAndroidNotificationSound(tone.resource),
+        audioAttributesUsage: AudioAttributesUsage.notification,
+      );
+
+  /// The tone-independent deadline channel used by development builds before
+  /// deadlines followed the reminder tone. Never released; removed so it does
+  /// not linger in a test device's settings.
+  static const String _legacyDeadlineChannelId = 'chronos_deadlines_v1';
+
+  /// The channel a notification of [kind] is posted on.
+  ///
+  /// Exhaustive on purpose: a new kind fails to compile here until someone
+  /// decides where it belongs, rather than falling silently onto whichever
+  /// channel a boolean happened to default to.
+  @visibleForTesting
+  static AndroidNotificationChannel channelFor(
+    ScheduledNotificationKind kind,
+    ReminderTone reminderTone,
+  ) =>
+      switch (kind) {
+        ScheduledNotificationKind.alarm => _alarmChannel,
+        ScheduledNotificationKind.reminder => _reminderChannel(reminderTone),
+        ScheduledNotificationKind.returnLead ||
+        ScheduledNotificationKind.returnLastDay ||
+        ScheduledNotificationKind.warrantyEnd =>
+          deadlineChannel(reminderTone),
+      };
 
   /// The reminder channel id used before tones existed.
   ///
@@ -87,7 +133,8 @@ class LocalScheduledNotifier implements ScheduledNotifier {
         audioAttributesUsage: AudioAttributesUsage.notification,
       );
 
-  /// Installs the channel for [tone] and removes the channels for the others.
+  /// Installs the reminder and deadline channels for [tone] and removes the
+  /// channels for the others.
   ///
   /// The teardown matters: without it every tone the user ever tried would
   /// remain listed under "Task reminders" in Android's settings, each with its
@@ -100,16 +147,17 @@ class LocalScheduledNotifier implements ScheduledNotifier {
     if (_installedTone == tone) return;
 
     await android.createNotificationChannel(_reminderChannel(tone));
+    await android.createNotificationChannel(deadlineChannel(tone));
     for (final other in ReminderTone.values) {
       if (other == tone) continue;
-      try {
-        await android.deleteNotificationChannel(
-          channelId: reminderChannelId(other),
-        );
-      } catch (e) {
-        // Deleting a channel that was never created is not an error worth
-        // failing a sync over.
-        _logger.debug('Could not delete reminder channel for ${other.name}: $e');
+      for (final id in [reminderChannelId(other), deadlineChannelId(other)]) {
+        try {
+          await android.deleteNotificationChannel(channelId: id);
+        } catch (e) {
+          // Deleting a channel that was never created is not an error worth
+          // failing a sync over.
+          _logger.debug('Could not delete channel $id: $e');
+        }
       }
     }
     _installedTone = tone;
@@ -140,8 +188,9 @@ class LocalScheduledNotifier implements ScheduledNotifier {
       ),
     );
 
-    // Only the alarm channel here. The reminder channel depends on the tone
-    // the user has chosen, which sync() knows and initialise() does not.
+    // The alarm channel here. The reminder and deadline channels depend on
+    // the tone the user has chosen, which sync() knows and initialise() does
+    // not.
     final android = _android;
     if (android != null) {
       await android.createNotificationChannel(_alarmChannel);
@@ -150,12 +199,12 @@ class LocalScheduledNotifier implements ScheduledNotifier {
       // stops using does not disappear — it stays listed under the app's
       // notification settings forever, and a stale channel with no sound is
       // exactly the thing to blame when a tone seems not to work.
-      try {
-        await android.deleteNotificationChannel(
-          channelId: _legacyReminderChannelId,
-        );
-      } catch (e) {
-        _logger.debug('No legacy reminder channel to remove: $e');
+      for (final id in [_legacyReminderChannelId, _legacyDeadlineChannelId]) {
+        try {
+          await android.deleteNotificationChannel(channelId: id);
+        } catch (e) {
+          _logger.debug('No legacy channel $id to remove: $e');
+        }
       }
     }
     _initialised = true;
@@ -257,8 +306,7 @@ class LocalScheduledNotifier implements ScheduledNotifier {
     ReminderTone reminderTone,
   ) {
     final isAlarm = item.kind == ScheduledNotificationKind.alarm;
-    final channel =
-        isAlarm ? _alarmChannel : _reminderChannel(reminderTone);
+    final channel = channelFor(item.kind, reminderTone);
     return NotificationDetails(
       android: AndroidNotificationDetails(
         channel.id,

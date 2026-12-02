@@ -9,7 +9,7 @@ import 'package:chronosky/providers/settings_provider.dart';
 import 'package:chronosky/ui/strings.dart';
 import 'package:chronosky/ui/widgets/notification_permission_banner.dart';
 
-/// App settings: reminder sound, reminder default, and sample content.
+/// The app's settings: reminder sound, reminder default, and sample content.
 ///
 /// Deliberately small. Each row here exists because the setting cannot
 /// sensibly live anywhere else — a reminder tone is global by nature, the
@@ -17,43 +17,29 @@ import 'package:chronosky/ui/widgets/notification_permission_banner.dart';
 /// demo switch governs content across two tabs at once. Anything that belongs
 /// on the thing it affects stays on the thing it affects: a task's own
 /// reminder is set on the task.
-class SettingsView extends StatelessWidget {
-  const SettingsView({super.key});
+///
+/// A column of sections rather than a screen, so the Profile tab can place it
+/// under the insights summary without either one owning the other's scroll
+/// view. The caller provides the scrolling: at 320px with a large text scale
+/// these rows exceed the viewport, and this is exactly the content where the
+/// text scale is likely to be large.
+class SettingsSections extends StatelessWidget {
+  const SettingsSections({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final padding = AppResponsive.pagePadding(context);
-
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: ListView(
-        // A ListView, not a Column: at 320px with a large text scale the rows
-        // exceed the viewport, and settings is exactly the screen where the
-        // text scale is likely to be large.
-        padding: EdgeInsets.fromLTRB(padding, padding, padding, AppSpacing.xl),
-        children: [
-          Text(
-            'Settings',
-            style: AppTextStyles.heading1.copyWith(
-              fontSize: AppResponsive.heading1Size(context),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Reminders and sample content.',
-            style: AppTextStyles.subtitle,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          const NotificationPermissionBanner(
-            message: 'Notifications are off — reminders will not arrive.',
-          ),
-          const _ReminderToneSection(),
-          const SizedBox(height: AppSpacing.lg),
-          const _DefaultLeadSection(),
-          const SizedBox(height: AppSpacing.lg),
-          const _DemoDataSection(),
-        ],
-      ),
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NotificationPermissionBanner(
+          message: 'Notifications are off — reminders will not arrive.',
+        ),
+        _ReminderToneSection(),
+        SizedBox(height: AppSpacing.lg),
+        _DefaultLeadSection(),
+        SizedBox(height: AppSpacing.lg),
+        _DemoDataSection(),
+      ],
     );
   }
 }
@@ -154,8 +140,9 @@ class _ReminderToneSection extends StatelessWidget {
     return _Section(
       icon: Icons.music_note_rounded,
       title: 'Reminder sound',
-      subtitle: 'The bundled tones ring for ten seconds and stop. Alarms are '
-          'unaffected — they keep their own sound.',
+      subtitle: 'For task reminders and return or warranty deadlines. The '
+          'bundled tones ring for ten seconds and stop. Alarms keep their own '
+          'sound.',
       // RadioGroup rather than per-tile onChanged, which is deprecated: the
       // group owns the selection and the tiles only declare their value.
       child: RadioGroup<ReminderTone>(
@@ -259,8 +246,9 @@ class _DemoDataSection extends StatelessWidget {
     return _Section(
       icon: Icons.science_outlined,
       title: 'Sample content',
-      subtitle: 'Shows the starter plans and the sample notes, timers, alarms '
-          'and checklists. Switching this off hides them — nothing is '
+      subtitle: 'Shows the starter plans, the sample notes, timers, alarms '
+          'and checklists, and the sample purchases. Switching this off '
+          'hides them — nothing is '
           'deleted, and your own items are never affected.',
       trailing: Semantics(
         label: settings.demoVisible

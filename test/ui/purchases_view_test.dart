@@ -1,0 +1,361 @@
+import 'package:chronosky/core/result.dart';
+import 'package:chronosky/core/services/logger.dart';
+import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/domain/calendar_date.dart';
+import 'package:chronosky/providers/purchase_provider.dart';
+import 'package:chronosky/providers/settings_provider.dart';
+import 'package:chronosky/ui/screens/purchases_view.dart';
+import 'package:chronosky/ui/widgets/purchase_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../helpers/fake_purchase_repository.dart';
+import '../helpers/mocks.dart';
+import '../helpers/widget_harness.dart';
+
+/// The Returns tab, end to end over an in-memory store: what the user sees,
+/// in what order, and that every action actually lands.
+void main() {
+  setUpAll(registerCommonFallbacks);
+
+  final today = CalendarDate(2026, 12, 10);
+  final dec1 = CalendarDate(2026, 12, 1);
+
+  Future<FakePurchaseRepository> pump(
+    WidgetTester tester, {
+    List<Purchase> purchases = const [],
+    bool demoVisible = true,
+  }) async {
+    final repo = FakePurchaseRepository(purchases);
+    final provider = PurchaseProvider(repo);
+    addTearDown(provider.dispose);
+
+    final prefRepo = MockPreferenceRepository();
+    final todoRepo = MockTodoRepository();
+    final templateRepo = MockTemplateRepository();
+    final scheduleRepo = MockScheduleRepository();
+    stubTodoRepoEmpty(todoRepo);
+    stubScheduleRepoSuccess(scheduleRepo);
+    stubTemplateAndPrefsSuccess(templateRepo, prefRepo);
+    when(() => prefRepo.get(any())).thenAnswer((_) async => const Success(null));
+    when(() => prefRepo.get(SettingsProvider.demoVisiblePrefKey))
+        .thenAnswer((_) async => Success(demoVisible.toString()));
+    when(() => prefRepo.set(any(), any()))
+        .thenAnswer((_) async => const Success(null));
+    final settings = SettingsProvider(
+      prefRepo: prefRepo,
+      todoRepo: todoRepo,
+      logger: const NoOpLogger(),
+    );
+    addTearDown(settings.dispose);
+    final schedule = scheduleProviderWith(
+      scheduleRepo: scheduleRepo,
+      templateRepo: templateRepo,
+      prefRepo: prefRepo,
+    );
+    addTearDown(schedule.dispose);
+
+    await pumpWithProviders(
+      tester,
+      PurchasesView(today: today),
+      scheduleProvider: schedule,
+      settingsProvider: settings,
+      purchaseProvider: provider,
+      surfaceSize: const Size(411, 900),
+    );
+    await tester.pumpAndSettle();
+    return repo;
+  }
+
+  Future<void> openMenuFor(WidgetTester tester, String itemName) async {
+    await tester.tap(find.byTooltip('Actions for $itemName'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('explains the feature when there is nothing yet', (tester) async {
+    await pump(tester);
+    expect(find.text('Never miss a return window'), findsOneWidget);
+  });
+
+  testWidgets('lists the soonest deadline first, in words', (tester) async {
+    await pump(
+      tester,
+      purchases: [
+        purchaseFixture(id: 'a', itemName: 'Sooner', startDate: dec1, returnWindowDays: 15),
+        purchaseFixture(id: 'b', itemName: 'Urgent', startDate: dec1, returnWindowDays: 10),
+        purchaseFixture(id: 'c', itemName: 'Last', startDate: dec1, returnWindowDays: 9),
+      ],
+    );
+
+    expect(find.text('Last day to return is today'), findsOneWidget);
+    expect(find.text('1 day left to return'), findsOneWidget);
+    expect(find.text('6 days left to return'), findsOneWidget);
+    double y(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(y('Last'), lessThan(y('Urgent')));
+    expect(y('Urgent'), lessThan(y('Sooner')));
+  });
+
+  testWidgets('a purchase can be added with only a name', (tester) async {
+    final repo = await pump(tester);
+
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PurchaseSheet), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Kettle');
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PurchaseSheet), findsNothing);
+    final saved = repo.all.single;
+    expect(saved.itemName, 'Kettle');
+    // The prefilled default, so the counter case is one field.
+    expect(saved.returnWindowDays, 30);
+    expect(saved.remindersEnabled, isTrue);
+  });
+
+  testWidgets('a purchase tracking nothing is refused, in place',
+      (tester) async {
+    final repo = await pump(tester);
+
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Mug');
+    await tester.enterText(find.byKey(const Key('purchase-window')), '');
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PurchaseSheet), findsOneWidget);
+    expect(find.textContaining('Add a return window or a warranty'),
+        findsOneWidget,);
+    expect(repo.all, isEmpty);
+  });
+
+  testWidgets('editing changes the stored purchase', (tester) async {
+    final repo = await pump(
+      tester,
+      purchases: [purchaseFixture(startDate: dec1)],
+    );
+
+    await tester.tap(find.text('Headphones'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit purchase'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('purchase-window')), '60');
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    expect(repo.all.single.returnWindowDays, 60);
+    expect(find.text('51 days left to return'), findsOneWidget);
+  });
+
+  testWidgets('marking returned moves it to Closed', (tester) async {
+    final repo = await pump(
+      tester,
+      purchases: [purchaseFixture(startDate: dec1)],
+    );
+
+    await openMenuFor(tester, 'Headphones');
+    await tester.tap(find.text('Mark returned'));
+    await tester.pumpAndSettle();
+
+    expect(repo.all.single.status, PurchaseStatus.returned);
+    expect(find.text('Active (0)'), findsOneWidget);
+    await tester.tap(find.text('Closed (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Returned'), findsOneWidget);
+  });
+
+  testWidgets('keeping it ends the return but shows the warranty',
+      (tester) async {
+    await pump(
+      tester,
+      purchases: [purchaseFixture(startDate: dec1, warrantyMonths: 1)],
+    );
+
+    await openMenuFor(tester, 'Headphones');
+    await tester.tap(find.text('Keep it'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Warranty ends in 22 days'), findsOneWidget);
+  });
+
+  testWidgets('delete offers an undo that restores it', (tester) async {
+    final original = purchaseFixture(startDate: dec1);
+    final repo = await pump(tester, purchases: [original]);
+
+    await openMenuFor(tester, 'Headphones');
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(repo.all, isEmpty);
+    expect(find.text('Deleted "Headphones"'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(repo.all.single, original);
+    expect(find.text('Headphones'), findsOneWidget);
+  });
+
+  testWidgets('a failed write is reported, not swallowed', (tester) async {
+    final repo = await pump(
+      tester,
+      purchases: [purchaseFixture(startDate: dec1)],
+    );
+    repo.failWrites = const DatabaseFailure('disk full');
+
+    await openMenuFor(tester, 'Headphones');
+    await tester.tap(find.text('Mark returned'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save that change. Please try again.'),
+        findsOneWidget,);
+  });
+
+  testWidgets('sample purchases hide with the demo switch', (tester) async {
+    await pump(
+      tester,
+      demoVisible: false,
+      purchases: [
+        purchaseFixture(id: 'mine', itemName: 'Mine', startDate: dec1),
+        purchaseFixture(id: 'demo', itemName: 'Sample TV', startDate: dec1, isDemo: true),
+      ],
+    );
+
+    expect(find.text('Mine'), findsOneWidget);
+    expect(find.text('Sample TV'), findsNothing);
+  });
+
+  testWidgets('each row reads as one sentence to a screen reader',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(
+      tester,
+      purchases: [purchaseFixture(startDate: dec1, returnWindowDays: 15)],
+    );
+    expect(
+      find.bySemanticsLabel('Headphones from Amazon, 6 days left to return'),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('reminder choices are saved with the purchase', (tester) async {
+    final repo = await pump(tester);
+
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Lamp');
+    await tester.ensureVisible(find.text('7 days before'));
+    await tester.tap(find.text('7 days before'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    expect(repo.all.single.returnLeadDays, 7);
+    expect(repo.all.single.remindersEnabled, isTrue);
+  });
+
+  testWidgets('reminders can be switched off for one purchase',
+      (tester) async {
+    final repo = await pump(tester);
+
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Lamp');
+    await tester.ensureVisible(find.byKey(const Key('purchase-reminders')));
+    await tester.tap(find.byKey(const Key('purchase-reminders')));
+    await tester.pumpAndSettle();
+    expect(find.text('7 days before'), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    expect(repo.all.single.remindersEnabled, isFalse);
+    // Nothing to deliver, so nothing to warn about.
+    expect(find.textContaining('notifications are off'), findsNothing);
+  });
+
+  testWidgets('saving with reminders while notifications are refused says so',
+      (tester) async {
+    // The harness coordinator sits on a notifier that grants nothing.
+    await pump(tester);
+
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Lamp');
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('deadline reminders will not arrive'),
+      findsWidgets,
+    );
+  });
+
+  testWidgets('swiping right marks it returned, and undo reopens it',
+      (tester) async {
+    final repo = await pump(
+      tester,
+      purchases: [purchaseFixture(startDate: dec1)],
+    );
+
+    await tester.drag(find.text('Headphones'), const Offset(500, 0));
+    await tester.pumpAndSettle();
+    expect(repo.all.single.status, PurchaseStatus.returned);
+    expect(find.text('Marked "Headphones" returned'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(repo.all.single.status, PurchaseStatus.open);
+    expect(find.text('Headphones'), findsOneWidget);
+  });
+
+  testWidgets('swiping left keeps it', (tester) async {
+    final repo = await pump(
+      tester,
+      purchases: [purchaseFixture(startDate: dec1)],
+    );
+
+    await tester.drag(find.text('Headphones'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(repo.all.single.status, PurchaseStatus.kept);
+  });
+
+  testWidgets('a store preset fills the store and the window',
+      (tester) async {
+    final repo = await pump(tester);
+
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'TV');
+    await tester.ensureVisible(find.text('Walmart · 90 days'));
+    await tester.tap(find.text('Walmart · 90 days'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    final saved = repo.all.single;
+    expect(saved.store, 'Walmart');
+    expect(saved.returnWindowDays, 90);
+  });
+
+  testWidgets('resuming the app rebuilds the countdowns', (tester) async {
+    await pump(tester, purchases: [purchaseFixture(startDate: dec1)]);
+    final before = tester.widget<Text>(find.text('21 days left to return'));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    // Same injected date, so the same text, but a fresh widget: the screen
+    // re-read the date rather than holding the old build.
+    final after = tester.widget<Text>(find.text('21 days left to return'));
+    expect(identical(before, after), isFalse);
+  });
+}

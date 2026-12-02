@@ -3,14 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:chronosky/core/services/logger.dart';
+import 'package:chronosky/core/services/notification_source.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/scheduled_notifier.dart';
-import 'package:chronosky/core/services/task_reminders.dart';
-import 'package:chronosky/data/models/day_plan_model.dart';
-import 'package:chronosky/data/models/todo_item_model.dart' as domain;
 import 'package:chronosky/data/repositories/preference_repository.dart';
-import 'package:chronosky/data/repositories/schedule_repository.dart';
-import 'package:chronosky/data/repositories/todo_repository.dart';
 import 'package:chronosky/domain/reminder_tone.dart';
 
 /// The single owner of the operating system's notification schedule.
@@ -22,11 +18,11 @@ import 'package:chronosky/domain/reminder_tone.dart';
 /// their own slice would alternately erase each other, and the loser would
 /// silently stop delivering — with nothing in the UI to show it.
 ///
-/// So both sources converge here:
-/// - todo alarms, from [TodoRepository.watchByType],
-/// - task reminders, from [ScheduleRepository.watchUpcomingDays],
-///
-/// and leave as one list of [ScheduledNotification].
+/// So every source converges here — todo alarms, task reminders, purchase
+/// deadlines — each as a [NotificationSource] assembled by the composition
+/// root, and leaves as one list of [ScheduledNotification]. The coordinator
+/// knows no feature by name; adding a source is a change to `main.dart`, not
+/// to this class.
 ///
 /// ## What it is not
 /// It does not ring anything. `AlarmSchedulerService` still owns the in-app
@@ -35,26 +31,23 @@ import 'package:chronosky/domain/reminder_tone.dart';
 /// two are deliberately not mutually exclusive; see ADR 0010.
 class NotificationCoordinator extends ChangeNotifier {
   NotificationCoordinator({
-    required TodoRepository todoRepo,
-    required ScheduleRepository scheduleRepo,
+    required List<NotificationSource> sources,
     required Logger logger,
     PreferenceRepository? prefRepo,
     ScheduledNotifier? notifier,
-    int horizonDays = 7,
     Duration retryBaseDelay = const Duration(seconds: 1),
-  })  : _todoRepo = todoRepo,
-        _scheduleRepo = scheduleRepo,
+  })  : _sources = List.unmodifiable(sources),
         _logger = logger,
         _prefRepo = prefRepo,
         _notifier = notifier ?? const NoOpScheduledNotifier(),
-        _horizonDays = horizonDays,
         _retryBaseDelay = retryBaseDelay {
     _subscribe();
     unawaited(_loadReminderTone());
   }
 
-  final TodoRepository _todoRepo;
-  final ScheduleRepository _scheduleRepo;
+  /// Everything that contributes to the schedule, in no particular order:
+  /// the projection is sorted by time before the cap is applied.
+  final List<NotificationSource> _sources;
   final Logger _logger;
 
   /// Optional so a test can build a coordinator without a preference store;
@@ -62,25 +55,15 @@ class NotificationCoordinator extends ChangeNotifier {
   final PreferenceRepository? _prefRepo;
   final ScheduledNotifier _notifier;
 
-  /// How far ahead reminders are scheduled, in days.
-  ///
-  /// Matches the rolling window the schedule screen loads: there is nothing
-  /// beyond it to remind about, and [refresh] re-subscribes at a day rollover
-  /// so the horizon moves with the calendar.
-  final int _horizonDays;
-
   final Duration _retryBaseDelay;
 
   /// Resubscribe attempts before giving up on a source stream.
   static const int maxSubscribeRetries = 5;
 
-  StreamSubscription<List<domain.TodoItem>>? _alarmSub;
-  StreamSubscription<List<DayPlan>>? _scheduleSub;
+  final List<StreamSubscription<void>> _subs = [];
   Timer? _retryTimer;
   int _retryAttempt = 0;
 
-  List<domain.TodoItem> _alarms = const [];
-  List<DayPlan> _days = const [];
   bool _notificationsBlocked = false;
   ReminderTone _reminderTone = ReminderTone.fallback;
 
@@ -194,28 +177,26 @@ class NotificationCoordinator extends ChangeNotifier {
   }
 
   void _subscribe() {
-    _alarmSub?.cancel();
-    _scheduleSub?.cancel();
+    _cancelSubscriptions();
+    for (final source in _sources) {
+      _subs.add(
+        source.listen(
+          onChange: () {
+            if (_disposed) return;
+            _retryAttempt = 0;
+            unawaited(_sync());
+          },
+          onError: (Object e) => _handleStreamError(source.name, e),
+        ),
+      );
+    }
+  }
 
-    _alarmSub = _todoRepo.watchByType(domain.TodoItemType.alarm).listen(
-      (items) {
-        if (_disposed) return;
-        _retryAttempt = 0;
-        _alarms = items;
-        unawaited(_sync());
-      },
-      onError: (Object e) => _handleStreamError('alarm', e),
-    );
-
-    _scheduleSub = _scheduleRepo.watchUpcomingDays(_horizonDays).listen(
-      (days) {
-        if (_disposed) return;
-        _retryAttempt = 0;
-        _days = days;
-        unawaited(_sync());
-      },
-      onError: (Object e) => _handleStreamError('schedule', e),
-    );
+  void _cancelSubscriptions() {
+    for (final sub in _subs) {
+      sub.cancel();
+    }
+    _subs.clear();
   }
 
   /// Recovers from a dropped source stream.
@@ -244,17 +225,15 @@ class NotificationCoordinator extends ChangeNotifier {
 
   /// Everything the OS should be holding, as of [now].
   ///
-  /// Both projections are pure and independently tested; the cap is applied
+  /// Every projection is pure and independently tested; the cap is applied
   /// once over the combined list rather than per source, because the platform
-  /// limit is per app. Alarms are not allowed to be crowded out by a week of
-  /// reminders: they are projected first and the sort inside
-  /// [schedulableNotifications] is by time, so a soon alarm always outranks a
-  /// distant reminder.
+  /// limit is per app. Sorting inside [schedulableNotifications] is by time,
+  /// so whatever is about to happen wins a slot over whatever is distant —
+  /// a soon alarm always outranks a reminder next week.
   List<ScheduledNotification> _project(DateTime now) =>
       schedulableNotifications(
         [
-          ...alarmNotifications(_alarms, now),
-          ...reminderNotifications(_days, now),
+          for (final source in _sources) ...source.project(now),
         ],
         now,
       );
@@ -281,8 +260,8 @@ class NotificationCoordinator extends ChangeNotifier {
     }
   }
 
-  /// Recomputes the schedule against the current clock, and re-reads the
-  /// schedule window.
+  /// Recomputes the schedule against the current clock, and re-reads every
+  /// source.
   ///
   /// Call on app resume and on window focus. Two things go stale while the app
   /// sits in the background: a reminder whose moment has passed is no longer
@@ -340,8 +319,7 @@ class NotificationCoordinator extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _retryTimer?.cancel();
-    _alarmSub?.cancel();
-    _scheduleSub?.cancel();
+    _cancelSubscriptions();
     super.dispose();
   }
 }

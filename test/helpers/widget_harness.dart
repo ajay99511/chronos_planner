@@ -6,9 +6,13 @@ import 'package:chronosky/core/services/alarm_scheduler_service.dart';
 import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
+import 'package:chronosky/core/services/receipt_capture.dart';
+import 'package:chronosky/core/services/task_reminders.dart';
+import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/scheduled_notifier.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/providers/analytics_provider.dart';
+import 'package:chronosky/providers/purchase_provider.dart';
 import 'package:chronosky/providers/schedule_state_provider.dart';
 import 'package:chronosky/providers/settings_provider.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
+import 'fake_purchase_repository.dart';
 import 'mocks.dart';
 
 /// Mounts a widget inside the providers and Material ancestors the real app
@@ -32,6 +37,8 @@ Future<void> pumpWithProviders(
   NotificationCoordinator? notificationCoordinator,
   SettingsProvider? settingsProvider,
   AlarmSchedulerService? alarmSchedulerService,
+  PurchaseProvider? purchaseProvider,
+  ReceiptCapture? receiptCapture,
   Size surfaceSize = const Size(1200, 900),
   bool reduceMotion = false,
 }) async {
@@ -44,6 +51,11 @@ Future<void> pumpWithProviders(
         // The sound pickers read this. Pointed at a temp directory so no test
         // reaches the real documents directory or writes outside its sandbox.
         Provider<AudioStore>.value(value: _inertAudioStore()),
+        // The Returns tab offers receipt import. Inert unless a test supplies
+        // a fake, so nothing reaches a real picker.
+        Provider<ReceiptCapture>.value(
+          value: receiptCapture ?? const UnsupportedReceiptCapture(),
+        ),
         ChangeNotifierProvider<ScheduleStateProvider>.value(
           value: scheduleProvider,
         ),
@@ -69,6 +81,10 @@ Future<void> pumpWithProviders(
         // overlay. Backed by a silent output so no test reaches just_audio.
         ChangeNotifierProvider<AlarmSchedulerService>.value(
           value: alarmSchedulerService ?? _inertAlarmService(),
+        ),
+        // The Returns tab reads this; empty unless the test supplies one.
+        ChangeNotifierProvider<PurchaseProvider>.value(
+          value: purchaseProvider ?? _inertPurchases(),
         ),
       ],
       child: MaterialApp(
@@ -107,13 +123,22 @@ NotificationCoordinator _inertCoordinator() {
   stubTodoRepoEmpty(todoRepo);
   stubScheduleRepoSuccess(scheduleRepo);
   final coordinator = NotificationCoordinator(
-    todoRepo: todoRepo,
-    scheduleRepo: scheduleRepo,
+    sources: [
+      alarmNotificationSource(todoRepo),
+      taskReminderSource(scheduleRepo),
+    ],
     logger: const NoOpLogger(),
     notifier: const NoOpScheduledNotifier(),
   );
   addTearDown(coordinator.dispose);
   return coordinator;
+}
+
+/// Purchases over an empty in-memory store.
+PurchaseProvider _inertPurchases() {
+  final provider = PurchaseProvider(FakePurchaseRepository());
+  addTearDown(provider.dispose);
+  return provider;
 }
 
 /// An audio store confined to a temporary directory, removed afterwards.

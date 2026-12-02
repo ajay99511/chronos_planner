@@ -127,3 +127,25 @@ reinstall or a device-to-device restore.
   behaviour. This was an explicit requirement.
 - **Unverified:** whether a ten-second notification sound plays to completion on
   a real device, and whether any OEM truncates it. Needs the device pass.
+
+## Amendment (2026-12-01): music tones, a new default, and a licence gate
+
+The product owner asked for three music clips as selectable tones with one of
+them as the default. They are bundled as `reminder_naruto`, `reminder_itachi`
+and `reminder_pain_electro`: the first ten seconds of each clip, mono 22.05 kHz
+16-bit WAV, loudness-normalised with a 1.5-second fade-out, so the
+ten-second rule above still holds. **`ReminderTone.naruto` is now the default**;
+chime, pulse, marimba and the device sound remain.
+
+The clips are from a commercial anime soundtrack, and a "no copyright music"
+label on a remix does not license the underlying composition. So they are
+marked `licenceCleared: false`, listed in `android/app/unlicensed-audio.txt`,
+and the Android release guard refuses to build a bundle or release APK while
+any listed file is present. Before a store release, either license them,
+replace them with licensed audio, or delete them (the default then needs to
+move to a cleared tone). `reminder_tone_test.dart` keeps the list and the enum
+in step.
+
+Return and warranty deadlines now follow the chosen tone too, on a separate
+per-tone channel (`chronos_deadlines_<tone>_v1`) — see the amendment to
+[0015](0015-purchase-return-and-warranty-reminders.md).

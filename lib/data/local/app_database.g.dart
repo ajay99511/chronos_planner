@@ -2916,6 +2916,663 @@ class TodoItemsCompanion extends UpdateCompanion<TodoItem> {
   }
 }
 
+class $PurchasesTable extends Purchases
+    with TableInfo<$PurchasesTable, PurchaseRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _itemNameMeta =
+      const VerificationMeta('itemName');
+  @override
+  late final GeneratedColumn<String> itemName = GeneratedColumn<String>(
+      'item_name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _storeMeta = const VerificationMeta('store');
+  @override
+  late final GeneratedColumn<String> store = GeneratedColumn<String>(
+      'store', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _startDateMeta =
+      const VerificationMeta('startDate');
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+      'start_date', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _returnWindowDaysMeta =
+      const VerificationMeta('returnWindowDays');
+  @override
+  late final GeneratedColumn<int> returnWindowDays = GeneratedColumn<int>(
+      'return_window_days', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _warrantyMonthsMeta =
+      const VerificationMeta('warrantyMonths');
+  @override
+  late final GeneratedColumn<int> warrantyMonths = GeneratedColumn<int>(
+      'warranty_months', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('open'));
+  static const VerificationMeta _remindersEnabledMeta =
+      const VerificationMeta('remindersEnabled');
+  @override
+  late final GeneratedColumn<bool> remindersEnabled = GeneratedColumn<bool>(
+      'reminders_enabled', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("reminders_enabled" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _returnLeadDaysMeta =
+      const VerificationMeta('returnLeadDays');
+  @override
+  late final GeneratedColumn<int> returnLeadDays = GeneratedColumn<int>(
+      'return_lead_days', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(3));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  static const VerificationMeta _isDemoMeta = const VerificationMeta('isDemo');
+  @override
+  late final GeneratedColumn<bool> isDemo = GeneratedColumn<bool>(
+      'is_demo', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_demo" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        itemName,
+        store,
+        startDate,
+        returnWindowDays,
+        warrantyMonths,
+        notes,
+        status,
+        remindersEnabled,
+        returnLeadDays,
+        createdAt,
+        updatedAt,
+        isDemo
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchases';
+  @override
+  VerificationContext validateIntegrity(Insertable<PurchaseRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('item_name')) {
+      context.handle(_itemNameMeta,
+          itemName.isAcceptableOrUnknown(data['item_name']!, _itemNameMeta));
+    } else if (isInserting) {
+      context.missing(_itemNameMeta);
+    }
+    if (data.containsKey('store')) {
+      context.handle(
+          _storeMeta, store.isAcceptableOrUnknown(data['store']!, _storeMeta));
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(_startDateMeta,
+          startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta));
+    } else if (isInserting) {
+      context.missing(_startDateMeta);
+    }
+    if (data.containsKey('return_window_days')) {
+      context.handle(
+          _returnWindowDaysMeta,
+          returnWindowDays.isAcceptableOrUnknown(
+              data['return_window_days']!, _returnWindowDaysMeta));
+    }
+    if (data.containsKey('warranty_months')) {
+      context.handle(
+          _warrantyMonthsMeta,
+          warrantyMonths.isAcceptableOrUnknown(
+              data['warranty_months']!, _warrantyMonthsMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
+    if (data.containsKey('reminders_enabled')) {
+      context.handle(
+          _remindersEnabledMeta,
+          remindersEnabled.isAcceptableOrUnknown(
+              data['reminders_enabled']!, _remindersEnabledMeta));
+    }
+    if (data.containsKey('return_lead_days')) {
+      context.handle(
+          _returnLeadDaysMeta,
+          returnLeadDays.isAcceptableOrUnknown(
+              data['return_lead_days']!, _returnLeadDaysMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    if (data.containsKey('is_demo')) {
+      context.handle(_isDemoMeta,
+          isDemo.isAcceptableOrUnknown(data['is_demo']!, _isDemoMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PurchaseRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchaseRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      itemName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}item_name'])!,
+      store: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}store'])!,
+      startDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}start_date'])!,
+      returnWindowDays: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}return_window_days']),
+      warrantyMonths: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}warranty_months']),
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      remindersEnabled: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool, data['${effectivePrefix}reminders_enabled'])!,
+      returnLeadDays: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}return_lead_days'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      isDemo: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_demo'])!,
+    );
+  }
+
+  @override
+  $PurchasesTable createAlias(String alias) {
+    return $PurchasesTable(attachedDatabase, alias);
+  }
+}
+
+class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
+  final String id;
+  final String itemName;
+  final String store;
+
+  /// Purchase or delivery date, `YYYY-MM-DD`. Text, not a `DateTimeColumn`:
+  /// a date stored as a UTC instant moves to the previous day in any zone
+  /// west of Greenwich.
+  final String startDate;
+
+  /// Days allowed for a return; null when no return is tracked.
+  final int? returnWindowDays;
+
+  /// Warranty length in months; null when none is tracked.
+  final int? warrantyMonths;
+  final String notes;
+
+  /// `open`, `returned` or `kept` — see `PurchaseStatus`.
+  final String status;
+
+  /// On by default, unlike task reminders: entering a return window is the
+  /// opt-in, and a deadline tracker that does not remind is a list.
+  final bool remindersEnabled;
+  final int returnLeadDays;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final bool isDemo;
+  const PurchaseRow(
+      {required this.id,
+      required this.itemName,
+      required this.store,
+      required this.startDate,
+      this.returnWindowDays,
+      this.warrantyMonths,
+      required this.notes,
+      required this.status,
+      required this.remindersEnabled,
+      required this.returnLeadDays,
+      required this.createdAt,
+      required this.updatedAt,
+      required this.isDemo});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['item_name'] = Variable<String>(itemName);
+    map['store'] = Variable<String>(store);
+    map['start_date'] = Variable<String>(startDate);
+    if (!nullToAbsent || returnWindowDays != null) {
+      map['return_window_days'] = Variable<int>(returnWindowDays);
+    }
+    if (!nullToAbsent || warrantyMonths != null) {
+      map['warranty_months'] = Variable<int>(warrantyMonths);
+    }
+    map['notes'] = Variable<String>(notes);
+    map['status'] = Variable<String>(status);
+    map['reminders_enabled'] = Variable<bool>(remindersEnabled);
+    map['return_lead_days'] = Variable<int>(returnLeadDays);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['is_demo'] = Variable<bool>(isDemo);
+    return map;
+  }
+
+  PurchasesCompanion toCompanion(bool nullToAbsent) {
+    return PurchasesCompanion(
+      id: Value(id),
+      itemName: Value(itemName),
+      store: Value(store),
+      startDate: Value(startDate),
+      returnWindowDays: returnWindowDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(returnWindowDays),
+      warrantyMonths: warrantyMonths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(warrantyMonths),
+      notes: Value(notes),
+      status: Value(status),
+      remindersEnabled: Value(remindersEnabled),
+      returnLeadDays: Value(returnLeadDays),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      isDemo: Value(isDemo),
+    );
+  }
+
+  factory PurchaseRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchaseRow(
+      id: serializer.fromJson<String>(json['id']),
+      itemName: serializer.fromJson<String>(json['itemName']),
+      store: serializer.fromJson<String>(json['store']),
+      startDate: serializer.fromJson<String>(json['startDate']),
+      returnWindowDays: serializer.fromJson<int?>(json['returnWindowDays']),
+      warrantyMonths: serializer.fromJson<int?>(json['warrantyMonths']),
+      notes: serializer.fromJson<String>(json['notes']),
+      status: serializer.fromJson<String>(json['status']),
+      remindersEnabled: serializer.fromJson<bool>(json['remindersEnabled']),
+      returnLeadDays: serializer.fromJson<int>(json['returnLeadDays']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      isDemo: serializer.fromJson<bool>(json['isDemo']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'itemName': serializer.toJson<String>(itemName),
+      'store': serializer.toJson<String>(store),
+      'startDate': serializer.toJson<String>(startDate),
+      'returnWindowDays': serializer.toJson<int?>(returnWindowDays),
+      'warrantyMonths': serializer.toJson<int?>(warrantyMonths),
+      'notes': serializer.toJson<String>(notes),
+      'status': serializer.toJson<String>(status),
+      'remindersEnabled': serializer.toJson<bool>(remindersEnabled),
+      'returnLeadDays': serializer.toJson<int>(returnLeadDays),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'isDemo': serializer.toJson<bool>(isDemo),
+    };
+  }
+
+  PurchaseRow copyWith(
+          {String? id,
+          String? itemName,
+          String? store,
+          String? startDate,
+          Value<int?> returnWindowDays = const Value.absent(),
+          Value<int?> warrantyMonths = const Value.absent(),
+          String? notes,
+          String? status,
+          bool? remindersEnabled,
+          int? returnLeadDays,
+          DateTime? createdAt,
+          DateTime? updatedAt,
+          bool? isDemo}) =>
+      PurchaseRow(
+        id: id ?? this.id,
+        itemName: itemName ?? this.itemName,
+        store: store ?? this.store,
+        startDate: startDate ?? this.startDate,
+        returnWindowDays: returnWindowDays.present
+            ? returnWindowDays.value
+            : this.returnWindowDays,
+        warrantyMonths:
+            warrantyMonths.present ? warrantyMonths.value : this.warrantyMonths,
+        notes: notes ?? this.notes,
+        status: status ?? this.status,
+        remindersEnabled: remindersEnabled ?? this.remindersEnabled,
+        returnLeadDays: returnLeadDays ?? this.returnLeadDays,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        isDemo: isDemo ?? this.isDemo,
+      );
+  PurchaseRow copyWithCompanion(PurchasesCompanion data) {
+    return PurchaseRow(
+      id: data.id.present ? data.id.value : this.id,
+      itemName: data.itemName.present ? data.itemName.value : this.itemName,
+      store: data.store.present ? data.store.value : this.store,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      returnWindowDays: data.returnWindowDays.present
+          ? data.returnWindowDays.value
+          : this.returnWindowDays,
+      warrantyMonths: data.warrantyMonths.present
+          ? data.warrantyMonths.value
+          : this.warrantyMonths,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      status: data.status.present ? data.status.value : this.status,
+      remindersEnabled: data.remindersEnabled.present
+          ? data.remindersEnabled.value
+          : this.remindersEnabled,
+      returnLeadDays: data.returnLeadDays.present
+          ? data.returnLeadDays.value
+          : this.returnLeadDays,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      isDemo: data.isDemo.present ? data.isDemo.value : this.isDemo,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseRow(')
+          ..write('id: $id, ')
+          ..write('itemName: $itemName, ')
+          ..write('store: $store, ')
+          ..write('startDate: $startDate, ')
+          ..write('returnWindowDays: $returnWindowDays, ')
+          ..write('warrantyMonths: $warrantyMonths, ')
+          ..write('notes: $notes, ')
+          ..write('status: $status, ')
+          ..write('remindersEnabled: $remindersEnabled, ')
+          ..write('returnLeadDays: $returnLeadDays, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('isDemo: $isDemo')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      itemName,
+      store,
+      startDate,
+      returnWindowDays,
+      warrantyMonths,
+      notes,
+      status,
+      remindersEnabled,
+      returnLeadDays,
+      createdAt,
+      updatedAt,
+      isDemo);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchaseRow &&
+          other.id == this.id &&
+          other.itemName == this.itemName &&
+          other.store == this.store &&
+          other.startDate == this.startDate &&
+          other.returnWindowDays == this.returnWindowDays &&
+          other.warrantyMonths == this.warrantyMonths &&
+          other.notes == this.notes &&
+          other.status == this.status &&
+          other.remindersEnabled == this.remindersEnabled &&
+          other.returnLeadDays == this.returnLeadDays &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.isDemo == this.isDemo);
+}
+
+class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
+  final Value<String> id;
+  final Value<String> itemName;
+  final Value<String> store;
+  final Value<String> startDate;
+  final Value<int?> returnWindowDays;
+  final Value<int?> warrantyMonths;
+  final Value<String> notes;
+  final Value<String> status;
+  final Value<bool> remindersEnabled;
+  final Value<int> returnLeadDays;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<bool> isDemo;
+  final Value<int> rowid;
+  const PurchasesCompanion({
+    this.id = const Value.absent(),
+    this.itemName = const Value.absent(),
+    this.store = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.returnWindowDays = const Value.absent(),
+    this.warrantyMonths = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.status = const Value.absent(),
+    this.remindersEnabled = const Value.absent(),
+    this.returnLeadDays = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.isDemo = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchasesCompanion.insert({
+    required String id,
+    required String itemName,
+    this.store = const Value.absent(),
+    required String startDate,
+    this.returnWindowDays = const Value.absent(),
+    this.warrantyMonths = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.status = const Value.absent(),
+    this.remindersEnabled = const Value.absent(),
+    this.returnLeadDays = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.isDemo = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        itemName = Value(itemName),
+        startDate = Value(startDate);
+  static Insertable<PurchaseRow> custom({
+    Expression<String>? id,
+    Expression<String>? itemName,
+    Expression<String>? store,
+    Expression<String>? startDate,
+    Expression<int>? returnWindowDays,
+    Expression<int>? warrantyMonths,
+    Expression<String>? notes,
+    Expression<String>? status,
+    Expression<bool>? remindersEnabled,
+    Expression<int>? returnLeadDays,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<bool>? isDemo,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (itemName != null) 'item_name': itemName,
+      if (store != null) 'store': store,
+      if (startDate != null) 'start_date': startDate,
+      if (returnWindowDays != null) 'return_window_days': returnWindowDays,
+      if (warrantyMonths != null) 'warranty_months': warrantyMonths,
+      if (notes != null) 'notes': notes,
+      if (status != null) 'status': status,
+      if (remindersEnabled != null) 'reminders_enabled': remindersEnabled,
+      if (returnLeadDays != null) 'return_lead_days': returnLeadDays,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (isDemo != null) 'is_demo': isDemo,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchasesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? itemName,
+      Value<String>? store,
+      Value<String>? startDate,
+      Value<int?>? returnWindowDays,
+      Value<int?>? warrantyMonths,
+      Value<String>? notes,
+      Value<String>? status,
+      Value<bool>? remindersEnabled,
+      Value<int>? returnLeadDays,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<bool>? isDemo,
+      Value<int>? rowid}) {
+    return PurchasesCompanion(
+      id: id ?? this.id,
+      itemName: itemName ?? this.itemName,
+      store: store ?? this.store,
+      startDate: startDate ?? this.startDate,
+      returnWindowDays: returnWindowDays ?? this.returnWindowDays,
+      warrantyMonths: warrantyMonths ?? this.warrantyMonths,
+      notes: notes ?? this.notes,
+      status: status ?? this.status,
+      remindersEnabled: remindersEnabled ?? this.remindersEnabled,
+      returnLeadDays: returnLeadDays ?? this.returnLeadDays,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      isDemo: isDemo ?? this.isDemo,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (itemName.present) {
+      map['item_name'] = Variable<String>(itemName.value);
+    }
+    if (store.present) {
+      map['store'] = Variable<String>(store.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
+    if (returnWindowDays.present) {
+      map['return_window_days'] = Variable<int>(returnWindowDays.value);
+    }
+    if (warrantyMonths.present) {
+      map['warranty_months'] = Variable<int>(warrantyMonths.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (remindersEnabled.present) {
+      map['reminders_enabled'] = Variable<bool>(remindersEnabled.value);
+    }
+    if (returnLeadDays.present) {
+      map['return_lead_days'] = Variable<int>(returnLeadDays.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (isDemo.present) {
+      map['is_demo'] = Variable<bool>(isDemo.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchasesCompanion(')
+          ..write('id: $id, ')
+          ..write('itemName: $itemName, ')
+          ..write('store: $store, ')
+          ..write('startDate: $startDate, ')
+          ..write('returnWindowDays: $returnWindowDays, ')
+          ..write('warrantyMonths: $warrantyMonths, ')
+          ..write('notes: $notes, ')
+          ..write('status: $status, ')
+          ..write('remindersEnabled: $remindersEnabled, ')
+          ..write('returnLeadDays: $returnLeadDays, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('isDemo: $isDemo, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2927,6 +3584,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TemplateTasksTable templateTasks = $TemplateTasksTable(this);
   late final $PreferencesTable preferences = $PreferencesTable(this);
   late final $TodoItemsTable todoItems = $TodoItemsTable(this);
+  late final $PurchasesTable purchases = $PurchasesTable(this);
   late final Index idxTasksDayPlanId = Index('idx_tasks_day_plan_id',
       'CREATE INDEX idx_tasks_day_plan_id ON tasks (day_plan_id)');
   late final Index idxDayPlansWeekKey = Index('idx_day_plans_week_key',
@@ -2941,6 +3599,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final TemplateDao templateDao = TemplateDao(this as AppDatabase);
   late final PreferenceDao preferenceDao = PreferenceDao(this as AppDatabase);
   late final TodoItemDao todoItemDao = TodoItemDao(this as AppDatabase);
+  late final PurchaseDao purchaseDao = PurchaseDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2953,6 +3612,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         templateTasks,
         preferences,
         todoItems,
+        purchases,
         idxTasksDayPlanId,
         idxDayPlansWeekKey,
         idxDayPlansDate,
@@ -4980,6 +5640,299 @@ typedef $$TodoItemsTableProcessedTableManager = ProcessedTableManager<
     (TodoItem, BaseReferences<_$AppDatabase, $TodoItemsTable, TodoItem>),
     TodoItem,
     PrefetchHooks Function()>;
+typedef $$PurchasesTableCreateCompanionBuilder = PurchasesCompanion Function({
+  required String id,
+  required String itemName,
+  Value<String> store,
+  required String startDate,
+  Value<int?> returnWindowDays,
+  Value<int?> warrantyMonths,
+  Value<String> notes,
+  Value<String> status,
+  Value<bool> remindersEnabled,
+  Value<int> returnLeadDays,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<bool> isDemo,
+  Value<int> rowid,
+});
+typedef $$PurchasesTableUpdateCompanionBuilder = PurchasesCompanion Function({
+  Value<String> id,
+  Value<String> itemName,
+  Value<String> store,
+  Value<String> startDate,
+  Value<int?> returnWindowDays,
+  Value<int?> warrantyMonths,
+  Value<String> notes,
+  Value<String> status,
+  Value<bool> remindersEnabled,
+  Value<int> returnLeadDays,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<bool> isDemo,
+  Value<int> rowid,
+});
+
+class $$PurchasesTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchasesTable> {
+  $$PurchasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get itemName => $composableBuilder(
+      column: $table.itemName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get store => $composableBuilder(
+      column: $table.store, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get startDate => $composableBuilder(
+      column: $table.startDate, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get returnWindowDays => $composableBuilder(
+      column: $table.returnWindowDays,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get warrantyMonths => $composableBuilder(
+      column: $table.warrantyMonths,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get notes => $composableBuilder(
+      column: $table.notes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get remindersEnabled => $composableBuilder(
+      column: $table.remindersEnabled,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get returnLeadDays => $composableBuilder(
+      column: $table.returnLeadDays,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDemo => $composableBuilder(
+      column: $table.isDemo, builder: (column) => ColumnFilters(column));
+}
+
+class $$PurchasesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchasesTable> {
+  $$PurchasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get itemName => $composableBuilder(
+      column: $table.itemName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get store => $composableBuilder(
+      column: $table.store, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get startDate => $composableBuilder(
+      column: $table.startDate, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get returnWindowDays => $composableBuilder(
+      column: $table.returnWindowDays,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get warrantyMonths => $composableBuilder(
+      column: $table.warrantyMonths,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+      column: $table.notes, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get remindersEnabled => $composableBuilder(
+      column: $table.remindersEnabled,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get returnLeadDays => $composableBuilder(
+      column: $table.returnLeadDays,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDemo => $composableBuilder(
+      column: $table.isDemo, builder: (column) => ColumnOrderings(column));
+}
+
+class $$PurchasesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchasesTable> {
+  $$PurchasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get itemName =>
+      $composableBuilder(column: $table.itemName, builder: (column) => column);
+
+  GeneratedColumn<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => column);
+
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<int> get returnWindowDays => $composableBuilder(
+      column: $table.returnWindowDays, builder: (column) => column);
+
+  GeneratedColumn<int> get warrantyMonths => $composableBuilder(
+      column: $table.warrantyMonths, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<bool> get remindersEnabled => $composableBuilder(
+      column: $table.remindersEnabled, builder: (column) => column);
+
+  GeneratedColumn<int> get returnLeadDays => $composableBuilder(
+      column: $table.returnLeadDays, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDemo =>
+      $composableBuilder(column: $table.isDemo, builder: (column) => column);
+}
+
+class $$PurchasesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $PurchasesTable,
+    PurchaseRow,
+    $$PurchasesTableFilterComposer,
+    $$PurchasesTableOrderingComposer,
+    $$PurchasesTableAnnotationComposer,
+    $$PurchasesTableCreateCompanionBuilder,
+    $$PurchasesTableUpdateCompanionBuilder,
+    (PurchaseRow, BaseReferences<_$AppDatabase, $PurchasesTable, PurchaseRow>),
+    PurchaseRow,
+    PrefetchHooks Function()> {
+  $$PurchasesTableTableManager(_$AppDatabase db, $PurchasesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchasesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> itemName = const Value.absent(),
+            Value<String> store = const Value.absent(),
+            Value<String> startDate = const Value.absent(),
+            Value<int?> returnWindowDays = const Value.absent(),
+            Value<int?> warrantyMonths = const Value.absent(),
+            Value<String> notes = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<bool> remindersEnabled = const Value.absent(),
+            Value<int> returnLeadDays = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<bool> isDemo = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PurchasesCompanion(
+            id: id,
+            itemName: itemName,
+            store: store,
+            startDate: startDate,
+            returnWindowDays: returnWindowDays,
+            warrantyMonths: warrantyMonths,
+            notes: notes,
+            status: status,
+            remindersEnabled: remindersEnabled,
+            returnLeadDays: returnLeadDays,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            isDemo: isDemo,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String itemName,
+            Value<String> store = const Value.absent(),
+            required String startDate,
+            Value<int?> returnWindowDays = const Value.absent(),
+            Value<int?> warrantyMonths = const Value.absent(),
+            Value<String> notes = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<bool> remindersEnabled = const Value.absent(),
+            Value<int> returnLeadDays = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<bool> isDemo = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PurchasesCompanion.insert(
+            id: id,
+            itemName: itemName,
+            store: store,
+            startDate: startDate,
+            returnWindowDays: returnWindowDays,
+            warrantyMonths: warrantyMonths,
+            notes: notes,
+            status: status,
+            remindersEnabled: remindersEnabled,
+            returnLeadDays: returnLeadDays,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            isDemo: isDemo,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$PurchasesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $PurchasesTable,
+    PurchaseRow,
+    $$PurchasesTableFilterComposer,
+    $$PurchasesTableOrderingComposer,
+    $$PurchasesTableAnnotationComposer,
+    $$PurchasesTableCreateCompanionBuilder,
+    $$PurchasesTableUpdateCompanionBuilder,
+    (PurchaseRow, BaseReferences<_$AppDatabase, $PurchasesTable, PurchaseRow>),
+    PurchaseRow,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4998,4 +5951,6 @@ class $AppDatabaseManager {
       $$PreferencesTableTableManager(_db, _db.preferences);
   $$TodoItemsTableTableManager get todoItems =>
       $$TodoItemsTableTableManager(_db, _db.todoItems);
+  $$PurchasesTableTableManager get purchases =>
+      $$PurchasesTableTableManager(_db, _db.purchases);
 }

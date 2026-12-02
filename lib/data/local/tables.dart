@@ -194,3 +194,71 @@ class TodoItems extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// v13: things bought that may need returning, or are under warranty.
+///
+/// Deliberately its own table rather than a `TodoItems` type: none of the
+/// fields overlap, and the todo table is watched by the in-app alarm service,
+/// which has no business seeing purchases.
+///
+/// Deadlines are not stored. They are derived from [startDate] plus the
+/// window, so there is one source of truth and editing a window cannot leave a
+/// stale deadline behind.
+///
+/// Table, column and status names ship to devices; renaming any of them is a
+/// migration.
+@DataClassName('PurchaseRow')
+class Purchases extends Table {
+  TextColumn get id => text()();
+  TextColumn get itemName => text()();
+  TextColumn get store => text().withDefault(const Constant(''))();
+
+  /// Purchase or delivery date, `YYYY-MM-DD`. Text, not a `DateTimeColumn`:
+  /// a date stored as a UTC instant moves to the previous day in any zone
+  /// west of Greenwich.
+  TextColumn get startDate => text()();
+
+  /// Days allowed for a return; null when no return is tracked.
+  IntColumn get returnWindowDays => integer().nullable()();
+
+  /// Warranty length in months; null when none is tracked.
+  IntColumn get warrantyMonths => integer().nullable()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
+  /// `open`, `returned` or `kept` — see `PurchaseStatus`.
+  TextColumn get status => text().withDefault(const Constant('open'))();
+
+  /// On by default, unlike task reminders: entering a return window is the
+  /// opt-in, and a deadline tracker that does not remind is a list.
+  BoolColumn get remindersEnabled =>
+      boolean().withDefault(const Constant(true))();
+  IntColumn get returnLeadDays => integer().withDefault(const Constant(3))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  BoolColumn get isDemo => boolean().withDefault(const Constant(false))();
+
+  /// Mirrors `validatePurchaseFields` (ADR 0004). Inline literals for the
+  /// reason given on [Tasks.customConstraints]: drift's generator emits a
+  /// `const` reference as no constraint at all.
+  ///
+  /// `date(start_date) IS start_date` rejects both a malformed value and a
+  /// well-formed impossible one: SQLite normalises `2026-02-30` to
+  /// `2026-03-02`, which then fails the comparison.
+  @override
+  List<String> get customConstraints => [
+        'CHECK (length(trim(item_name)) BETWEEN 1 AND 200)',
+        'CHECK (length(store) <= 100)',
+        'CHECK (length(notes) <= 1000)',
+        "CHECK (start_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' "
+            'AND date(start_date) IS start_date)',
+        'CHECK (return_window_days IS NULL '
+            'OR return_window_days BETWEEN 1 AND 365)',
+        'CHECK (warranty_months IS NULL OR warranty_months BETWEEN 1 AND 240)',
+        'CHECK (return_window_days IS NOT NULL OR warranty_months IS NOT NULL)',
+        "CHECK (status IN ('open', 'returned', 'kept'))",
+        'CHECK (return_lead_days BETWEEN 1 AND 30)',
+      ];
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

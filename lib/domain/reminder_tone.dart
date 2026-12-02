@@ -1,4 +1,4 @@
-/// The sound a task reminder makes.
+/// The sound a task reminder or a return/warranty deadline makes.
 ///
 /// ## Why a fixed set, and why each one owns a channel
 /// On Android a notification's sound belongs to its **channel**, and a channel
@@ -19,7 +19,40 @@
 /// *is* the file's length. The bundled tones are each exactly 10 seconds.
 /// See docs/decisions/0013-reminder-tones.md.
 enum ReminderTone {
-  /// Warm two-note bell. The default: audible without being an alarm.
+  /// Ten seconds of the Naruto main theme, faded out. The default.
+  ///
+  /// **Not cleared for distribution** — see [licenceCleared].
+  naruto(
+    label: 'Naruto',
+    description: 'Main theme, ten seconds, fading out.',
+    resource: 'reminder_naruto',
+    channelSuffix: 'naruto',
+    licenceCleared: false,
+  ),
+
+  /// Ten seconds of Itachi's theme, faded out.
+  ///
+  /// **Not cleared for distribution** — see [licenceCleared].
+  itachi(
+    label: 'Itachi',
+    description: "Itachi's theme, ten seconds, fading out.",
+    resource: 'reminder_itachi',
+    channelSuffix: 'itachi',
+    licenceCleared: false,
+  ),
+
+  /// Ten seconds of an electronic remix of Pain's theme, faded out.
+  ///
+  /// **Not cleared for distribution** — see [licenceCleared].
+  painElectro(
+    label: 'Pain (electro)',
+    description: 'Electronic remix, ten seconds, fading out.',
+    resource: 'reminder_pain_electro',
+    channelSuffix: 'pain_electro',
+    licenceCleared: false,
+  ),
+
+  /// Warm two-note bell: audible without being an alarm.
   chime(
     label: 'Chime',
     description: 'A warm bell, repeating for ten seconds.',
@@ -62,6 +95,7 @@ enum ReminderTone {
     required this.description,
     required this.resource,
     required this.channelSuffix,
+    this.licenceCleared = true,
   });
 
   /// Name shown in the picker.
@@ -80,12 +114,28 @@ enum ReminderTone {
   /// an enum value cannot silently orphan a channel on a user's device.
   final String channelSuffix;
 
+  /// Whether the app has the right to distribute this tone's audio.
+  ///
+  /// False for the music tones, which are clips of a commercial soundtrack
+  /// bundled at the product owner's request for development builds. A
+  /// "no copyright" label on a remix does not license the underlying
+  /// composition, so these must be replaced with licensed audio — or removed —
+  /// before a store release.
+  ///
+  /// Enforced at build time, not by memory: every uncleared resource is listed
+  /// in `android/app/unlicensed-audio.txt`, the Android release guard refuses
+  /// to build a bundle or release APK while any listed file is still in
+  /// `res/raw/`, and `reminder_tone_test.dart` keeps that list and this flag
+  /// in step. Clearing a tone means flipping this to true *and* removing its
+  /// line from the list.
+  final bool licenceCleared;
+
   /// Whether this tone gives the ten-second behaviour.
   bool get ringsForTenSeconds => resource != null;
 
   /// The tone used when nothing has been chosen, or a stored value cannot be
   /// read back.
-  static const ReminderTone fallback = ReminderTone.chime;
+  static const ReminderTone fallback = ReminderTone.naruto;
 
   /// Resolves a persisted [name], falling back rather than throwing.
   ///
@@ -118,3 +168,11 @@ const String reminderChannelVersion = 'v1';
 /// The Android channel id for [tone].
 String reminderChannelId(ReminderTone tone) =>
     'chronos_reminders_${tone.channelSuffix}_$reminderChannelVersion';
+
+/// The Android channel id for return and warranty deadlines in [tone].
+///
+/// Separate from [reminderChannelId] so the user can mute one without the
+/// other; versioned by the same [reminderChannelVersion] because both carry
+/// the same audio file.
+String deadlineChannelId(ReminderTone tone) =>
+    'chronos_deadlines_${tone.channelSuffix}_$reminderChannelVersion';

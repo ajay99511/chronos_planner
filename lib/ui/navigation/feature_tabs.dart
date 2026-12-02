@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:chronosky/ui/screens/analytics_view.dart';
+import 'package:chronosky/ui/screens/profile_view.dart';
+import 'package:chronosky/ui/screens/purchases_view.dart';
 import 'package:chronosky/ui/screens/schedule_view.dart';
-import 'package:chronosky/ui/screens/settings_view.dart';
 import 'package:chronosky/ui/screens/todo_list_view.dart';
 import 'package:chronosky/ui/screens/work_plans_view.dart';
 
@@ -47,10 +47,10 @@ const List<FeatureTab> appFeatureTabs = [
     screen: WorkPlansView(),
   ),
   FeatureTab(
-    icon: Icons.pie_chart_outline,
-    label: 'Analytics',
-    compactLabel: 'Insights',
-    screen: AnalyticsView(),
+    icon: Icons.assignment_return_outlined,
+    label: 'Returns',
+    compactLabel: 'Returns',
+    screen: PurchasesView(),
   ),
   FeatureTab(
     icon: Icons.check_box_outlined,
@@ -59,9 +59,10 @@ const List<FeatureTab> appFeatureTabs = [
     screen: TodoListView(),
   ),
   FeatureTab(
-    icon: Icons.settings_outlined,
-    label: 'Settings',
-    compactLabel: 'Settings',
-    screen: SettingsView(),
+    // Insights lives here now, as a summary card that opens the full screen.
+    icon: Icons.person_outline,
+    label: 'Profile',
+    compactLabel: 'Profile',
+    screen: ProfileView(),
   ),
 ];

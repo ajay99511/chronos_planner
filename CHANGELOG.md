@@ -18,6 +18,48 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Add purchases from a receipt.** On the Returns tab, scan a paper
+  receipt, pick a photo or screenshot, import a PDF invoice, or paste an
+  order-confirmation email. Chronos reads it on the device (nothing is
+  uploaded), recognises Amazon, Walmart, Target, Best Buy, Costco, Apple,
+  Home Depot and Lowe's, and suggests the store's typical return window, the
+  purchase or delivery date, and each item. Review and edit everything, untick
+  what you don't want; items already in your list start unticked. The order
+  number, quantity and price go into each purchase's notes. Photo scanning is
+  Android and iOS only; iOS now needs 15.5 or later.
+- **See the last return day as you type.** The return-window field shows the
+  resulting date ("Last day to return: Fri, Jan 15, 2027") for any custom
+  number of days.
+- **More store presets:** Apple (14 days), Home Depot and Lowe's (90 days).
+- **Music reminder tones.** Naruto, Itachi and Pain (electro) join the
+  reminder sounds, ten seconds each with a fade-out; Naruto is the new
+  default. Return and warranty deadlines now use the chosen sound too, still
+  on their own channel. These clips are not licensed for distribution: the
+  Android release build refuses to run until they are licensed, replaced or
+  removed (see `android/app/unlicensed-audio.txt`).
+- **Returns & warranties.** A new Returns tab tracks what you bought against
+  its return window and warranty. Adding one takes an item name; the date
+  starts at today and the window at 30 days, both editable. The list puts the
+  soonest live deadline first and says it in words ("Last day to return is
+  today"). Mark an item returned or kept, edit it, or delete it with undo.
+  The return deadline is the purchase (or delivery) date plus the window,
+  inclusive. Database schema v13 adds the `purchases` table; existing data is
+  untouched.
+- **Return and warranty reminders.** With reminders on (the default for a
+  new purchase), you are nudged at 9 AM a few days before the last return
+  day (1, 3, 7 or 14 days — your choice), again on the day itself, and 30
+  days before a warranty ends. They arrive with the app closed on Android,
+  on their own notification channel ("Return & warranty deadlines"), so
+  muting task reminders does not mute them. Marking an item returned stops
+  everything; marking it kept stops the return reminders and keeps the
+  warranty one. Sample purchases never notify.
+- **Returns shortcuts and samples.** Swipe a purchase right to mark it
+  returned or left to keep it, with undo. Store presets (Amazon, Walmart,
+  Target, Best Buy, Costco) fill in a typical window, clearly labelled
+  "check your receipt". Three sample purchases appear under the existing
+  sample-content switch, including on upgraded installs; they never notify.
+  ([ADR 0015](docs/decisions/0015-purchase-return-and-warranty-reminders.md))
+
 - **Reminders ring for ten seconds and stop**, with a choice of three bundled
   tones plus your device's own notification sound. Chosen in Settings; the
   default is Chime. **Alarms are unchanged** — they keep their own sound and
@@ -69,6 +111,11 @@ observable effect are left to the git history, which is where they belong.
   stale.
 
 ### Changed
+
+- **Insights moved into a new Profile tab**, which replaces the Settings tab.
+  Profile opens with this week at a glance (efficiency, focus hours and peak
+  hour); tapping it opens the full Insights screen, unchanged. Every setting
+  is still there, below the summary.
 
 - **Text scale is capped at 1.5** app-wide. Android and iOS allow more, but
   past roughly 1.5 a planner's density stops working at any width. Only the

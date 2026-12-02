@@ -48,7 +48,8 @@ features:
       today, auto-creating missing days and rolling over at midnight. Tasks
       carry a time range, category, priority, energy level and cost; the
       schedule sorts them, flags overlaps, searches the week, and offers a
-      short undo for deletes and day clears.
+      snackbar undo for task deletes. (UndoType.clearDay exists in the
+      provider but nothing produces it -- there is no clear-day action.)
     entry: Schedule tab; add-task sheet; task detail panel
     depends_on: [work-plans, analytics, notifications, task-reminders, demo-data]
     files:
@@ -130,15 +131,6 @@ features:
       - lib/ui/screens/timer_view.dart
 
   - id: alarms
-<<<<<<< HEAD
-    name: OS-level alarms
-    area: act
-    summary: >
-      Registers alarm items with the operating system so they fire with the
-      app closed and survive a reboot, re-arms against the wall clock on
-      resume, reports missed alarms by name, and drives the ring-until-
-      dismissed overlay. Sample alarms can never ring.
-=======
     name: Alarms (in-app ringing)
     area: act
     summary: >
@@ -148,22 +140,12 @@ features:
       re-arms against the wall clock on resume so missed alarms are reported
       by name. The OS half -- firing with the app closed and surviving a
       reboot -- is owned by Notification delivery. Sample alarms never ring.
->>>>>>> 994e923 (feat: add feature mapping tool and documentation)
     entry: Tasks tab -> alarm item; ringing overlay
     depends_on: [workspace, alarm-audio]
     files:
       - lib/core/services/alarm_scheduler_service.dart
     tests:
       - test/core/alarm_scheduler_service_test.dart
-<<<<<<< HEAD
-    assets:
-      - android/app/src/main/AndroidManifest.xml
-      - android/app/src/main/kotlin/**
-    adrs: [6, 10]
-    risk: >
-      Fails silently -- an alarm that does not arrive looks identical to one
-      never set. Verify on a device with the app killed and after a reboot.
-=======
     adrs: [6, 10]
     risk: >
       Fails silently -- an alarm that does not arrive looks identical to one
@@ -171,7 +153,6 @@ features:
       import, so `impact` will not connect them: change alarm timing here and
       re-check Notification delivery too. Verify on a device with the app
       killed and after a reboot.
->>>>>>> 994e923 (feat: add feature mapping tool and documentation)
 
   - id: alarm-audio
     name: Alarm & timer sound
@@ -194,16 +175,10 @@ features:
     area: act
     status: beta
     summary: >
-<<<<<<< HEAD
-      Desktop-only compact HUD: shrinks the window to an always-on-top
-      corner panel showing the current task, and restores it on exit.
-    entry: Focus toggle in the app shell (desktop)
-=======
       Swaps the app for a compact HUD showing the current task. On Windows,
       macOS and Linux it also shrinks the window to an always-on-top corner
       panel and restores it on exit; the toggle is offered on wide layouts.
     entry: Focus toggle in the app shell sidebar (wide layouts)
->>>>>>> 994e923 (feat: add feature mapping tool and documentation)
     depends_on: [schedule]
     files:
       - lib/ui/widgets/focus_hud.dart
@@ -230,43 +205,100 @@ features:
       Delivery cannot be proven by unit tests; verify on a device with the app
       closed.
 
+  - id: purchases
+    name: Returns & warranties
+    area: remind
+    summary: >
+      Track what you bought against its return window and warranty. Add an
+      item with just a name, a date and a window; the list shows the soonest
+      live deadline first, counted in words ("Last day to return is today").
+      Mark it returned or kept, edit it, or delete it with undo. Deadlines
+      are derived from the purchase date, never stored. With reminders on
+      (the default) the OS holds a nudge a chosen number of days before the
+      last return day, one on the day itself, and one 30 days before a
+      warranty ends, all at 9 AM, on their own notification channel. Swipe
+      to mark returned or kept (with undo); editable store presets labelled
+      "typical"; sample purchases that never notify. Add from a receipt:
+      scan a paper receipt or pick a photo (on-device OCR, Android and iOS),
+      import a PDF invoice, or paste an order email; a review screen shows
+      the detected store, date, typical window and items, and nothing is
+      saved until confirmed.
+    entry: Returns tab
+    depends_on: [demo-data, notifications]
+    files:
+      - lib/core/services/purchase_reminders.dart
+      - lib/core/services/receipt_capture.dart
+      - lib/core/services/device_receipt_capture.dart
+      - lib/data/models/purchase_model.dart
+      - lib/data/receipts/ocr_layout.dart
+      - lib/data/receipts/receipt_import.dart
+      - lib/data/receipts/receipt_parser.dart
+      - lib/data/seeds/demo_purchases.dart
+      - lib/data/seeds/store_presets.dart
+      - lib/data/repositories/purchase_repository.dart
+      - lib/data/repositories/local/local_purchase_repository.dart
+      - lib/providers/purchase_provider.dart
+      - lib/ui/screens/purchases_view.dart
+      - lib/ui/screens/receipt_review_screen.dart
+      - lib/ui/widgets/purchase_sheet.dart
+      - lib/ui/widgets/receipt_import_sheet.dart
+    tests:
+      - test/core/purchase_reminders_test.dart
+      - test/data/models/purchase_model_test.dart
+      - test/data/seeds/demo_purchases_test.dart
+      - test/data/repositories/local_purchase_repository_test.dart
+      - test/ui/purchases_view_test.dart
+      - test/ui/return_window_hint_test.dart
+      - test/ui/receipt_import_test.dart
+      - test/data/receipts/ocr_layout_test.dart
+      - test/data/receipts/receipt_import_test.dart
+      - test/data/receipts/receipt_parser_test.dart
+    assets:
+      - android/app/proguard-rules.pro
+      - ios/Runner/Info.plist
+    risk: >
+      Table, column and status names ship to devices (schema v13); renaming
+      any of them is a migration. Notification kind names are part of each
+      notification's id and payload, and the deadline channel id is
+      immutable once created. Delivery cannot be proven by unit tests;
+      verify on a device with the app closed and after a reboot. Receipt
+      reading (camera, ML Kit, PDFium) is platform wiring that only a device
+      can verify; the parser is heuristic, so the review screen must stay
+      between it and the database.
+    adrs: [15, 16]
+
   - id: notifications
     name: Notification delivery & tones
     area: remind
     summary: >
-<<<<<<< HEAD
-      The one OS notification schedule shared by task reminders and alarms:
-      reconciles what should be scheduled against what is, asks for permission
-=======
-      The one OS notification schedule, shared by task reminders and alarms:
+      The one OS notification schedule, shared by every source (alarms,
+      task reminders, purchase deadlines), each plugged in from the shell as
+      a NotificationSource so this feature imports none of them:
       registers both with the operating system so they fire with the app
       closed and survive a reboot, reconciles what should be scheduled
       against what is (one owner, replaced wholesale), asks for permission
->>>>>>> 994e923 (feat: add feature mapping tool and documentation)
       at the first moment it has a visible reason, degrades plainly when
       denied, and plays the chosen reminder tone for ten seconds.
     entry: Permission banner; Settings -> reminder sound
-    depends_on: [schedule, workspace, task-reminders]
+    depends_on: [workspace]
     files:
       - lib/core/services/notification_coordinator.dart
+      - lib/core/services/notification_source.dart
       - lib/core/services/scheduled_notification.dart
       - lib/core/services/scheduled_notifier.dart
       - lib/core/services/local_scheduled_notifier.dart
       - lib/ui/widgets/notification_permission_banner.dart
     tests:
       - test/core/notification_coordinator_test.dart
+      - test/core/notification_source_test.dart
+      - test/core/local_scheduled_notifier_test.dart
       - test/core/scheduled_notification_test.dart
     assets:
-<<<<<<< HEAD
-      - android/app/src/main/res/raw/reminder_*.wav
-      - tool/generate_reminder_tones.py
-    adrs: [12, 13]
-=======
       - android/app/src/main/AndroidManifest.xml
       - android/app/src/main/res/raw/reminder_*.wav
       - tool/generate_reminder_tones.py
+      - android/app/unlicensed-audio.txt
     adrs: [10, 12, 13]
->>>>>>> 994e923 (feat: add feature mapping tool and documentation)
     risk: >
       Renaming a ReminderTone orphans an Android notification channel on
       users' devices; channels are immutable once created.
@@ -279,40 +311,48 @@ features:
       Efficiency score, category distribution and daily progress for the
       week, plus energy peaks learned from completed tasks -- which the
       add-task sheet uses to recommend a start time.
-    entry: Insights tab; time suggestion in add-task sheet
+    entry: Profile -> weekly summary card -> Insights; time suggestion in add-task sheet
     depends_on: [schedule]
     files:
       - lib/ui/screens/analytics_view.dart
+      - lib/ui/screens/insights_screen.dart
+      - lib/ui/widgets/insights_summary_card.dart
       - lib/providers/analytics_provider.dart
       - lib/core/services/intelligence_service.dart
     tests:
       - test/core/intelligence_service_test.dart
       - test/providers/analytics_provider_test.dart
+      - test/providers/analytics_peak_hour_test.dart
 
   # --- Configure ------------------------------------------------------------
   - id: settings
-    name: Settings
+    name: Profile & settings
     area: configure
     summary: >
-      Reminder sound, default reminder lead time for new reminders, and the
-      sample-content switch.
-    entry: Settings tab
-    depends_on: [workspace, notifications]
+      The Profile tab: a weekly insights summary that opens the full Insights
+      screen, then the settings -- reminder sound, default reminder lead time
+      for new reminders, and the sample-content switch. Named for the
+      accounts it will hold later.
+    entry: Profile tab
+    depends_on: [workspace, notifications, analytics]
     files:
-      - lib/ui/screens/settings_view.dart
+      - lib/ui/screens/profile_view.dart
+      - lib/ui/widgets/settings_sections.dart
       - lib/providers/settings_provider.dart
     tests:
       - test/providers/settings_provider_test.dart
+      - test/ui/profile_view_test.dart
 
   - id: demo-data
     name: Sample content
     area: configure
     summary: >
       Three each of sample notes, timers, alarms and checklists alongside the
-      starter plans. One switch hides or shows all of it; hiding filters
-      rather than deletes, so user edits survive and user items are never
-      touched.
-    entry: Settings -> show sample content
+      starter plans, and three sample purchases (seeded by the purchases
+      feature under their own key). One switch hides or shows all of it;
+      hiding filters rather than deletes, so user edits survive and user
+      items are never touched.
+    entry: Profile -> show sample content
     depends_on: [workspace]
     files:
       - lib/data/seeds/demo_todo_items.dart

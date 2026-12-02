@@ -1,0 +1,648 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import 'package:chronosky/core/result.dart';
+import 'package:chronosky/core/theme/app_theme.dart';
+import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/data/receipts/receipt_parser.dart';
+import 'package:chronosky/domain/calendar_date.dart';
+import 'package:chronosky/providers/purchase_provider.dart';
+import 'package:chronosky/providers/settings_provider.dart';
+import 'package:chronosky/ui/strings.dart';
+import 'package:chronosky/ui/widgets/neo_button.dart';
+import 'package:chronosky/ui/widgets/notification_permission_banner.dart';
+import 'package:chronosky/ui/screens/receipt_review_screen.dart';
+import 'package:chronosky/ui/widgets/purchase_sheet.dart';
+import 'package:chronosky/ui/widgets/receipt_import_sheet.dart';
+
+/// Which part of the list is showing.
+enum PurchaseFilter {
+  /// A return still possible, or a warranty still running.
+  active,
+
+  /// Returned, kept with nothing left running, or past every deadline.
+  closed,
+}
+
+/// The one-line status for a purchase, as of [today].
+///
+/// The row's meaning is carried by this text, never by colour alone.
+String purchaseStatusLine(Purchase p, CalendarDate today) {
+  if (p.status == PurchaseStatus.returned) return 'Returned';
+  if (p.isReturnOpen(today)) {
+    return AppStrings.returnCountdown(p.returnDaysLeft(today)!);
+  }
+  if (p.hasLiveWarranty(today)) {
+    return AppStrings.warrantyCountdown(p.warrantyDaysLeft(today)!);
+  }
+  if (p.status == PurchaseStatus.kept) return 'Kept';
+  final returnLeft = p.returnDaysLeft(today);
+  if (returnLeft != null) return AppStrings.returnCountdown(returnLeft);
+  return AppStrings.warrantyCountdown(p.warrantyDaysLeft(today)!);
+}
+
+/// The Returns tab: what was bought, and how long is left to change your mind.
+class PurchasesView extends StatefulWidget {
+  const PurchasesView({super.key, this.today});
+
+  /// Overrides today's date; for tests.
+  final CalendarDate? today;
+
+  @override
+  State<PurchasesView> createState() => _PurchasesViewState();
+}
+
+class _PurchasesViewState extends State<PurchasesView>
+    with WidgetsBindingObserver {
+  PurchaseFilter _filter = PurchaseFilter.active;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Every countdown is relative to today, and nothing else rebuilds this
+  /// screen when the date changes under it. Re-reading the date on resume
+  /// keeps "Last day to return is today" from being yesterday's news.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) setState(() {});
+  }
+
+  CalendarDate get _today => widget.today ?? CalendarDate.today();
+
+  void _showSnack(SnackBar snack) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(snack);
+  }
+
+  void _reportFailure(AppFailure failure) {
+    _showSnack(
+      SnackBar(
+        backgroundColor: AppColors.surfaceLight,
+        content: Text(
+          failure is ValidationFailure
+              ? failure.message
+              : 'Could not save that change. Please try again.',
+        ),
+      ),
+    );
+  }
+
+  /// Changes a purchase's status. Returns whether it was saved.
+  ///
+  /// Returned and kept offer an undo: both can be done by a stray swipe, and
+  /// "returned" also silences a warranty reminder.
+  Future<bool> _setStatus(Purchase p, PurchaseStatus status) async {
+    final provider = context.read<PurchaseProvider>();
+    final result = await provider.setStatus(p, status);
+    if (!mounted) return false;
+    switch (result) {
+      case Failure(:final failure):
+        _reportFailure(failure);
+        return false;
+      case Success():
+        if (status != PurchaseStatus.open) {
+          _showSnack(
+            SnackBar(
+              backgroundColor: AppColors.surfaceLight,
+              content: Text(
+                AppStrings.purchaseMarked(
+                  itemName: p.itemName,
+                  returned: status == PurchaseStatus.returned,
+                ),
+              ),
+              action: SnackBarAction(
+                label: 'Undo',
+                onPressed: () async {
+                  final undone = await provider.setStatus(p, p.status);
+                  if (!mounted) return;
+                  if (undone case Failure(:final failure)) {
+                    _reportFailure(failure);
+                  }
+                },
+              ),
+            ),
+          );
+        }
+        return true;
+    }
+  }
+
+  Future<void> _delete(Purchase p) async {
+    final provider = context.read<PurchaseProvider>();
+    final result = await provider.delete(p);
+    if (!mounted) return;
+    switch (result) {
+      case Success(:final value):
+        _showSnack(
+          SnackBar(
+            backgroundColor: AppColors.surfaceLight,
+            content: Text(AppStrings.deletedPurchase(value.itemName)),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () async {
+                final restored = await provider.restore(value);
+                if (!mounted) return;
+                if (restored case Failure(:final failure)) {
+                  _reportFailure(failure);
+                }
+              },
+            ),
+          ),
+        );
+      case Failure(:final failure):
+        _reportFailure(failure);
+    }
+  }
+
+  /// Reads a receipt, then hands it to the review screen. Nothing is saved
+  /// until the user confirms there.
+  Future<void> _importReceipt() async {
+    final text = await ReceiptImportSheet.show(context);
+    if (text == null || !mounted) return;
+    final receipt = parseReceipt(text, today: _today);
+    final messenger = ScaffoldMessenger.of(context);
+    if (receipt.isEmpty) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text(
+            'No receipt details found in that text. Add the purchase by '
+            'hand instead.',
+          ),
+          action: SnackBarAction(
+            label: 'Add',
+            onPressed: () => PurchaseSheet.show(context),
+          ),
+        ),
+      );
+      return;
+    }
+    final added = await ReceiptReviewScreen.push(
+      context,
+      receipt: receipt,
+      sourceText: text,
+      today: _today,
+    );
+    if (added == null || added == 0 || !mounted) return;
+    setState(() => _filter = PurchaseFilter.active);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          added == 1 ? 'Added 1 purchase.' : 'Added $added purchases.',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<PurchaseProvider>();
+    final demoVisible = context.watch<SettingsProvider>().demoVisible;
+    final today = _today;
+
+    final visible = [
+      for (final p in provider.purchases)
+        if (demoVisible || !p.isDemo) p,
+    ];
+    final sorted = sortPurchases(visible, today);
+    final active = [for (final p in sorted) if (p.isActive(today)) p];
+    final closed = [for (final p in sorted) if (!p.isActive(today)) p];
+    final shown = _filter == PurchaseFilter.active ? active : closed;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: AppResponsive.screenPadding(context),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Returns',
+                        style: AppTextStyles.heading1.copyWith(
+                          fontSize: AppResponsive.heading1Size(context),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Return windows and warranties',
+                        style: AppTextStyles.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Tooltip(
+                  message: 'Add from a receipt',
+                  child: Semantics(
+                    button: true,
+                    label: 'Add from a receipt',
+                    excludeSemantics: true,
+                    child: NeoButton(
+                      key: const Key('import-receipt'),
+                      width: 48,
+                      height: 48,
+                      onPressed: _importReceipt,
+                      child: const Icon(
+                        Icons.receipt_long_outlined,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Tooltip(
+                  message: 'Add purchase',
+                  child: Semantics(
+                    button: true,
+                    label: 'Add purchase',
+                    excludeSemantics: true,
+                    child: NeoButton(
+                      key: const Key('add-purchase'),
+                      width: 48,
+                      height: 48,
+                      onPressed: () => PurchaseSheet.show(context),
+                      child: const Icon(Icons.add_rounded, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: AppResponsive.horizontalPadding(context),
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                _FilterChip(
+                  label: 'Active (${active.length})',
+                  selected: _filter == PurchaseFilter.active,
+                  onSelected: () =>
+                      setState(() => _filter = PurchaseFilter.active),
+                ),
+                _FilterChip(
+                  label: 'Closed (${closed.length})',
+                  selected: _filter == PurchaseFilter.closed,
+                  onSelected: () =>
+                      setState(() => _filter = PurchaseFilter.closed),
+                ),
+              ],
+            ),
+          ),
+          const NotificationPermissionBanner(
+            message: 'Notifications are off — deadline reminders will not '
+                'arrive.',
+          ),
+          if (provider.loadError != null)
+            Padding(
+              padding: AppResponsive.horizontalPadding(context),
+              child: Text(
+                'Could not load your purchases. Retrying…',
+                style: AppTextStyles.bodySmall
+                    .copyWith(color: Colors.orangeAccent),
+              ),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          Expanded(
+            child: !provider.loaded
+                ? const SizedBox.shrink()
+                : shown.isEmpty
+                    ? _EmptyState(filter: _filter, hasAny: visible.isNotEmpty)
+                    : ListView.separated(
+                        padding: EdgeInsets.fromLTRB(
+                          AppResponsive.pagePadding(context),
+                          0,
+                          AppResponsive.pagePadding(context),
+                          AppSpacing.xl,
+                        ),
+                        itemCount: shown.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: AppSpacing.sm),
+                        itemBuilder: (context, i) {
+                          final p = shown[i];
+                          final row = _PurchaseRow(
+                            key: ValueKey(p.id),
+                            purchase: p,
+                            today: today,
+                            onOpen: () =>
+                                PurchaseSheet.show(context, editing: p),
+                            onStatus: (s) => _setStatus(p, s),
+                            onDelete: () => _delete(p),
+                          );
+                          if (p.status != PurchaseStatus.open) return row;
+                          return _SwipeToDecide(
+                            key: ValueKey('swipe-${p.id}'),
+                            onDecided: (s) => _setStatus(p, s),
+                            child: row,
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onSelected(),
+      selectedColor: AppColors.neonBlue.withValues(alpha: 0.35),
+      backgroundColor: AppColors.surface,
+      labelStyle: AppTextStyles.chip,
+      side: const BorderSide(color: Colors.white10),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.filter, required this.hasAny});
+
+  final PurchaseFilter filter;
+  final bool hasAny;
+
+  @override
+  Widget build(BuildContext context) {
+    final (title, body) = switch ((filter, hasAny)) {
+      (PurchaseFilter.active, false) => (
+          'Never miss a return window',
+          'Add something you just bought, with its return window or '
+              'warranty. You will get a nudge before the deadline.',
+        ),
+      (PurchaseFilter.active, true) => (
+          'Nothing needs attention',
+          'Every purchase is returned, kept or past its deadlines.',
+        ),
+      (PurchaseFilter.closed, _) => (
+          'Nothing closed yet',
+          'Purchases you return or keep, and expired windows, end up here.',
+        ),
+    };
+    return ListView(
+      padding: AppResponsive.screenPadding(context),
+      children: [
+        const Icon(
+          Icons.assignment_return_outlined,
+          size: 40,
+          color: AppColors.textSecondary,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(title, textAlign: TextAlign.center, style: AppTextStyles.heading3),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          body,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodySmall
+              .copyWith(color: AppColors.textSecondary),
+        ),
+      ],
+    );
+  }
+}
+
+/// Swipe right to mark returned, left to keep.
+///
+/// A shortcut, never the only way: the row's menu offers both, because a
+/// swipe is invisible to a screen reader and awkward with a switch device.
+///
+/// The swipe always springs back (`confirmDismiss` resolves false) and the
+/// row leaves when the list rebuilds from the saved change. Letting
+/// [Dismissible] remove it would race the database: if the rebuild arrived
+/// after the animation, the framework asserts that a dismissed row is still
+/// in the tree.
+class _SwipeToDecide extends StatelessWidget {
+  const _SwipeToDecide({
+    super.key,
+    required this.onDecided,
+    required this.child,
+  });
+
+  final Future<bool> Function(PurchaseStatus status) onDecided;
+  final Widget child;
+
+  Widget _background(Alignment align, IconData icon, String label, Color c) =>
+      Container(
+        alignment: align,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: c.withValues(alpha: 0.25),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: c, size: 20),
+            const SizedBox(width: AppSpacing.sm),
+            Text(label, style: AppTextStyles.bodySmall.copyWith(color: c)),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Dismissible(
+      key: key!,
+      background: _background(
+        Alignment.centerLeft,
+        Icons.assignment_return_outlined,
+        'Returned',
+        AppColors.health,
+      ),
+      secondaryBackground: _background(
+        Alignment.centerRight,
+        Icons.check_circle_outline,
+        'Keep',
+        AppColors.neonCyan,
+      ),
+      confirmDismiss: (direction) async {
+        await onDecided(
+          direction == DismissDirection.startToEnd
+              ? PurchaseStatus.returned
+              : PurchaseStatus.kept,
+        );
+        return false;
+      },
+      child: child,
+    );
+  }
+}
+
+/// Actions offered from a row's menu.
+enum _RowAction { edit, returned, kept, reopen, delete }
+
+class _PurchaseRow extends StatelessWidget {
+  const _PurchaseRow({
+    super.key,
+    required this.purchase,
+    required this.today,
+    required this.onOpen,
+    required this.onStatus,
+    required this.onDelete,
+  });
+
+  final Purchase purchase;
+  final CalendarDate today;
+  final VoidCallback onOpen;
+  final ValueChanged<PurchaseStatus> onStatus;
+  final VoidCallback onDelete;
+
+  /// Within this many days a return is shown as urgent. The words already
+  /// say how close it is; the colour only reinforces it.
+  static const int _urgentDays = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = purchase;
+    final status = purchaseStatusLine(p, today);
+    final returnLeft = p.isReturnOpen(today) ? p.returnDaysLeft(today) : null;
+    final urgent = returnLeft != null && returnLeft <= _urgentDays;
+    final bought = DateFormat.yMMMd().format(
+      DateTime(p.startDate.year, p.startDate.month, p.startDate.day),
+    );
+    final subtitle = [
+      if (p.store.isNotEmpty) p.store,
+      bought,
+      if (p.isDemo) 'Sample',
+    ].join(' · ');
+
+    return Semantics(
+      container: true,
+      label: AppStrings.purchaseRowLabel(
+        itemName: p.itemName,
+        store: p.store,
+        status: status,
+      ),
+      child: Material(
+        color: AppColors.surfaceLight.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: onOpen,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.xs,
+              AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(
+                color: urgent
+                    ? Colors.orangeAccent.withValues(alpha: 0.6)
+                    : Colors.white10,
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p.itemName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.body
+                              .copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          status,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: urgent
+                                ? Colors.orangeAccent
+                                : AppColors.accentText,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodySmall
+                              .copyWith(color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                PopupMenuButton<_RowAction>(
+                  tooltip: 'Actions for ${p.itemName}',
+                  icon: const Icon(Icons.more_vert, color: Colors.white70),
+                  onSelected: (action) => switch (action) {
+                    _RowAction.edit => onOpen(),
+                    _RowAction.returned => onStatus(PurchaseStatus.returned),
+                    _RowAction.kept => onStatus(PurchaseStatus.kept),
+                    _RowAction.reopen => onStatus(PurchaseStatus.open),
+                    _RowAction.delete => onDelete(),
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: _RowAction.edit,
+                      child: Text('Edit'),
+                    ),
+                    if (p.status != PurchaseStatus.returned)
+                      const PopupMenuItem(
+                        value: _RowAction.returned,
+                        child: Text('Mark returned'),
+                      ),
+                    if (p.status == PurchaseStatus.open)
+                      const PopupMenuItem(
+                        value: _RowAction.kept,
+                        child: Text('Keep it'),
+                      ),
+                    if (p.status != PurchaseStatus.open)
+                      const PopupMenuItem(
+                        value: _RowAction.reopen,
+                        child: Text('Mark as undecided'),
+                      ),
+                    const PopupMenuItem(
+                      value: _RowAction.delete,
+                      child: Text('Delete'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

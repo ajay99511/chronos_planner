@@ -1,112 +1,124 @@
-# Chronos Planner - Architecture Overview
+# Chronos Planner — Architecture
 
-> **Decision records:** the reasoning behind the choices described here — state
-> management, persistence, how invariants are enforced, and two decisions still
-> open — lives in [`docs/decisions/`](decisions/README.md). This document
-> describes *what* the architecture is; those records say *why*, and what lost.
+This page describes the **shape** of the system: its layers, how it starts up,
+and where data and time-critical work live. It deliberately leaves out file
+lists and feature dependencies, because hand-maintained lists go stale:
 
+- **Which feature lives where, and what depends on what** →
+  [Feature map](features/FEATURE_MAP.md). It is generated from the code and
+  verified by CI, and also comes as an [interactive view](features/feature_map.html).
+- **Why things are the way they are** → [decision records](decisions/README.md).
 
-## Application Type
-Flutter-based time management and productivity application with desktop support (Windows, Linux, macOS).
+## Platforms
 
-## Architecture Pattern
-**Layered Architecture** with clear separation of concerns:
-- **UI Layer**: Screens, Widgets, Dialogs
-- **State Management**: Providers (ChangeNotifier via `provider` package)
-- **Data Layer**: Repositories (abstract interfaces + local implementations)
-- **Local Storage**: Drift (SQLite) with DAOs
-- **Core Services**: Theme, Intelligence Service
+| Platform | Status | Notes |
+|---|---|---|
+| **Android** | **Primary** | Alarms and reminders are scheduled with the OS so they fire with the app closed and survive a reboot ([ADR 0010](decisions/0010-android-first-os-level-alarms.md)). |
+| Windows, macOS, Linux | Secondary | Custom window (`window_manager`) and focus mode. Alarm and timer sound does not work on Windows or Linux ([ADR 0009](decisions/0009-audio-unsupported-on-windows-and-linux.md)). |
+| Web, iOS | Not verified targets | A web database connection exists (`connection_web.dart`), but neither platform is built or tested in CI. |
 
-## Dependency Flow
-
-```
-UI (Screens/Widgets)
-    ↓
-Providers (State Management)
-    ↓
-Repositories (Abstract Interfaces)
-    ↓
-Local Implementations → Drift DAOs → SQLite Database
-```
-
-## Key Design Decisions
-
-### 1. Repository Pattern
-- Abstract interfaces define contracts (`ScheduleRepository`, `TodoRepository`, etc.)
-- Local implementations (`LocalScheduleRepository`) use Drift directly
-- UI depends only on abstractions, not concrete implementations
-
-### 2. ChangeNotifier-based State
-- Providers manage UI state and trigger rebuilds
-- Optimistic UI updates followed by persistence
-- Undo/redo support via action stacks
-
-### 3. Template System
-- Reusable plan templates with recurring support
-- Templates can auto-apply to specific weekdays
-- Source tracking links tasks back to templates
-
-### 4. Rolling Week Model
-- Always shows 7 days starting from today
-- Auto-creates missing days on load
-- Week key format: `YYYY-W##` (ISO week numbering)
-
-## Core Technologies
-
-| Technology | Purpose |
-|------------|---------|
-| `provider` | State management |
-| `drift` | SQLite ORM with reactive streams |
-| `shared_preferences` | Legacy storage (migration only) |
-| `window_manager` | Desktop window control (Focus Mode) |
-| `google_fonts` | Typography (Inter font) |
-| `uuid` | Unique ID generation |
-| `intl` | Date/time formatting |
-
-## Data Model Relationships
+## Layers
 
 ```
-DayPlan (1) ──→ (N) Task
-    │
-    └── weekKey: groups 7 days
+ UI            screens + widgets                 lib/ui/
+   │ reads/calls (Provider)
+ State         ChangeNotifier providers           lib/providers/
+   │                    ┌──────────────────────┐
+   │                    │ Services             │ lib/core/services/
+   │                    │ notifications,       │ (OS schedule, in-app alarms,
+   │                    │ alarms, audio        │  sound, insights)
+   │                    └──────────┬───────────┘
+   ▼                               ▼
+ Repositories  abstract interfaces, Result-returning   lib/data/repositories/
+   │
+ Local impl    Local*Repository + db_guard             lib/data/repositories/local/
+   │
+ Persistence   Drift DAOs → SQLite                     lib/data/local/
 
-PlanTemplate (1) ──→ (N) TemplateTask
-    │
-    └── activeDays: recurring schedule
-
-TodoItem (standalone)
+ Shared by every layer: domain value types (lib/domain/), data models
+ (lib/data/models/), Result + logger (lib/core/), design system (lib/core/theme, lib/ui/).
 ```
 
-## Threading Model
-- Drift uses `LazyDatabase` with background execution
-- UI remains responsive during database operations
-- Streams (`watchTasksForDay`) provide reactive updates
+- **UI depends on abstractions.** Screens talk to providers and services, never
+  to Drift. Providers and services depend on repository *interfaces*, and
+  each one has a `Local*` implementation.
+- **Fallible operations return `Result`** (`lib/core/result.dart`) instead of
+  throwing. `db_guard.dart` converts database exceptions into failures at the
+  repository boundary, so a storage error becomes a message, not a crash.
+- **State management** is `provider` + `ChangeNotifier`
+  ([ADR 0001](decisions/0001-state-management-provider.md)). The schedule
+  provider updates the UI optimistically and then persists, and keeps an undo
+  stack for task deletes. The stack also handles a `clearDay` action, but
+  nothing creates one, because there is no clear-day feature.
 
-## Platform Support
-- **Primary**: Desktop (Windows, Linux, macOS)
-- **Window Management**: Custom sizing for Focus Mode
-- **Mobile**: Supported but not optimized
+## Startup and composition
 
-## Entry Point
-`lib/main.dart` → `MyApp` widget with dependency injection
+`lib/main.dart` is the only composition root:
 
----
+1. Installs error handlers (Flutter and async errors go to the logger).
+2. On desktop, configures the window and intercepts close so pending state is
+   flushed before exit.
+3. `composeDependencies()` opens the database, runs the one-time legacy
+   SharedPreferences import, and builds repositories and services. Tests
+   inject their own dependencies through this seam
+   ([ADR 0003](decisions/0003-database-singleton-and-composition-seam.md)).
+4. A `MultiProvider` exposes the providers, the alarm scheduler, the
+   notification coordinator and the audio store to the widget tree.
 
-## 📚 Documentation Index
+## Persistence
 
-This document is part of the Chronos Planner documentation suite:
+- **Drift over SQLite** ([ADR 0002](decisions/0002-local-persistence-drift-sqlite.md)),
+  schema version **12**. Tables: `Tasks`, `DayPlans`, `PlanTemplates`,
+  `TemplateActiveDays`, `TemplateTasks`, `Preferences`, `TodoItems`.
+- **Invariants are enforced twice**: in the models and as SQL `CHECK`
+  constraints ([ADR 0004](decisions/0004-invariants-in-both-app-and-schema.md)).
+- **Migrations never delete rows they cannot convert.** They quarantine them
+  instead ([ADR 0005](decisions/0005-quarantine-not-delete-in-migrations.md)).
+  Every schema change bumps `schemaVersion` and is tested across the whole
+  migration chain.
+- The native connection is opened lazily and runs SQLite on a **background
+  isolate** (`NativeDatabase.createInBackground`), so queries never block the
+  UI thread. Repositories expose Drift streams, so screens update reactively.
 
-| Document | Description |
-|----------|-------------|
-| [Architecture](ARCHITECTURE.md) | System overview, dependency flow, design decisions |
-| [Core Layer](CORE_LAYER.md) | Intelligence Service, Theme system |
-| [Data Models](DATA_MODELS.md) | Task, DayPlan, PlanTemplate domain models |
-| [Database](DATA_DATABASE.md) | Schema, DAOs, migrations |
-| [Repositories](DATA_REPOSITORIES.md) | Repository pattern, implementations |
-| [Providers](PROVIDERS.md) | State management, undo system, analytics |
-| [Screens](UI_SCREENS.md) | UI screens, navigation, interactions |
-| [Widgets](UI_WIDGETS.md) | Reusable components, glassmorphism |
-| [Getting Started](GETTING_STARTED.md) | Developer onboarding, setup guide |
-| [Features](FEATURES.md) | Complete feature list and roadmap |
+```
+DayPlan (1) ──< Task (N)              one row per calendar day; rolling 7-day window
+PlanTemplate (1) ──< TemplateTask (N)  reusable plans
+PlanTemplate (1) ──< TemplateActiveDay  weekdays a plan recurs on
+TodoItem                              notes, checklists, timers, alarms (one table, typed)
+Purchase                              return windows and warranties; deadlines derived, not stored
+Preference                            key–value settings
+```
 
-**Main README:** [../README.md](../README.md)
+## Time-critical delivery
+
+This is the part that fails silently, so it has the strictest rules:
+
+- **One owner for the OS schedule.** `NotificationCoordinator` computes every
+  notification the OS should hold (task reminders *and* alarms) and replaces
+  the schedule wholesale, so it cannot drift
+  ([ADR 0012](decisions/0012-task-reminders.md)).
+- **Alarms have two delivery paths on purpose.** The OS schedule fires with the
+  app closed. `AlarmSchedulerService` rings in-app with a dismiss overlay while
+  the app is open. Neither path suppresses the other
+  ([ADR 0010](decisions/0010-android-first-os-level-alarms.md)).
+- **Sample content never fires.** Both paths exclude demo rows
+  ([ADR 0014](decisions/0014-demo-data.md)).
+- On resume, the schedule is re-checked against the wall clock, and missed
+  alarms are reported by name.
+
+## Errors and logging
+
+Errors go to the platform log through `lib/core/services/logger.dart`, as
+structured JSON lines. There is no remote error reporting yet, and that is
+still an open product decision
+([ADR 0008](decisions/0008-error-reporting-sink.md)).
+
+## Known architectural debt
+
+The feature map's [Findings](features/FEATURE_MAP.md#findings) lists it, and
+keeps the list current:
+- a dependency tangle centred on the schedule
+- persistence depending on feature models through the legacy migration helper
+- features with no tests
+
+Fix those there, not by editing this page.
