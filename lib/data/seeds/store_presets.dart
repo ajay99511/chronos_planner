@@ -46,4 +46,28 @@ const List<StorePreset> usStorePresets = [
     returnWindowDays: 90,
     caveat: 'Electronics and appliances; most else has no limit',
   ),
+  StorePreset(
+    store: 'Apple',
+    returnWindowDays: 14,
+    caveat: 'Counts from delivery',
+  ),
+  StorePreset(
+    store: 'Home Depot',
+    returnWindowDays: 90,
+    caveat: 'Some items 30 days',
+  ),
+  StorePreset(
+    store: "Lowe's",
+    returnWindowDays: 90,
+    caveat: 'Some items 30 days',
+  ),
 ];
+
+/// The preset for [store], matched case-insensitively, or null.
+StorePreset? storePresetFor(String store) {
+  final key = store.trim().toLowerCase();
+  for (final preset in usStorePresets) {
+    if (preset.store.toLowerCase() == key) return preset;
+  }
+  return null;
+}

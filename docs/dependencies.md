@@ -21,6 +21,9 @@ This document tracks all direct dependencies in the `chronosky` application.
 | `window_manager` | ^0.5.1 | Desktop window manipulation | 2026-05-29 |
 | `file_picker` | ^8.0.0 | File selection for tasks/notes | 2026-05-29 |
 | `just_audio` | ^0.9.40 | Audio playback | 2026-05-29 |
+| `google_mlkit_text_recognition` | ^1.0.3 | On-device receipt OCR, Android/iOS (ADR 0016) | 2026-12-01 |
+| `image_picker` | ^1.2.4 | Receipt photo from camera or gallery (ADR 0016) | 2026-12-01 |
+| `pdfrx` | ^3.0.0 | Text from PDF invoices via PDFium (ADR 0016) | 2026-12-01 |
 
 ## Dev Dependencies
 

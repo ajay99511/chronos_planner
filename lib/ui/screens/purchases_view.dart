@@ -5,13 +5,16 @@ import 'package:provider/provider.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/data/receipts/receipt_parser.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/providers/purchase_provider.dart';
 import 'package:chronosky/providers/settings_provider.dart';
 import 'package:chronosky/ui/strings.dart';
 import 'package:chronosky/ui/widgets/neo_button.dart';
 import 'package:chronosky/ui/widgets/notification_permission_banner.dart';
+import 'package:chronosky/ui/screens/receipt_review_screen.dart';
 import 'package:chronosky/ui/widgets/purchase_sheet.dart';
+import 'package:chronosky/ui/widgets/receipt_import_sheet.dart';
 
 /// Which part of the list is showing.
 enum PurchaseFilter {
@@ -163,6 +166,45 @@ class _PurchasesViewState extends State<PurchasesView>
     }
   }
 
+  /// Reads a receipt, then hands it to the review screen. Nothing is saved
+  /// until the user confirms there.
+  Future<void> _importReceipt() async {
+    final text = await ReceiptImportSheet.show(context);
+    if (text == null || !mounted) return;
+    final receipt = parseReceipt(text, today: _today);
+    final messenger = ScaffoldMessenger.of(context);
+    if (receipt.isEmpty) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text(
+            'No receipt details found in that text. Add the purchase by '
+            'hand instead.',
+          ),
+          action: SnackBarAction(
+            label: 'Add',
+            onPressed: () => PurchaseSheet.show(context),
+          ),
+        ),
+      );
+      return;
+    }
+    final added = await ReceiptReviewScreen.push(
+      context,
+      receipt: receipt,
+      sourceText: text,
+      today: _today,
+    );
+    if (added == null || added == 0 || !mounted) return;
+    setState(() => _filter = PurchaseFilter.active);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          added == 1 ? 'Added 1 purchase.' : 'Added $added purchases.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PurchaseProvider>();
@@ -207,6 +249,25 @@ class _PurchasesViewState extends State<PurchasesView>
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
+                Tooltip(
+                  message: 'Add from a receipt',
+                  child: Semantics(
+                    button: true,
+                    label: 'Add from a receipt',
+                    excludeSemantics: true,
+                    child: NeoButton(
+                      key: const Key('import-receipt'),
+                      width: 48,
+                      height: 48,
+                      onPressed: _importReceipt,
+                      child: const Icon(
+                        Icons.receipt_long_outlined,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
                 Tooltip(
                   message: 'Add purchase',
                   child: Semantics(

@@ -37,6 +37,26 @@ class PurchaseSheet extends StatefulWidget {
     );
   }
 
+  /// Asks for notification permission at the first save that wants
+  /// reminders — the first moment the request has a reason the user can see —
+  /// and says plainly if the answer means nothing will arrive.
+  static Future<void> confirmReminderDelivery(
+    NotificationCoordinator coordinator,
+    ScaffoldMessengerState messenger,
+  ) async {
+    final granted = await coordinator.ensureNotificationPermission();
+    if (granted) return;
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Saved, but notifications are off so deadline reminders will not '
+          'arrive. Enable them in system settings.',
+        ),
+        duration: Duration(seconds: 6),
+      ),
+    );
+  }
+
   @override
   State<PurchaseSheet> createState() => _PurchaseSheetState();
 }
@@ -186,7 +206,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
         final messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();
         if (_remindersEnabled) {
-          await _confirmDelivery(coordinator, messenger);
+          await PurchaseSheet.confirmReminderDelivery(coordinator, messenger);
         }
       case Failure(:final failure):
         setState(() {
@@ -196,26 +216,6 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
               : 'Could not save. Please try again.';
         });
     }
-  }
-
-  /// Asks for notification permission at the first save that wants
-  /// reminders — the first moment the request has a reason the user can see —
-  /// and says plainly if the answer means nothing will arrive.
-  static Future<void> _confirmDelivery(
-    NotificationCoordinator coordinator,
-    ScaffoldMessengerState messenger,
-  ) async {
-    final granted = await coordinator.ensureNotificationPermission();
-    if (granted) return;
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Saved, but notifications are off so deadline reminders will not '
-          'arrive. Enable them in system settings.',
-        ),
-        duration: Duration(seconds: 6),
-      ),
-    );
   }
 
   InputDecoration _field(String label, {String? hint, String? helper}) =>
@@ -467,7 +467,6 @@ class _StorePresets extends StatelessWidget {
 /// Says the consequence rather than restating the number: "Last day to
 /// return: Fri, Jan 1, 2027" is what someone actually needs to compare with
 /// their receipt.
-@visibleForTesting
 String returnWindowHint(String raw, CalendarDate start) {
   final text = raw.trim();
   if (text.isEmpty) {

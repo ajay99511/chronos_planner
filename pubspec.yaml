@@ -39,6 +39,9 @@ dependencies:
   flutter_local_notifications: ^22.3.1
   timezone: ^0.11.1
   flutter_timezone: ^5.1.0
+  google_mlkit_text_recognition: ^1.0.3
+  image_picker: ^1.2.4
+  pdfrx: ^3.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

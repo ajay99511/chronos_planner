@@ -1,0 +1,286 @@
+import 'package:chronosky/data/receipts/receipt_parser.dart';
+import 'package:chronosky/domain/calendar_date.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// The receipt parser, against the layouts the major US retailers actually
+/// produce: order-confirmation emails, invoice PDFs and till slips as OCR
+/// reads them. Each fixture is written the way the text arrives — one field
+/// per line for emails, columns flattened for PDFs, codes and tax flags left
+/// in for till slips.
+void main() {
+  final today = CalendarDate(2026, 12, 1);
+  ParsedReceipt parse(String text) => parseReceipt(text, today: today);
+  List<String> names(ParsedReceipt r) => [for (final i in r.items) i.name];
+
+  group('Amazon', () {
+    test('order-confirmation email: name, quantity and price on own lines', () {
+      final r = parse('''
+amazon.com
+Hello Alex,
+Thank you for shopping with us.
+Order #112-4567890-1234567
+Ordered on November 28, 2026
+Arriving Friday, December 4, 2026
+Anker Nano Charger 30W USB-C
+Quantity: 1
+\$19.99
+Logitech MX Master 3S Wireless Mouse
+Sold by: Amazon.com Services LLC
+Quantity: 2
+\$198.00
+Item Subtotal: \$217.99
+Shipping & Handling: \$0.00
+Estimated tax: \$15.26
+Order Total: \$233.25
+''');
+
+      expect(r.store, 'Amazon');
+      expect(r.orderNumber, '112-4567890-1234567');
+      expect(r.date, CalendarDate(2026, 11, 28));
+      expect(r.items, const [
+        ParsedReceiptItem(
+          name: 'Anker Nano Charger 30W USB-C',
+          priceCents: 1999,
+        ),
+        ParsedReceiptItem(
+          name: 'Logitech MX Master 3S Wireless Mouse',
+          quantity: 2,
+          priceCents: 19800,
+        ),
+      ]);
+      expect(r.preset!.returnWindowDays, 30);
+    });
+
+    test('invoice PDF: "1 of:" rows with the price on the same line', () {
+      final r = parse('''
+Final Details for Order #113-1111111-2222222
+Order Placed: October 3, 2026
+Amazon.com order number: 113-1111111-2222222
+Items Ordered Price
+1 of: Kindle Paperwhite (16 GB) - Black \$149.99
+Sold by: Amazon.com Services LLC
+Condition: New
+2 of: AmazonBasics AA Batteries 8-Pack \$12.98
+Shipping Address:
+Item(s) Subtotal: \$162.97
+Grand Total: \$174.38
+Payment Method: Visa ending in 1234
+''');
+
+      expect(r.store, 'Amazon');
+      expect(r.date, CalendarDate(2026, 10, 3));
+      expect(names(r), [
+        'Kindle Paperwhite (16 GB) - Black',
+        'AmazonBasics AA Batteries 8-Pack',
+      ]);
+      expect(r.items[1].quantity, 2);
+    });
+
+    test('a printed delivery date wins over the order date', () {
+      final r = parse('''
+Amazon.com
+Order placed November 20, 2026
+Delivered November 24, 2026
+Echo Dot (5th Gen) \$49.99
+''');
+      expect(r.date, CalendarDate(2026, 11, 24));
+    });
+  });
+
+  group('Walmart', () {
+    test('till slip: UPCs, tax flags and totals', () {
+      final r = parse('''
+Walmart
+Save money. Live better.
+( 555 ) 123 - 4567
+ST# 01234 OP# 009012 TE# 12 TR# 05678
+ONN 32IN ROKU TV 068113109877 F 98.00 N
+GV WHOLE MILK 007874235187 F 3.62 N
+GV WHOLE MILK 007874235187 F 3.62 N
+SUBTOTAL 105.24
+TAX 1 7.000 % 6.86
+TOTAL 112.10
+VISA TEND 112.10
+CHANGE DUE 0.00
+# ITEMS SOLD 3
+11/29/26 14:32:10
+''');
+
+      expect(r.store, 'Walmart');
+      expect(r.date, CalendarDate(2026, 11, 29));
+      expect(r.items, const [
+        ParsedReceiptItem(name: 'ONN 32IN ROKU TV', priceCents: 9800),
+        ParsedReceiptItem(name: 'GV WHOLE MILK', quantity: 2, priceCents: 362),
+      ]);
+    });
+
+    test('order email: "Qty" lines and a labelled order number', () {
+      final r = parse('''
+Walmart.com
+Thanks for your order, Alex
+Order# 2000123-45678901
+Order date: Nov 30, 2026
+Ninja Professional Blender BL610
+Qty 1
+\$89.00
+Mainstays 4-Piece Towel Set, Gray
+Qty 2
+\$17.94
+Subtotal \$106.94
+''');
+
+      expect(r.store, 'Walmart');
+      expect(r.orderNumber, '2000123-45678901');
+      expect(r.date, CalendarDate(2026, 11, 30));
+      expect(names(r), [
+        'Ninja Professional Blender BL610',
+        'Mainstays 4-Piece Towel Set, Gray',
+      ]);
+      expect(r.items[1].quantity, 2);
+    });
+  });
+
+  test('Target till slip: DPCI first, then the name and its flags', () {
+    final r = parse('''
+TARGET
+Expect More. Pay Less.
+212030012 CHAMPION TEE NF \$12.00
+057100332 HEARTH HAND MUG T \$9.99
+SUBTOTAL \$21.99
+T = MN TAX 6.87500% on \$9.99 \$0.69
+TOTAL \$22.68
+11/27/2026 06:15 PM
+''');
+
+    expect(r.store, 'Target');
+    expect(r.date, CalendarDate(2026, 11, 27));
+    expect(names(r), ['CHAMPION TEE', 'HEARTH HAND MUG']);
+    expect(r.preset!.returnWindowDays, 90);
+  });
+
+  test('Best Buy receipt: SKU beside the name', () {
+    final r = parse('''
+BEST BUY #123
+Order Number: BBY01-806543210123
+Purchase Date: 11/25/2026
+Apple - AirPods Pro (2nd generation) SKU: 6447382 \$249.99
+Geek Squad Protection \$39.99
+Sales Tax \$20.80
+''');
+
+    expect(r.store, 'Best Buy');
+    expect(r.orderNumber, 'BBY01-806543210123');
+    expect(r.date, CalendarDate(2026, 11, 25));
+    expect(names(r), [
+      'Apple - AirPods Pro (2nd generation)',
+      'Geek Squad Protection',
+    ]);
+  });
+
+  test('Costco till slip: item number before the name', () {
+    final r = parse('''
+COSTCO WHOLESALE
+E 1234567 KS PAPER TOWEL 19.99 A
+E 7654321 DYSON V8 VAC 299.99 A
+2000123 /1234567 3.00-
+SUBTOTAL 316.98
+TOTAL 339.17
+11/20/2026 10:02
+''');
+
+    expect(r.store, 'Costco');
+    expect(names(r), ['KS PAPER TOWEL', 'DYSON V8 VAC']);
+  });
+
+  group('dates', () {
+    test('day-first, ISO and two-digit years all read', () {
+      expect(parse('Date: 3 November 2026').date, CalendarDate(2026, 11, 3));
+      expect(parse('Order date 2026-10-09').date, CalendarDate(2026, 10, 9));
+      expect(parse('Purchased 10/09/26').date, CalendarDate(2026, 10, 9));
+      expect(parse('Ordered Sept. 30, 2026').date, CalendarDate(2026, 9, 30));
+    });
+
+    test('future and impossible dates are ignored', () {
+      expect(parse('Order date: 12/25/2026').date, isNull);
+      expect(parse('Order date: 02/30/2026').date, isNull);
+      expect(parse('Order date: 13/01/2026').date, isNull);
+    });
+
+    test('a promised arrival is not taken as the purchase date', () {
+      final r = parse('''
+Arriving December 1, 2026
+Order placed November 26, 2026
+''');
+      expect(r.date, CalendarDate(2026, 11, 26));
+    });
+
+    test('older than the longest warranty is implausible', () {
+      expect(parse('Order date: 01/01/1999').date, isNull);
+    });
+  });
+
+  group('noise', () {
+    test('discounts, payments and totals never become items', () {
+      final r = parse('''
+Savings \$5.00
+Coupon -2.00
+Rollback 1.50-
+Mastercard \$40.00
+Gift Card Balance \$10.00
+Delivery fee \$5.99
+Total \$40.00
+''');
+      expect(r.items, isEmpty);
+    });
+
+    test('item names that merely contain a summary word survive', () {
+      final r = parse('''
+SanDisk 128GB microSD Card \$18.99
+Prepaid Phone Holder \$7.50
+''');
+      expect(names(r), ['SanDisk 128GB microSD Card', 'Prepaid Phone Holder']);
+    });
+
+    test('text that is not a receipt yields nothing usable', () {
+      final r = parse('Dear diary, today I went for a walk.\n\n 42');
+      expect(r.items, isEmpty);
+      expect(r.store, isNull);
+      expect(r.date, isNull);
+      expect(r.orderNumber, isNull);
+      expect(r.isEmpty, isTrue);
+    });
+
+    test('empty input is empty', () {
+      expect(parse('').isEmpty, isTrue);
+    });
+
+    test('an unknown store still yields its items, with no preset', () {
+      final r = parse('''
+Corner Hardware
+Hammer 16oz \$14.99
+Sales Tax \$1.05
+''');
+      expect(r.store, isNull);
+      expect(r.preset, isNull);
+      expect(names(r), ['Hammer 16oz']);
+    });
+
+    test('a very long name is cut to the item-name limit', () {
+      final long = 'Widget ' * 60;
+      final r = parse('$long\$5.00');
+      expect(r.items.single.name.length, lessThanOrEqualTo(200));
+    });
+
+    test('"target" in prose does not make a Target receipt', () {
+      expect(parse('Our target is to ship by Friday').store, isNull);
+    });
+
+    test('the first retailer named wins over an incidental later one', () {
+      final r = parse('''
+Walmart.com
+Apple AirTag 4 Pack \$79.00
+''');
+      expect(r.store, 'Walmart');
+    });
+  });
+}

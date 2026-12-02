@@ -113,6 +113,16 @@ Alarms can be sorted by soonest, latest, newest or oldest.
 - Swipe right to mark returned, left to keep, with undo (also in each row's
   menu). Store presets fill a typical window — labelled "check your receipt".
 - Sample purchases follow the one sample-content switch and never notify.
+- **Add from a receipt** (receipt button beside +): scan a paper receipt or
+  pick a photo/screenshot (Android, iOS), import a PDF invoice, or paste an
+  order email. Read on the device, never uploaded. A review screen shows the
+  recognised store and its typical window, the date, and each item — all
+  editable; items already tracked start unticked; nothing is saved until
+  "Add N purchases". Order number, quantity and price go into the notes.
+- Any custom return window from 1 to 365 days; the field shows the resulting
+  last return day as you type.
+- Reminder sound: deadlines use the sound chosen under Profile → Reminder
+  sound, on their own channel.
 
 ## Reflect
 

@@ -10,7 +10,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:chronosky/core/services/alarm_scheduler_service.dart';
 import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/local_scheduled_notifier.dart';
+import 'package:chronosky/core/services/device_receipt_capture.dart';
 import 'package:chronosky/core/services/logger.dart';
+import 'package:chronosky/core/services/receipt_capture.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
 import 'package:chronosky/core/services/purchase_reminders.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
@@ -168,15 +170,17 @@ void main() async {
     ),
   );
 
-  runApp(MyApp(
-    scheduleStateProvider: deps.scheduleStateProvider,
-    scheduleRepo: deps.scheduleRepo,
-    todoRepo: deps.todoRepo,
-    prefRepo: deps.prefRepo,
-    purchaseRepo: deps.purchaseRepo,
-    audioStore: audioStore,
-    logger: logger,
-  ),);
+  runApp(
+    MyApp(
+      scheduleStateProvider: deps.scheduleStateProvider,
+      scheduleRepo: deps.scheduleRepo,
+      todoRepo: deps.todoRepo,
+      prefRepo: deps.prefRepo,
+      purchaseRepo: deps.purchaseRepo,
+      audioStore: audioStore,
+      logger: logger,
+    ),
+  );
 }
 
 /// Deletes saved sounds no todo item references.
@@ -264,6 +268,10 @@ class MyApp extends StatelessWidget {
         // alarm service resolves through it, so both agree on where a sound
         // lives.
         Provider<AudioStore>.value(value: audioStore),
+        // Camera, photo and PDF receipt reading for the Returns tab. Created
+        // here because it is platform wiring: the feature sees only the
+        // interface, and tests supply a fake.
+        Provider<ReceiptCapture>(create: (_) => DeviceReceiptCapture(logger)),
         ChangeNotifierProvider.value(value: scheduleStateProvider),
         ChangeNotifierProvider(
           create: (_) => AnalyticsProvider(scheduleStateProvider, scheduleRepo),

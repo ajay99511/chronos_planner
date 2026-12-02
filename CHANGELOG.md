@@ -18,6 +18,19 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Add purchases from a receipt.** On the Returns tab, scan a paper
+  receipt, pick a photo or screenshot, import a PDF invoice, or paste an
+  order-confirmation email. Chronos reads it on the device (nothing is
+  uploaded), recognises Amazon, Walmart, Target, Best Buy, Costco, Apple,
+  Home Depot and Lowe's, and suggests the store's typical return window, the
+  purchase or delivery date, and each item. Review and edit everything, untick
+  what you don't want; items already in your list start unticked. The order
+  number, quantity and price go into each purchase's notes. Photo scanning is
+  Android and iOS only; iOS now needs 15.5 or later.
+- **See the last return day as you type.** The return-window field shows the
+  resulting date ("Last day to return: Fri, Jan 15, 2027") for any custom
+  number of days.
+- **More store presets:** Apple (14 days), Home Depot and Lowe's (90 days).
 - **Music reminder tones.** Naruto, Itachi and Pain (electro) join the
   reminder sounds, ten seconds each with a fade-out; Naruto is the new
   default. Return and warranty deadlines now use the chosen sound too, still

@@ -6,6 +6,7 @@ import 'package:chronosky/core/services/alarm_scheduler_service.dart';
 import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
+import 'package:chronosky/core/services/receipt_capture.dart';
 import 'package:chronosky/core/services/task_reminders.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/scheduled_notifier.dart';
@@ -37,6 +38,7 @@ Future<void> pumpWithProviders(
   SettingsProvider? settingsProvider,
   AlarmSchedulerService? alarmSchedulerService,
   PurchaseProvider? purchaseProvider,
+  ReceiptCapture? receiptCapture,
   Size surfaceSize = const Size(1200, 900),
   bool reduceMotion = false,
 }) async {
@@ -49,6 +51,11 @@ Future<void> pumpWithProviders(
         // The sound pickers read this. Pointed at a temp directory so no test
         // reaches the real documents directory or writes outside its sandbox.
         Provider<AudioStore>.value(value: _inertAudioStore()),
+        // The Returns tab offers receipt import. Inert unless a test supplies
+        // a fake, so nothing reaches a real picker.
+        Provider<ReceiptCapture>.value(
+          value: receiptCapture ?? const UnsupportedReceiptCapture(),
+        ),
         ChangeNotifierProvider<ScheduleStateProvider>.value(
           value: scheduleProvider,
         ),

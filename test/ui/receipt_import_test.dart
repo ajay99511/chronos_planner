@@ -1,0 +1,338 @@
+import 'package:chronosky/core/result.dart';
+import 'package:chronosky/core/services/logger.dart';
+import 'package:chronosky/core/services/receipt_capture.dart';
+import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/domain/calendar_date.dart';
+import 'package:chronosky/providers/purchase_provider.dart';
+import 'package:chronosky/providers/settings_provider.dart';
+import 'package:chronosky/ui/screens/purchases_view.dart';
+import 'package:chronosky/ui/screens/receipt_review_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../helpers/fake_purchase_repository.dart';
+import '../helpers/mocks.dart';
+import '../helpers/widget_harness.dart';
+
+/// A capture that answers from a script instead of a camera or file picker.
+class _ScriptedCapture implements ReceiptCapture {
+  _ScriptedCapture(this.answer);
+
+  Result<String>? Function(ReceiptSource) answer;
+  final List<ReceiptSource> asked = [];
+
+  @override
+  Set<ReceiptSource> get supported => ReceiptSource.values.toSet();
+
+  @override
+  Future<Result<String>?> capture(ReceiptSource source) async {
+    asked.add(source);
+    return answer(source);
+  }
+}
+
+const String _amazonEmail = '''
+amazon.com
+Order #112-4567890-1234567
+Ordered on November 28, 2026
+Anker Nano Charger 30W USB-C
+Quantity: 1
+\$19.99
+Logitech MX Master 3S Wireless Mouse
+Quantity: 2
+\$198.00
+Order Total: \$233.25
+''';
+
+/// Receipt import, end to end over an in-memory store: choosing a source,
+/// reviewing what was read, and what is saved.
+void main() {
+  setUpAll(registerCommonFallbacks);
+
+  final today = CalendarDate(2026, 12, 1);
+
+  Future<FakePurchaseRepository> pump(
+    WidgetTester tester, {
+    ReceiptCapture? capture,
+    List<Purchase> purchases = const [],
+  }) async {
+    final repo = FakePurchaseRepository(purchases);
+    final provider = PurchaseProvider(repo);
+    addTearDown(provider.dispose);
+
+    final prefRepo = MockPreferenceRepository();
+    final todoRepo = MockTodoRepository();
+    final templateRepo = MockTemplateRepository();
+    final scheduleRepo = MockScheduleRepository();
+    stubTodoRepoEmpty(todoRepo);
+    stubScheduleRepoSuccess(scheduleRepo);
+    stubTemplateAndPrefsSuccess(templateRepo, prefRepo);
+    when(() => prefRepo.get(any()))
+        .thenAnswer((_) async => const Success(null));
+    when(() => prefRepo.set(any(), any()))
+        .thenAnswer((_) async => const Success(null));
+    final settings = SettingsProvider(
+      prefRepo: prefRepo,
+      todoRepo: todoRepo,
+      logger: const NoOpLogger(),
+    );
+    addTearDown(settings.dispose);
+    final schedule = scheduleProviderWith(
+      scheduleRepo: scheduleRepo,
+      templateRepo: templateRepo,
+      prefRepo: prefRepo,
+    );
+    addTearDown(schedule.dispose);
+
+    await pumpWithProviders(
+      tester,
+      PurchasesView(today: today),
+      scheduleProvider: schedule,
+      settingsProvider: settings,
+      purchaseProvider: provider,
+      receiptCapture: capture,
+      surfaceSize: const Size(411, 900),
+    );
+    await tester.pumpAndSettle();
+    return repo;
+  }
+
+  Future<void> openImport(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('import-receipt')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pasteAndRead(WidgetTester tester, String text) async {
+    await tester.tap(find.byKey(const Key('receipt-source-paste')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('receipt-paste-field')), text);
+    await tester.tap(find.byKey(const Key('receipt-paste-read')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> save(WidgetTester tester) async {
+    final button = find.byKey(const Key('receipt-save'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('pasting an order email creates one purchase per item',
+      (tester) async {
+    final repo = await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonEmail);
+
+    expect(find.byType(ReceiptReviewScreen), findsOneWidget);
+    expect(find.text('Add 2 purchases'), findsOneWidget);
+
+    await save(tester);
+
+    expect(find.byType(ReceiptReviewScreen), findsNothing);
+    expect(find.text('Added 2 purchases.'), findsOneWidget);
+    final saved = {for (final p in repo.all) p.itemName: p};
+    expect(saved.keys, {
+      'Anker Nano Charger 30W USB-C',
+      'Logitech MX Master 3S Wireless Mouse',
+    });
+    final mouse = saved['Logitech MX Master 3S Wireless Mouse']!;
+    expect(mouse.store, 'Amazon');
+    expect(mouse.startDate, CalendarDate(2026, 11, 28));
+    expect(mouse.returnWindowDays, 30, reason: "Amazon's typical window");
+    expect(mouse.notes, 'Order 112-4567890-1234567 · Qty 2 · \$198.00');
+    expect(mouse.remindersEnabled, isTrue);
+  });
+
+  testWidgets('a custom window and an unticked item are respected',
+      (tester) async {
+    final repo = await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonEmail);
+
+    await tester.enterText(find.byKey(const Key('receipt-window')), '45');
+    await tester.pump();
+    expect(
+      find.textContaining('Last day to return: Tue, Jan 12, 2027'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('receipt-item-0-selected')));
+    await tester.pump();
+    expect(find.text('Add 1 purchase'), findsOneWidget);
+
+    await save(tester);
+
+    expect(repo.all.single.itemName, 'Logitech MX Master 3S Wireless Mouse');
+    expect(repo.all.single.returnWindowDays, 45);
+  });
+
+  testWidgets('choosing a known store fills its window until one is typed',
+      (tester) async {
+    await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, 'Desk Lamp \$24.00');
+
+    final window = find.byKey(const Key('receipt-window'));
+    expect(tester.widget<TextField>(window).controller!.text, '30');
+
+    await tester.enterText(find.byKey(const Key('receipt-store')), 'Best Buy');
+    await tester.pump();
+    expect(tester.widget<TextField>(window).controller!.text, '15');
+
+    await tester.enterText(window, '60');
+    await tester.enterText(find.byKey(const Key('receipt-store')), 'Walmart');
+    await tester.pump();
+    expect(tester.widget<TextField>(window).controller!.text, '60');
+  });
+
+  testWidgets('an item already tracked starts unticked and is flagged',
+      (tester) async {
+    final repo = await pump(
+      tester,
+      purchases: [
+        purchaseFixture(
+          id: 'existing',
+          itemName: 'Anker Nano Charger 30W USB-C',
+          store: 'Amazon',
+          startDate: CalendarDate(2026, 11, 28),
+        ),
+      ],
+    );
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonEmail);
+
+    expect(find.textContaining('Already in your list'), findsOneWidget);
+    expect(find.text('Add 1 purchase'), findsOneWidget);
+
+    await save(tester);
+    expect(repo.all, hasLength(2));
+  });
+
+  testWidgets('a receipt with no recognisable items starts one blank row',
+      (tester) async {
+    final repo = await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, 'Walmart\nOrder date: 11/30/2026');
+
+    expect(find.text('No items found — add them here'), findsOneWidget);
+    final saveButton = find.byKey(const Key('receipt-save'));
+    expect(tester.widget<FilledButton>(saveButton).onPressed, isNull);
+
+    await tester.enterText(
+      find.byKey(const Key('receipt-item-0-name')),
+      'Air fryer',
+    );
+    await tester.pump();
+    await save(tester);
+
+    expect(repo.all.single.itemName, 'Air fryer');
+    expect(repo.all.single.returnWindowDays, 90, reason: 'Walmart');
+    expect(repo.all.single.startDate, CalendarDate(2026, 11, 30));
+  });
+
+  testWidgets('a missing date is called out and defaults to today',
+      (tester) async {
+    final repo = await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, 'Desk Lamp \$24.00');
+
+    expect(find.byKey(const Key('receipt-date-missing')), findsOneWidget);
+    await save(tester);
+    expect(repo.all.single.startDate, today);
+  });
+
+  testWidgets('an invalid window saves nothing and says why', (tester) async {
+    final repo = await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonEmail);
+
+    await tester.enterText(find.byKey(const Key('receipt-window')), '0');
+    await tester.pump();
+    await save(tester);
+
+    expect(find.byKey(const Key('receipt-error')), findsOneWidget);
+    expect(find.byType(ReceiptReviewScreen), findsOneWidget);
+    expect(repo.all, isEmpty);
+  });
+
+  testWidgets('a store failure keeps the review open with nothing lost',
+      (tester) async {
+    final repo = await pump(tester);
+    repo.failWrites = const DatabaseFailure('disk full');
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonEmail);
+    await save(tester);
+
+    expect(find.text('Could not save. Please try again.'), findsOneWidget);
+    expect(find.byType(ReceiptReviewScreen), findsOneWidget);
+  });
+
+  testWidgets('text with nothing receipt-like offers manual entry instead',
+      (tester) async {
+    await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, 'Dear diary, today I went for a walk.');
+
+    expect(find.byType(ReceiptReviewScreen), findsNothing);
+    expect(find.textContaining('No receipt details found'), findsOneWidget);
+  });
+
+  testWidgets('pasting nothing is refused in place', (tester) async {
+    await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, '   ');
+
+    expect(find.byKey(const Key('receipt-import-error')), findsOneWidget);
+    expect(find.byKey(const Key('receipt-paste-field')), findsOneWidget);
+  });
+
+  group('device sources', () {
+    testWidgets('only paste is offered where nothing can be captured',
+        (tester) async {
+      await pump(tester);
+      await openImport(tester);
+
+      expect(find.byKey(const Key('receipt-source-paste')), findsOneWidget);
+      expect(find.byKey(const Key('receipt-source-camera')), findsNothing);
+      expect(find.byKey(const Key('receipt-source-gallery')), findsNothing);
+      expect(find.byKey(const Key('receipt-source-pdf')), findsNothing);
+    });
+
+    testWidgets('a photo read on the device goes to review', (tester) async {
+      final capture = _ScriptedCapture((_) => const Success(_amazonEmail));
+      await pump(tester, capture: capture);
+      await openImport(tester);
+      await tester.tap(find.byKey(const Key('receipt-source-gallery')));
+      await tester.pumpAndSettle();
+
+      expect(capture.asked, [ReceiptSource.gallery]);
+      expect(find.byType(ReceiptReviewScreen), findsOneWidget);
+    });
+
+    testWidgets('a failed read stays on the sheet with the reason',
+        (tester) async {
+      final capture = _ScriptedCapture(
+        (_) => const Failure(ValidationFailure('That PDF has no text.')),
+      );
+      await pump(tester, capture: capture);
+      await openImport(tester);
+      await tester.tap(find.byKey(const Key('receipt-source-pdf')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('That PDF has no text.'), findsOneWidget);
+      expect(find.byKey(const Key('receipt-source-camera')), findsOneWidget);
+      expect(find.byType(ReceiptReviewScreen), findsNothing);
+    });
+
+    testWidgets('cancelling the picker is not an error', (tester) async {
+      final capture = _ScriptedCapture((_) => null);
+      await pump(tester, capture: capture);
+      await openImport(tester);
+      await tester.tap(find.byKey(const Key('receipt-source-camera')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('receipt-import-error')), findsNothing);
+      expect(find.byKey(const Key('receipt-source-camera')), findsOneWidget);
+    });
+  });
+}

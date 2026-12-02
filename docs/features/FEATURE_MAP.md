@@ -22,7 +22,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Returns #amp; warranties<br/><small>9 files · 6 tests</small>"]
+    purchases["Returns #amp; warranties<br/><small>16 files · 10 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>6 files · 4 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -290,30 +290,43 @@ A scheduled task can notify a chosen lead time before it starts (at start, 5-60 
 
 `purchases` · Be reminded · feature · **stable**
 
-Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify.
+Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify. Add from a receipt: scan a paper receipt or pick a photo (on-device OCR, Android and iOS), import a PDF invoice, or paste an order email; a review screen shows the detected store, date, typical window and items, and nothing is saved until confirmed.
 
 - **Where users meet it:** Returns tab
 - **Depends on:** [`demo-data`](#demo-data), [`notifications`](#notifications)
-- **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md)
-- **Risk:** Table, column and status names ship to devices (schema v13); renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot.
+- **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md)
+- **Risk:** Table, column and status names ship to devices (schema v13); renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
-<details><summary>9 source · 6 test files</summary>
+<details><summary>16 source · 10 test · 2 asset files</summary>
 
+- [`lib/core/services/device_receipt_capture.dart`](../../lib/core/services/device_receipt_capture.dart)
 - [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart)
+- [`lib/core/services/receipt_capture.dart`](../../lib/core/services/receipt_capture.dart)
 - [`lib/data/models/purchase_model.dart`](../../lib/data/models/purchase_model.dart)
+- [`lib/data/receipts/ocr_layout.dart`](../../lib/data/receipts/ocr_layout.dart)
+- [`lib/data/receipts/receipt_import.dart`](../../lib/data/receipts/receipt_import.dart)
+- [`lib/data/receipts/receipt_parser.dart`](../../lib/data/receipts/receipt_parser.dart)
 - [`lib/data/repositories/local/local_purchase_repository.dart`](../../lib/data/repositories/local/local_purchase_repository.dart)
 - [`lib/data/repositories/purchase_repository.dart`](../../lib/data/repositories/purchase_repository.dart)
 - [`lib/data/seeds/demo_purchases.dart`](../../lib/data/seeds/demo_purchases.dart)
 - [`lib/data/seeds/store_presets.dart`](../../lib/data/seeds/store_presets.dart)
 - [`lib/providers/purchase_provider.dart`](../../lib/providers/purchase_provider.dart)
 - [`lib/ui/screens/purchases_view.dart`](../../lib/ui/screens/purchases_view.dart)
+- [`lib/ui/screens/receipt_review_screen.dart`](../../lib/ui/screens/receipt_review_screen.dart)
 - [`lib/ui/widgets/purchase_sheet.dart`](../../lib/ui/widgets/purchase_sheet.dart)
+- [`lib/ui/widgets/receipt_import_sheet.dart`](../../lib/ui/widgets/receipt_import_sheet.dart)
 - 🧪 [`test/core/purchase_reminders_test.dart`](../../test/core/purchase_reminders_test.dart)
 - 🧪 [`test/data/models/purchase_model_test.dart`](../../test/data/models/purchase_model_test.dart)
+- 🧪 [`test/data/receipts/ocr_layout_test.dart`](../../test/data/receipts/ocr_layout_test.dart)
+- 🧪 [`test/data/receipts/receipt_import_test.dart`](../../test/data/receipts/receipt_import_test.dart)
+- 🧪 [`test/data/receipts/receipt_parser_test.dart`](../../test/data/receipts/receipt_parser_test.dart)
 - 🧪 [`test/data/repositories/local_purchase_repository_test.dart`](../../test/data/repositories/local_purchase_repository_test.dart)
 - 🧪 [`test/data/seeds/demo_purchases_test.dart`](../../test/data/seeds/demo_purchases_test.dart)
 - 🧪 [`test/ui/purchases_view_test.dart`](../../test/ui/purchases_view_test.dart)
+- 🧪 [`test/ui/receipt_import_test.dart`](../../test/ui/receipt_import_test.dart)
 - 🧪 [`test/ui/return_window_hint_test.dart`](../../test/ui/return_window_hint_test.dart)
+- 📦 [`android/app/proguard-rules.pro`](../../android/app/proguard-rules.pro)
+- 📦 [`ios/Runner/Info.plist`](../../ios/Runner/Info.plist)
 
 </details>
 
@@ -566,12 +579,14 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/core/services/alarm_output.dart`](../../lib/core/services/alarm_output.dart) | [`alarm-audio`](#alarm-audio) |
 | [`lib/core/services/alarm_scheduler_service.dart`](../../lib/core/services/alarm_scheduler_service.dart) | [`alarms`](#alarms) |
 | [`lib/core/services/audio_store.dart`](../../lib/core/services/audio_store.dart) | [`alarm-audio`](#alarm-audio) |
+| [`lib/core/services/device_receipt_capture.dart`](../../lib/core/services/device_receipt_capture.dart) | [`purchases`](#purchases) |
 | [`lib/core/services/intelligence_service.dart`](../../lib/core/services/intelligence_service.dart) | [`analytics`](#analytics) |
 | [`lib/core/services/local_scheduled_notifier.dart`](../../lib/core/services/local_scheduled_notifier.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/logger.dart`](../../lib/core/services/logger.dart) | [`core`](#core) |
 | [`lib/core/services/notification_coordinator.dart`](../../lib/core/services/notification_coordinator.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/notification_source.dart`](../../lib/core/services/notification_source.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart) | [`purchases`](#purchases) |
+| [`lib/core/services/receipt_capture.dart`](../../lib/core/services/receipt_capture.dart) | [`purchases`](#purchases) |
 | [`lib/core/services/scheduled_notification.dart`](../../lib/core/services/scheduled_notification.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/scheduled_notifier.dart`](../../lib/core/services/scheduled_notifier.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/task_reminders.dart`](../../lib/core/services/task_reminders.dart) | [`task-reminders`](#task-reminders) |
@@ -593,6 +608,9 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/data/models/purchase_model.dart`](../../lib/data/models/purchase_model.dart) | [`purchases`](#purchases) |
 | [`lib/data/models/task_model.dart`](../../lib/data/models/task_model.dart) | [`schedule`](#schedule) |
 | [`lib/data/models/todo_item_model.dart`](../../lib/data/models/todo_item_model.dart) | [`workspace`](#workspace) |
+| [`lib/data/receipts/ocr_layout.dart`](../../lib/data/receipts/ocr_layout.dart) | [`purchases`](#purchases) |
+| [`lib/data/receipts/receipt_import.dart`](../../lib/data/receipts/receipt_import.dart) | [`purchases`](#purchases) |
+| [`lib/data/receipts/receipt_parser.dart`](../../lib/data/receipts/receipt_parser.dart) | [`purchases`](#purchases) |
 | [`lib/data/repositories/local/db_guard.dart`](../../lib/data/repositories/local/db_guard.dart) | [`persistence`](#persistence) |
 | [`lib/data/repositories/local/local_preference_repository.dart`](../../lib/data/repositories/local/local_preference_repository.dart) | [`persistence`](#persistence) |
 | [`lib/data/repositories/local/local_purchase_repository.dart`](../../lib/data/repositories/local/local_purchase_repository.dart) | [`purchases`](#purchases) |
@@ -625,6 +643,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/screens/insights_screen.dart`](../../lib/ui/screens/insights_screen.dart) | [`analytics`](#analytics) |
 | [`lib/ui/screens/profile_view.dart`](../../lib/ui/screens/profile_view.dart) | [`settings`](#settings) |
 | [`lib/ui/screens/purchases_view.dart`](../../lib/ui/screens/purchases_view.dart) | [`purchases`](#purchases) |
+| [`lib/ui/screens/receipt_review_screen.dart`](../../lib/ui/screens/receipt_review_screen.dart) | [`purchases`](#purchases) |
 | [`lib/ui/screens/schedule_view.dart`](../../lib/ui/screens/schedule_view.dart) | [`schedule`](#schedule) |
 | [`lib/ui/screens/timer_view.dart`](../../lib/ui/screens/timer_view.dart) | [`timers`](#timers) |
 | [`lib/ui/screens/todo_detail_screen.dart`](../../lib/ui/screens/todo_detail_screen.dart) | [`workspace`](#workspace) |
@@ -639,6 +658,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/widgets/new_item_sheet.dart`](../../lib/ui/widgets/new_item_sheet.dart) | [`workspace`](#workspace) |
 | [`lib/ui/widgets/notification_permission_banner.dart`](../../lib/ui/widgets/notification_permission_banner.dart) | [`notifications`](#notifications) |
 | [`lib/ui/widgets/purchase_sheet.dart`](../../lib/ui/widgets/purchase_sheet.dart) | [`purchases`](#purchases) |
+| [`lib/ui/widgets/receipt_import_sheet.dart`](../../lib/ui/widgets/receipt_import_sheet.dart) | [`purchases`](#purchases) |
 | [`lib/ui/widgets/reminder_control.dart`](../../lib/ui/widgets/reminder_control.dart) | [`task-reminders`](#task-reminders) |
 | [`lib/ui/widgets/settings_sections.dart`](../../lib/ui/widgets/settings_sections.dart) | [`settings`](#settings) |
 | [`lib/ui/widgets/task_card.dart`](../../lib/ui/widgets/task_card.dart) | [`schedule`](#schedule) |

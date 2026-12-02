@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Chronos reads receipts you photograph to fill in return deadlines. The photo is read on this device and is not uploaded or kept.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Chronos reads a receipt or order screenshot you choose to fill in return deadlines. It is read on this device and is not uploaded.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

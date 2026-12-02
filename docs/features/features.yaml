@@ -218,19 +218,30 @@ features:
       last return day, one on the day itself, and one 30 days before a
       warranty ends, all at 9 AM, on their own notification channel. Swipe
       to mark returned or kept (with undo); editable store presets labelled
-      "typical"; sample purchases that never notify.
+      "typical"; sample purchases that never notify. Add from a receipt:
+      scan a paper receipt or pick a photo (on-device OCR, Android and iOS),
+      import a PDF invoice, or paste an order email; a review screen shows
+      the detected store, date, typical window and items, and nothing is
+      saved until confirmed.
     entry: Returns tab
     depends_on: [demo-data, notifications]
     files:
       - lib/core/services/purchase_reminders.dart
+      - lib/core/services/receipt_capture.dart
+      - lib/core/services/device_receipt_capture.dart
       - lib/data/models/purchase_model.dart
+      - lib/data/receipts/ocr_layout.dart
+      - lib/data/receipts/receipt_import.dart
+      - lib/data/receipts/receipt_parser.dart
       - lib/data/seeds/demo_purchases.dart
       - lib/data/seeds/store_presets.dart
       - lib/data/repositories/purchase_repository.dart
       - lib/data/repositories/local/local_purchase_repository.dart
       - lib/providers/purchase_provider.dart
       - lib/ui/screens/purchases_view.dart
+      - lib/ui/screens/receipt_review_screen.dart
       - lib/ui/widgets/purchase_sheet.dart
+      - lib/ui/widgets/receipt_import_sheet.dart
     tests:
       - test/core/purchase_reminders_test.dart
       - test/data/models/purchase_model_test.dart
@@ -238,13 +249,23 @@ features:
       - test/data/repositories/local_purchase_repository_test.dart
       - test/ui/purchases_view_test.dart
       - test/ui/return_window_hint_test.dart
+      - test/ui/receipt_import_test.dart
+      - test/data/receipts/ocr_layout_test.dart
+      - test/data/receipts/receipt_import_test.dart
+      - test/data/receipts/receipt_parser_test.dart
+    assets:
+      - android/app/proguard-rules.pro
+      - ios/Runner/Info.plist
     risk: >
       Table, column and status names ship to devices (schema v13); renaming
       any of them is a migration. Notification kind names are part of each
       notification's id and payload, and the deadline channel id is
       immutable once created. Delivery cannot be proven by unit tests;
-      verify on a device with the app closed and after a reboot.
-    adrs: [15]
+      verify on a device with the app closed and after a reboot. Receipt
+      reading (camera, ML Kit, PDFium) is platform wiring that only a device
+      can verify; the parser is heuristic, so the review screen must stay
+      between it and the database.
+    adrs: [15, 16]
 
   - id: notifications
     name: Notification delivery & tones
