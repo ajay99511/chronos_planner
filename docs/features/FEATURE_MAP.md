@@ -22,7 +22,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Returns #amp; warranties<br/><small>9 files · 5 tests</small>"]
+    purchases["Returns #amp; warranties<br/><small>9 files · 6 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>6 files · 4 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -297,7 +297,7 @@ Track what you bought against its return window and warranty. Add an item with j
 - **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md)
 - **Risk:** Table, column and status names ship to devices (schema v13); renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot.
 
-<details><summary>9 source · 5 test files</summary>
+<details><summary>9 source · 6 test files</summary>
 
 - [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart)
 - [`lib/data/models/purchase_model.dart`](../../lib/data/models/purchase_model.dart)
@@ -313,6 +313,7 @@ Track what you bought against its return window and warranty. Add an item with j
 - 🧪 [`test/data/repositories/local_purchase_repository_test.dart`](../../test/data/repositories/local_purchase_repository_test.dart)
 - 🧪 [`test/data/seeds/demo_purchases_test.dart`](../../test/data/seeds/demo_purchases_test.dart)
 - 🧪 [`test/ui/purchases_view_test.dart`](../../test/ui/purchases_view_test.dart)
+- 🧪 [`test/ui/return_window_hint_test.dart`](../../test/ui/return_window_hint_test.dart)
 
 </details>
 

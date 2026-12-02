@@ -237,6 +237,7 @@ features:
       - test/data/seeds/demo_purchases_test.dart
       - test/data/repositories/local_purchase_repository_test.dart
       - test/ui/purchases_view_test.dart
+      - test/ui/return_window_hint_test.dart
     risk: >
       Table, column and status names ship to devices (schema v13); renaming
       any of them is a migration. Notification kind names are part of each

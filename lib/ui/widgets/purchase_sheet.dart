@@ -320,10 +320,10 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                   controller: _window,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (_) => setState(() {}),
                   decoration: _field(
                     'Return window (days)',
-                    helper: 'Check your receipt. Leave blank if it cannot be '
-                        'returned.',
+                    helper: returnWindowHint(_window.text, _startDate),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -458,4 +458,31 @@ class _StorePresets extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The helper line under the return-window field, recomputed as the user
+/// types so a custom number of days is checked against a real date before
+/// it is saved.
+///
+/// Says the consequence rather than restating the number: "Last day to
+/// return: Fri, Jan 1, 2027" is what someone actually needs to compare with
+/// their receipt.
+@visibleForTesting
+String returnWindowHint(String raw, CalendarDate start) {
+  final text = raw.trim();
+  if (text.isEmpty) {
+    return 'Leave blank if it cannot be returned. Check your receipt.';
+  }
+  final days = int.tryParse(text);
+  if (days == null ||
+      days < PurchaseLimits.minReturnWindowDays ||
+      days > PurchaseLimits.maxReturnWindowDays) {
+    return 'Enter ${PurchaseLimits.minReturnWindowDays} to '
+        '${PurchaseLimits.maxReturnWindowDays} days from the purchase date.';
+  }
+  final last = start.addDays(days);
+  final label = DateFormat.yMMMEd().format(
+    DateTime(last.year, last.month, last.day),
+  );
+  return 'Last day to return: $label. Check your receipt.';
 }
