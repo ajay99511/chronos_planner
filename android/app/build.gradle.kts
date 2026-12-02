@@ -91,6 +91,20 @@ tasks.matching { it.name == "bundleRelease" || it.name == "assembleRelease" }
                 problems += "No android/key.properties, so this build is signed with the " +
                     "debug key and cannot be distributed. See android/key.properties.example."
             }
+            // Audio bundled for development whose distribution rights are not
+            // cleared. See android/app/unlicensed-audio.txt.
+            val rawDir = file("src/main/res/raw")
+            val unlicensed = file("unlicensed-audio.txt").takeIf { it.exists() }
+                ?.readLines()
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() && !it.startsWith("#") }
+                ?.filter { rawDir.resolve(it).exists() }
+                .orEmpty()
+            if (unlicensed.isNotEmpty()) {
+                problems += "Bundled audio is not cleared for distribution: " +
+                    unlicensed.joinToString(", ") + ". Replace it with licensed " +
+                    "audio or remove it; see android/app/unlicensed-audio.txt."
+            }
             if (problems.isNotEmpty()) {
                 val detail = problems.joinToString("\n  - ")
                 if (bypass) {

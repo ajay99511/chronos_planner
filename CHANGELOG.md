@@ -18,6 +18,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Music reminder tones.** Naruto, Itachi and Pain (electro) join the
+  reminder sounds, ten seconds each with a fade-out; Naruto is the new
+  default. Return and warranty deadlines now use the chosen sound too, still
+  on their own channel. These clips are not licensed for distribution: the
+  Android release build refuses to run until they are licensed, replaced or
+  removed (see `android/app/unlicensed-audio.txt`).
 - **Returns & warranties.** A new Returns tab tracks what you bought against
   its return window and warranty. Adding one takes an item name; the date
   starts at today and the window at 30 days, both editable. The list puts the

@@ -275,6 +275,7 @@ features:
       - android/app/src/main/AndroidManifest.xml
       - android/app/src/main/res/raw/reminder_*.wav
       - tool/generate_reminder_tones.py
+      - android/app/unlicensed-audio.txt
     adrs: [10, 12, 13]
     risk: >
       Renaming a ReminderTone orphans an Android notification channel on

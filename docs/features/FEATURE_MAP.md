@@ -329,7 +329,7 @@ The one OS notification schedule, shared by every source (alarms, task reminders
 - **Decisions:** [0010](../../docs/decisions/0010-android-first-os-level-alarms.md), [0012](../../docs/decisions/0012-task-reminders.md), [0013](../../docs/decisions/0013-reminder-tones.md)
 - **Risk:** Renaming a ReminderTone orphans an Android notification channel on users' devices; channels are immutable once created.
 
-<details><summary>6 source · 4 test · 5 asset files</summary>
+<details><summary>6 source · 4 test · 9 asset files</summary>
 
 - [`lib/core/services/local_scheduled_notifier.dart`](../../lib/core/services/local_scheduled_notifier.dart)
 - [`lib/core/services/notification_coordinator.dart`](../../lib/core/services/notification_coordinator.dart)
@@ -343,8 +343,12 @@ The one OS notification schedule, shared by every source (alarms, task reminders
 - 🧪 [`test/core/scheduled_notification_test.dart`](../../test/core/scheduled_notification_test.dart)
 - 📦 [`android/app/src/main/AndroidManifest.xml`](../../android/app/src/main/AndroidManifest.xml)
 - 📦 [`android/app/src/main/res/raw/reminder_chime.wav`](../../android/app/src/main/res/raw/reminder_chime.wav)
+- 📦 [`android/app/src/main/res/raw/reminder_itachi.wav`](../../android/app/src/main/res/raw/reminder_itachi.wav)
 - 📦 [`android/app/src/main/res/raw/reminder_marimba.wav`](../../android/app/src/main/res/raw/reminder_marimba.wav)
+- 📦 [`android/app/src/main/res/raw/reminder_naruto.wav`](../../android/app/src/main/res/raw/reminder_naruto.wav)
+- 📦 [`android/app/src/main/res/raw/reminder_pain_electro.wav`](../../android/app/src/main/res/raw/reminder_pain_electro.wav)
 - 📦 [`android/app/src/main/res/raw/reminder_pulse.wav`](../../android/app/src/main/res/raw/reminder_pulse.wav)
+- 📦 [`android/app/unlicensed-audio.txt`](../../android/app/unlicensed-audio.txt)
 - 📦 [`tool/generate_reminder_tones.py`](../../tool/generate_reminder_tones.py)
 
 </details>

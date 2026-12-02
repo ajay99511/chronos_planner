@@ -140,8 +140,9 @@ class _ReminderToneSection extends StatelessWidget {
     return _Section(
       icon: Icons.music_note_rounded,
       title: 'Reminder sound',
-      subtitle: 'The bundled tones ring for ten seconds and stop. Alarms are '
-          'unaffected — they keep their own sound.',
+      subtitle: 'For task reminders and return or warranty deadlines. The '
+          'bundled tones ring for ten seconds and stop. Alarms keep their own '
+          'sound.',
       // RadioGroup rather than per-tile onChanged, which is deprecated: the
       // group owns the selection and the tiles only declare their value.
       child: RadioGroup<ReminderTone>(

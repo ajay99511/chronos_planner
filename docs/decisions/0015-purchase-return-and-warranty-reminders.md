@@ -113,3 +113,13 @@ Unit and widget tests cover the projection, the coordinator, the channel
 mapping and the UI. **Delivery itself needs a device**: app killed, after a
 reboot, after an app update, after a timezone change, and with task reminders
 muted.
+
+## Amendment (2026-12-01): deadlines play the chosen reminder tone
+
+Option A's "default sound" is superseded. The product owner wants the chosen
+reminder music for deadlines as well, so the deadline channel is now one per
+tone, `chronos_deadlines_<tone>_v1`, installed and torn down alongside the
+reminder channel for the same tone. It is still **separate from the reminder
+channel**, so muting task reminders in Android's settings still cannot mute a
+return deadline. The never-released `chronos_deadlines_v1` is deleted on
+start-up.

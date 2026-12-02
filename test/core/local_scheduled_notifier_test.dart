@@ -28,12 +28,36 @@ void main() {
       ScheduledNotificationKind.returnLastDay,
       ScheduledNotificationKind.warrantyEnd,
     ]) {
-      expect(channel(kind), 'chronos_deadlines_v1', reason: kind.name);
+      expect(
+        channel(kind),
+        deadlineChannelId(ReminderTone.fallback),
+        reason: kind.name,
+      );
+      expect(channel(kind), isNot(reminderChannelId(ReminderTone.fallback)));
+    }
+  });
+
+  test('deadlines play the chosen tone', () {
+    for (final tone in ReminderTone.values) {
+      final c = LocalScheduledNotifier.channelFor(
+        ScheduledNotificationKind.returnLastDay,
+        tone,
+      );
+      expect(c.id, deadlineChannelId(tone));
+      if (tone.resource == null) {
+        expect(c.sound, isNull, reason: tone.name);
+      } else {
+        expect(
+          (c.sound! as RawResourceAndroidNotificationSound).sound,
+          tone.resource,
+          reason: tone.name,
+        );
+      }
     }
   });
 
   test('the deadline channel is a nudge, not an alarm', () {
-    const c = LocalScheduledNotifier.deadlineChannel;
+    final c = LocalScheduledNotifier.deadlineChannel(ReminderTone.fallback);
     expect(c.audioAttributesUsage, AudioAttributesUsage.notification);
     expect(c.importance, isNot(Importance.max));
   });

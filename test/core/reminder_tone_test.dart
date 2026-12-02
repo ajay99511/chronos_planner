@@ -22,7 +22,8 @@ import 'package:path/path.dart' as p;
 void main() {
   /// Where Android raw resources live, relative to the repo root that tests
   /// run from.
-  final rawDir = Directory(p.join('android', 'app', 'src', 'main', 'res', 'raw'));
+  final rawDir =
+      Directory(p.join('android', 'app', 'src', 'main', 'res', 'raw'));
 
   /// Duration of a PCM WAV, read from its own header.
   ///
@@ -115,7 +116,34 @@ void main() {
       // If the default were the device sound, the headline behaviour would be
       // off until the user went looking for it in Settings.
       expect(ReminderTone.fallback.ringsForTenSeconds, isTrue);
-      expect(ReminderTone.fallback, ReminderTone.chime);
+      expect(ReminderTone.fallback, ReminderTone.naruto);
+    });
+
+    test('a licensed tone remains for when the music is pulled', () {
+      // The music tones are bundled for development only. Removing them before
+      // release must leave a ten-second tone to fall back to.
+      expect(
+        ReminderTone.values
+            .where((t) => t.licenceCleared && t.ringsForTenSeconds),
+        isNotEmpty,
+      );
+    });
+
+    test('the release guard lists exactly the uncleared tones', () {
+      // build.gradle.kts refuses to build a release while any file in this
+      // list is still bundled. If the list and the enum drift apart, either a
+      // cleared tone blocks releases or an uncleared one ships.
+      final listed = File(p.join('android', 'app', 'unlicensed-audio.txt'))
+          .readAsLinesSync()
+          .map((l) => l.trim())
+          .where((l) => l.isNotEmpty && !l.startsWith('#'))
+          .toSet();
+      final uncleared = ReminderTone.values
+          .where((t) => !t.licenceCleared)
+          .map((t) => '${t.resource}.wav')
+          .toSet();
+
+      expect(listed, uncleared);
     });
 
     test('exactly one tone defers to the device', () {
@@ -138,6 +166,10 @@ void main() {
         expect(id, startsWith('chronos_reminders_'));
         expect(id, endsWith('_$reminderChannelVersion'));
       }
+
+      final deadlineIds = ReminderTone.values.map(deadlineChannelId).toList();
+      expect(deadlineIds.toSet().length, deadlineIds.length);
+      expect(deadlineIds.toSet().intersection(ids.toSet()), isEmpty);
     });
 
     test('a retired or unknown stored tone falls back rather than throwing',
