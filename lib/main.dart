@@ -26,6 +26,7 @@ import 'package:chronosky/data/repositories/local/local_todo_repository.dart';
 import 'package:chronosky/data/repositories/preference_repository.dart';
 import 'package:chronosky/data/repositories/purchase_repository.dart';
 import 'package:chronosky/data/repositories/todo_repository.dart';
+import 'package:chronosky/data/seeds/demo_purchases.dart';
 import 'package:chronosky/providers/schedule_state_provider.dart';
 import 'package:chronosky/providers/analytics_provider.dart';
 import 'package:chronosky/providers/purchase_provider.dart';
@@ -155,6 +156,17 @@ void main() async {
   // share one file and "delete mine" would take it from the others. Fired
   // without awaiting — the app must not wait on housekeeping to show a frame.
   unawaited(_sweepUnusedSounds(deps.todoRepo, audioStore, logger));
+
+  // Sample purchases for the Returns tab, once per install. Here rather than
+  // in SettingsProvider beside the Workspace samples so that settings does
+  // not have to depend on the purchases feature just to write three rows.
+  unawaited(
+    seedDemoPurchasesIfNeeded(
+      purchaseRepo: deps.purchaseRepo,
+      prefRepo: deps.prefRepo,
+      logger: logger,
+    ),
+  );
 
   runApp(MyApp(
     scheduleStateProvider: deps.scheduleStateProvider,

@@ -75,10 +75,44 @@ class _PurchasesViewState extends State<PurchasesView> {
     );
   }
 
-  Future<void> _setStatus(Purchase p, PurchaseStatus status) async {
-    final result = await context.read<PurchaseProvider>().setStatus(p, status);
-    if (!mounted) return;
-    if (result case Failure(:final failure)) _reportFailure(failure);
+  /// Changes a purchase's status. Returns whether it was saved.
+  ///
+  /// Returned and kept offer an undo: both can be done by a stray swipe, and
+  /// "returned" also silences a warranty reminder.
+  Future<bool> _setStatus(Purchase p, PurchaseStatus status) async {
+    final provider = context.read<PurchaseProvider>();
+    final result = await provider.setStatus(p, status);
+    if (!mounted) return false;
+    switch (result) {
+      case Failure(:final failure):
+        _reportFailure(failure);
+        return false;
+      case Success():
+        if (status != PurchaseStatus.open) {
+          _showSnack(
+            SnackBar(
+              backgroundColor: AppColors.surfaceLight,
+              content: Text(
+                AppStrings.purchaseMarked(
+                  itemName: p.itemName,
+                  returned: status == PurchaseStatus.returned,
+                ),
+              ),
+              action: SnackBarAction(
+                label: 'Undo',
+                onPressed: () async {
+                  final undone = await provider.setStatus(p, p.status);
+                  if (!mounted) return;
+                  if (undone case Failure(:final failure)) {
+                    _reportFailure(failure);
+                  }
+                },
+              ),
+            ),
+          );
+        }
+        return true;
+    }
   }
 
   Future<void> _delete(Purchase p) async {
@@ -222,7 +256,7 @@ class _PurchasesViewState extends State<PurchasesView> {
                             const SizedBox(height: AppSpacing.sm),
                         itemBuilder: (context, i) {
                           final p = shown[i];
-                          return _PurchaseRow(
+                          final row = _PurchaseRow(
                             key: ValueKey(p.id),
                             purchase: p,
                             today: today,
@@ -230,6 +264,12 @@ class _PurchasesViewState extends State<PurchasesView> {
                                 PurchaseSheet.show(context, editing: p),
                             onStatus: (s) => _setStatus(p, s),
                             onDelete: () => _delete(p),
+                          );
+                          if (p.status != PurchaseStatus.open) return row;
+                          return _SwipeToDecide(
+                            key: ValueKey('swipe-${p.id}'),
+                            onDecided: (s) => _setStatus(p, s),
+                            child: row,
                           );
                         },
                       ),
@@ -306,6 +346,73 @@ class _EmptyState extends StatelessWidget {
               .copyWith(color: AppColors.textSecondary),
         ),
       ],
+    );
+  }
+}
+
+/// Swipe right to mark returned, left to keep.
+///
+/// A shortcut, never the only way: the row's menu offers both, because a
+/// swipe is invisible to a screen reader and awkward with a switch device.
+///
+/// The swipe always springs back (`confirmDismiss` resolves false) and the
+/// row leaves when the list rebuilds from the saved change. Letting
+/// [Dismissible] remove it would race the database: if the rebuild arrived
+/// after the animation, the framework asserts that a dismissed row is still
+/// in the tree.
+class _SwipeToDecide extends StatelessWidget {
+  const _SwipeToDecide({
+    super.key,
+    required this.onDecided,
+    required this.child,
+  });
+
+  final Future<bool> Function(PurchaseStatus status) onDecided;
+  final Widget child;
+
+  Widget _background(Alignment align, IconData icon, String label, Color c) =>
+      Container(
+        alignment: align,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: c.withValues(alpha: 0.25),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: c, size: 20),
+            const SizedBox(width: AppSpacing.sm),
+            Text(label, style: AppTextStyles.bodySmall.copyWith(color: c)),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Dismissible(
+      key: key!,
+      background: _background(
+        Alignment.centerLeft,
+        Icons.assignment_return_outlined,
+        'Returned',
+        AppColors.health,
+      ),
+      secondaryBackground: _background(
+        Alignment.centerRight,
+        Icons.check_circle_outline,
+        'Keep',
+        AppColors.neonCyan,
+      ),
+      confirmDismiss: (direction) async {
+        await onDecided(
+          direction == DismissDirection.startToEnd
+              ? PurchaseStatus.returned
+              : PurchaseStatus.kept,
+        );
+        return false;
+      },
+      child: child,
     );
   }
 }

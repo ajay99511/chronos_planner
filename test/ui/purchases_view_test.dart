@@ -296,4 +296,52 @@ void main() {
       findsWidgets,
     );
   });
+
+  testWidgets('swiping right marks it returned, and undo reopens it',
+      (tester) async {
+    final repo = await pump(
+      tester,
+      purchases: [purchaseFixture(startDate: dec1)],
+    );
+
+    await tester.drag(find.text('Headphones'), const Offset(500, 0));
+    await tester.pumpAndSettle();
+    expect(repo.all.single.status, PurchaseStatus.returned);
+    expect(find.text('Marked "Headphones" returned'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(repo.all.single.status, PurchaseStatus.open);
+    expect(find.text('Headphones'), findsOneWidget);
+  });
+
+  testWidgets('swiping left keeps it', (tester) async {
+    final repo = await pump(
+      tester,
+      purchases: [purchaseFixture(startDate: dec1)],
+    );
+
+    await tester.drag(find.text('Headphones'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(repo.all.single.status, PurchaseStatus.kept);
+  });
+
+  testWidgets('a store preset fills the store and the window',
+      (tester) async {
+    final repo = await pump(tester);
+
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'TV');
+    await tester.ensureVisible(find.text('Walmart · 90 days'));
+    await tester.tap(find.text('Walmart · 90 days'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    final saved = repo.all.single;
+    expect(saved.store, 'Walmart');
+    expect(saved.returnWindowDays, 90);
+  });
 }

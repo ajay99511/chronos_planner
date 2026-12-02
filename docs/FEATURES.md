@@ -110,6 +110,9 @@ Alarms can be sorted by soonest, latest, newest or oldest.
   Delivered by the OS with the app closed on Android, on a dedicated
   "Return & warranty deadlines" channel. A purchase added late gets only the
   reminders still ahead of it.
+- Swipe right to mark returned, left to keep, with undo (also in each row's
+  menu). Store presets fill a typical window — labelled "check your receipt".
+- Sample purchases follow the one sample-content switch and never notify.
 
 ## Reflect
 

@@ -263,4 +263,15 @@ class AppStrings {
   /// How far ahead of the last return day the first nudge comes, as a chip.
   static String leadDaysLabel(int days) =>
       days == 1 ? '1 day before' : '$days days before';
+
+  /// A store preset chip: "Amazon · 30 days".
+  static String storePresetLabel({required String store, required int days}) =>
+      '$store · $days days';
+
+  /// Confirms a status change and anchors the undo beside it.
+  static String purchaseMarked({
+    required String itemName,
+    required bool returned,
+  }) =>
+      returned ? 'Marked "$itemName" returned' : 'Keeping "$itemName"';
 }

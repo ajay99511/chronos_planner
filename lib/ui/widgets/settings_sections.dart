@@ -245,8 +245,9 @@ class _DemoDataSection extends StatelessWidget {
     return _Section(
       icon: Icons.science_outlined,
       title: 'Sample content',
-      subtitle: 'Shows the starter plans and the sample notes, timers, alarms '
-          'and checklists. Switching this off hides them — nothing is '
+      subtitle: 'Shows the starter plans, the sample notes, timers, alarms '
+          'and checklists, and the sample purchases. Switching this off '
+          'hides them — nothing is '
           'deleted, and your own items are never affected.',
       trailing: Semantics(
         label: settings.demoVisible

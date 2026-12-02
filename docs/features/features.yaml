@@ -216,12 +216,16 @@ features:
       are derived from the purchase date, never stored. With reminders on
       (the default) the OS holds a nudge a chosen number of days before the
       last return day, one on the day itself, and one 30 days before a
-      warranty ends, all at 9 AM, on their own notification channel.
+      warranty ends, all at 9 AM, on their own notification channel. Swipe
+      to mark returned or kept (with undo); editable store presets labelled
+      "typical"; sample purchases that never notify.
     entry: Returns tab
     depends_on: [demo-data, notifications]
     files:
       - lib/core/services/purchase_reminders.dart
       - lib/data/models/purchase_model.dart
+      - lib/data/seeds/demo_purchases.dart
+      - lib/data/seeds/store_presets.dart
       - lib/data/repositories/purchase_repository.dart
       - lib/data/repositories/local/local_purchase_repository.dart
       - lib/providers/purchase_provider.dart
@@ -230,6 +234,7 @@ features:
     tests:
       - test/core/purchase_reminders_test.dart
       - test/data/models/purchase_model_test.dart
+      - test/data/seeds/demo_purchases_test.dart
       - test/data/repositories/local_purchase_repository_test.dart
       - test/ui/purchases_view_test.dart
     risk: >
@@ -238,6 +243,7 @@ features:
       notification's id and payload, and the deadline channel id is
       immutable once created. Delivery cannot be proven by unit tests;
       verify on a device with the app closed and after a reboot.
+    adrs: [15]
 
   - id: notifications
     name: Notification delivery & tones
@@ -319,10 +325,11 @@ features:
     area: configure
     summary: >
       Three each of sample notes, timers, alarms and checklists alongside the
-      starter plans. One switch hides or shows all of it; hiding filters
-      rather than deletes, so user edits survive and user items are never
-      touched.
-    entry: Settings -> show sample content
+      starter plans, and three sample purchases (seeded by the purchases
+      feature under their own key). One switch hides or shows all of it;
+      hiding filters rather than deletes, so user edits survive and user
+      items are never touched.
+    entry: Profile -> show sample content
     depends_on: [workspace]
     files:
       - lib/data/seeds/demo_todo_items.dart

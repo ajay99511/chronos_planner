@@ -22,7 +22,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Returns #amp; warranties<br/><small>7 files · 4 tests</small>"]
+    purchases["Returns #amp; warranties<br/><small>9 files · 5 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>6 files · 4 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -290,24 +290,28 @@ A scheduled task can notify a chosen lead time before it starts (at start, 5-60 
 
 `purchases` · Be reminded · feature · **stable**
 
-Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel.
+Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify.
 
 - **Where users meet it:** Returns tab
 - **Depends on:** [`demo-data`](#demo-data), [`notifications`](#notifications)
+- **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md)
 - **Risk:** Table, column and status names ship to devices (schema v13); renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot.
 
-<details><summary>7 source · 4 test files</summary>
+<details><summary>9 source · 5 test files</summary>
 
 - [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart)
 - [`lib/data/models/purchase_model.dart`](../../lib/data/models/purchase_model.dart)
 - [`lib/data/repositories/local/local_purchase_repository.dart`](../../lib/data/repositories/local/local_purchase_repository.dart)
 - [`lib/data/repositories/purchase_repository.dart`](../../lib/data/repositories/purchase_repository.dart)
+- [`lib/data/seeds/demo_purchases.dart`](../../lib/data/seeds/demo_purchases.dart)
+- [`lib/data/seeds/store_presets.dart`](../../lib/data/seeds/store_presets.dart)
 - [`lib/providers/purchase_provider.dart`](../../lib/providers/purchase_provider.dart)
 - [`lib/ui/screens/purchases_view.dart`](../../lib/ui/screens/purchases_view.dart)
 - [`lib/ui/widgets/purchase_sheet.dart`](../../lib/ui/widgets/purchase_sheet.dart)
 - 🧪 [`test/core/purchase_reminders_test.dart`](../../test/core/purchase_reminders_test.dart)
 - 🧪 [`test/data/models/purchase_model_test.dart`](../../test/data/models/purchase_model_test.dart)
 - 🧪 [`test/data/repositories/local_purchase_repository_test.dart`](../../test/data/repositories/local_purchase_repository_test.dart)
+- 🧪 [`test/data/seeds/demo_purchases_test.dart`](../../test/data/seeds/demo_purchases_test.dart)
 - 🧪 [`test/ui/purchases_view_test.dart`](../../test/ui/purchases_view_test.dart)
 
 </details>
@@ -394,9 +398,9 @@ The Profile tab: a weekly insights summary that opens the full Insights screen, 
 
 `demo-data` · Configure · feature · **stable**
 
-Three each of sample notes, timers, alarms and checklists alongside the starter plans. One switch hides or shows all of it; hiding filters rather than deletes, so user edits survive and user items are never touched.
+Three each of sample notes, timers, alarms and checklists alongside the starter plans, and three sample purchases (seeded by the purchases feature under their own key). One switch hides or shows all of it; hiding filters rather than deletes, so user edits survive and user items are never touched.
 
-- **Where users meet it:** Settings -> show sample content
+- **Where users meet it:** Profile -> show sample content
 - **Depends on:** [`workspace`](#workspace)
 - **Used by:** [`schedule`](#schedule), [`work-plans`](#work-plans), [`workspace`](#workspace), [`purchases`](#purchases)
 - **Decisions:** [0014](../../docs/decisions/0014-demo-data.md)
@@ -596,7 +600,9 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/data/repositories/template_repository.dart`](../../lib/data/repositories/template_repository.dart) | [`work-plans`](#work-plans) |
 | [`lib/data/repositories/todo_repository.dart`](../../lib/data/repositories/todo_repository.dart) | [`workspace`](#workspace) |
 | [`lib/data/seeds/default_plan_templates.dart`](../../lib/data/seeds/default_plan_templates.dart) | [`work-plans`](#work-plans) |
+| [`lib/data/seeds/demo_purchases.dart`](../../lib/data/seeds/demo_purchases.dart) | [`purchases`](#purchases) |
 | [`lib/data/seeds/demo_todo_items.dart`](../../lib/data/seeds/demo_todo_items.dart) | [`demo-data`](#demo-data) |
+| [`lib/data/seeds/store_presets.dart`](../../lib/data/seeds/store_presets.dart) | [`purchases`](#purchases) |
 | [`lib/domain/calendar_date.dart`](../../lib/domain/calendar_date.dart) | [`domain`](#domain) |
 | [`lib/domain/clock_time.dart`](../../lib/domain/clock_time.dart) | [`domain`](#domain) |
 | [`lib/domain/reminder_lead.dart`](../../lib/domain/reminder_lead.dart) | [`domain`](#domain) |

@@ -34,6 +34,12 @@ observable effect are left to the git history, which is where they belong.
   muting task reminders does not mute them. Marking an item returned stops
   everything; marking it kept stops the return reminders and keeps the
   warranty one. Sample purchases never notify.
+- **Returns shortcuts and samples.** Swipe a purchase right to mark it
+  returned or left to keep it, with undo. Store presets (Amazon, Walmart,
+  Target, Best Buy, Costco) fill in a typical window, clearly labelled
+  "check your receipt". Three sample purchases appear under the existing
+  sample-content switch, including on upgraded installs; they never notify.
+  ([ADR 0015](docs/decisions/0015-purchase-return-and-warranty-reminders.md))
 
 - **Reminders ring for ten seconds and stop**, with a choice of three bundled
   tones plus your device's own notification sound. Chosen in Settings; the

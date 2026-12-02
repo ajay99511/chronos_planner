@@ -7,6 +7,7 @@ import 'package:chronosky/core/result.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/data/seeds/store_presets.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/providers/purchase_provider.dart';
 import 'package:chronosky/ui/strings.dart';
@@ -288,7 +289,13 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                   maxLength: PurchaseLimits.maxStore,
                   decoration: _field('Store (optional)'),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                _StorePresets(
+                  onPicked: (preset) => setState(() {
+                    _store.text = preset.store;
+                    _window.text = preset.returnWindowDays.toString();
+                  }),
+                ),
+                const SizedBox(height: AppSpacing.md),
                 Semantics(
                   button: true,
                   label: 'Purchase or delivery date, $dateLabel. Change date.',
@@ -404,6 +411,51 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Typical store windows, offered as one-tap starting values.
+///
+/// Labelled as typical and paired with each store's main exception, because
+/// a preset trusted over the receipt is the failure this feature exists to
+/// prevent. Tapping fills the store and the window; both stay editable.
+class _StorePresets extends StatelessWidget {
+  const _StorePresets({required this.onPicked});
+
+  final ValueChanged<StorePreset> onPicked;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Typical windows — check your receipt',
+          style:
+              AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
+          children: [
+            for (final preset in usStorePresets)
+              Tooltip(
+                message: preset.caveat,
+                child: ActionChip(
+                  label: Text(
+                    AppStrings.storePresetLabel(
+                      store: preset.store,
+                      days: preset.returnWindowDays,
+                    ),
+                  ),
+                  onPressed: () => onPicked(preset),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
