@@ -243,30 +243,37 @@ features:
       Efficiency score, category distribution and daily progress for the
       week, plus energy peaks learned from completed tasks -- which the
       add-task sheet uses to recommend a start time.
-    entry: Insights tab; time suggestion in add-task sheet
+    entry: Profile -> weekly summary card -> Insights; time suggestion in add-task sheet
     depends_on: [schedule]
     files:
       - lib/ui/screens/analytics_view.dart
+      - lib/ui/screens/insights_screen.dart
+      - lib/ui/widgets/insights_summary_card.dart
       - lib/providers/analytics_provider.dart
       - lib/core/services/intelligence_service.dart
     tests:
       - test/core/intelligence_service_test.dart
       - test/providers/analytics_provider_test.dart
+      - test/providers/analytics_peak_hour_test.dart
 
   # --- Configure ------------------------------------------------------------
   - id: settings
-    name: Settings
+    name: Profile & settings
     area: configure
     summary: >
-      Reminder sound, default reminder lead time for new reminders, and the
-      sample-content switch.
-    entry: Settings tab
-    depends_on: [workspace, notifications]
+      The Profile tab: a weekly insights summary that opens the full Insights
+      screen, then the settings -- reminder sound, default reminder lead time
+      for new reminders, and the sample-content switch. Named for the
+      accounts it will hold later.
+    entry: Profile tab
+    depends_on: [workspace, notifications, analytics]
     files:
-      - lib/ui/screens/settings_view.dart
+      - lib/ui/screens/profile_view.dart
+      - lib/ui/widgets/settings_sections.dart
       - lib/providers/settings_provider.dart
     tests:
       - test/providers/settings_provider_test.dart
+      - test/ui/profile_view_test.dart
 
   - id: demo-data
     name: Sample content

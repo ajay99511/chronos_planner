@@ -25,10 +25,10 @@ flowchart LR
     notifications["Notification delivery #amp; tones<br/><small>5 files · 2 tests</small>"]
   end
   subgraph reflect["Reflect"]
-    analytics["Insights #amp; energy peaks<br/><small>3 files · 2 tests</small>"]
+    analytics["Insights #amp; energy peaks<br/><small>5 files · 3 tests</small>"]
   end
   subgraph configure["Configure"]
-    settings["Settings<br/><small>2 files · 1 test</small>"]
+    settings["Profile #amp; settings<br/><small>3 files · 2 tests</small>"]
     demo_data["Sample content<br/><small>2 files · 3 tests</small>"]
   end
   subgraph foundation["Foundation"]
@@ -63,6 +63,7 @@ flowchart LR
   analytics --> schedule
   settings --> workspace
   settings --> notifications
+  settings --> analytics
   demo_data --> workspace
   persistence --> schedule
   persistence --> work_plans
@@ -82,7 +83,7 @@ _Grey = foundation and shell. Arrows **into** foundation are omitted because eve
 | **Get it done** | Capturing and executing work in the moment -- notes, checklists, timers, alarms, focus. | [Workspace (notes, checklists, items)](#workspace), [Countdown timers](#timers), [Alarms (in-app ringing)](#alarms), [Alarm & timer sound](#alarm-audio), [Focus mode](#focus-mode) |
 | **Be reminded** | Reaching the user at the right time with the app closed. Fails silently, so it is the riskiest area. | [Per-task reminders](#task-reminders), [Notification delivery & tones](#notifications) |
 | **Reflect** | Turning what happened into insight that improves the next plan. | [Insights & energy peaks](#analytics) |
-| **Configure** | User preferences and first-run content. | [Settings](#settings), [Sample content](#demo-data) |
+| **Configure** | User preferences and first-run content. | [Profile & settings](#settings), [Sample content](#demo-data) |
 | **Foundation** | Cross-cutting infrastructure every feature may use. Not user-facing. | [App shell & composition](#app-shell), [Local persistence](#persistence), [Core utilities](#core), [Design system & accessibility](#design-system), [Domain vocabulary](#domain), [Developer tooling](#dev-tooling) |
 
 ## Findings
@@ -321,35 +322,40 @@ The one OS notification schedule, shared by task reminders and alarms: registers
 
 Efficiency score, category distribution and daily progress for the week, plus energy peaks learned from completed tasks -- which the add-task sheet uses to recommend a start time.
 
-- **Where users meet it:** Insights tab; time suggestion in add-task sheet
+- **Where users meet it:** Profile -> weekly summary card -> Insights; time suggestion in add-task sheet
 - **Depends on:** [`schedule`](#schedule)
-- **Used by:** [`schedule`](#schedule)
+- **Used by:** [`schedule`](#schedule), [`settings`](#settings)
 
-<details><summary>3 source · 2 test files</summary>
+<details><summary>5 source · 3 test files</summary>
 
 - [`lib/core/services/intelligence_service.dart`](../../lib/core/services/intelligence_service.dart)
 - [`lib/providers/analytics_provider.dart`](../../lib/providers/analytics_provider.dart)
 - [`lib/ui/screens/analytics_view.dart`](../../lib/ui/screens/analytics_view.dart)
+- [`lib/ui/screens/insights_screen.dart`](../../lib/ui/screens/insights_screen.dart)
+- [`lib/ui/widgets/insights_summary_card.dart`](../../lib/ui/widgets/insights_summary_card.dart)
 - 🧪 [`test/core/intelligence_service_test.dart`](../../test/core/intelligence_service_test.dart)
+- 🧪 [`test/providers/analytics_peak_hour_test.dart`](../../test/providers/analytics_peak_hour_test.dart)
 - 🧪 [`test/providers/analytics_provider_test.dart`](../../test/providers/analytics_provider_test.dart)
 
 </details>
 
 <a id="settings"></a>
-### Settings
+### Profile & settings
 
 `settings` · Configure · feature · **stable**
 
-Reminder sound, default reminder lead time for new reminders, and the sample-content switch.
+The Profile tab: a weekly insights summary that opens the full Insights screen, then the settings -- reminder sound, default reminder lead time for new reminders, and the sample-content switch. Named for the accounts it will hold later.
 
-- **Where users meet it:** Settings tab
-- **Depends on:** [`workspace`](#workspace), [`notifications`](#notifications)
+- **Where users meet it:** Profile tab
+- **Depends on:** [`workspace`](#workspace), [`notifications`](#notifications), [`analytics`](#analytics)
 
-<details><summary>2 source · 1 test files</summary>
+<details><summary>3 source · 2 test files</summary>
 
 - [`lib/providers/settings_provider.dart`](../../lib/providers/settings_provider.dart) _(shared)_
-- [`lib/ui/screens/settings_view.dart`](../../lib/ui/screens/settings_view.dart)
+- [`lib/ui/screens/profile_view.dart`](../../lib/ui/screens/profile_view.dart)
+- [`lib/ui/widgets/settings_sections.dart`](../../lib/ui/widgets/settings_sections.dart)
 - 🧪 [`test/providers/settings_provider_test.dart`](../../test/providers/settings_provider_test.dart)
+- 🧪 [`test/ui/profile_view_test.dart`](../../test/ui/profile_view_test.dart)
 
 </details>
 
@@ -564,8 +570,9 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/navigation/feature_tabs.dart`](../../lib/ui/navigation/feature_tabs.dart) | [`app-shell`](#app-shell) |
 | [`lib/ui/screens/analytics_view.dart`](../../lib/ui/screens/analytics_view.dart) | [`analytics`](#analytics) |
 | [`lib/ui/screens/home_screen.dart`](../../lib/ui/screens/home_screen.dart) | [`app-shell`](#app-shell) |
+| [`lib/ui/screens/insights_screen.dart`](../../lib/ui/screens/insights_screen.dart) | [`analytics`](#analytics) |
+| [`lib/ui/screens/profile_view.dart`](../../lib/ui/screens/profile_view.dart) | [`settings`](#settings) |
 | [`lib/ui/screens/schedule_view.dart`](../../lib/ui/screens/schedule_view.dart) | [`schedule`](#schedule) |
-| [`lib/ui/screens/settings_view.dart`](../../lib/ui/screens/settings_view.dart) | [`settings`](#settings) |
 | [`lib/ui/screens/timer_view.dart`](../../lib/ui/screens/timer_view.dart) | [`timers`](#timers) |
 | [`lib/ui/screens/todo_detail_screen.dart`](../../lib/ui/screens/todo_detail_screen.dart) | [`workspace`](#workspace) |
 | [`lib/ui/screens/todo_list_view.dart`](../../lib/ui/screens/todo_list_view.dart) | [`workspace`](#workspace) |
@@ -574,10 +581,12 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/widgets/add_task_sheet.dart`](../../lib/ui/widgets/add_task_sheet.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/focus_hud.dart`](../../lib/ui/widgets/focus_hud.dart) | [`focus-mode`](#focus-mode) |
 | [`lib/ui/widgets/glass_container.dart`](../../lib/ui/widgets/glass_container.dart) | [`design-system`](#design-system) |
+| [`lib/ui/widgets/insights_summary_card.dart`](../../lib/ui/widgets/insights_summary_card.dart) | [`analytics`](#analytics) |
 | [`lib/ui/widgets/neo_button.dart`](../../lib/ui/widgets/neo_button.dart) | [`design-system`](#design-system) |
 | [`lib/ui/widgets/new_item_sheet.dart`](../../lib/ui/widgets/new_item_sheet.dart) | [`workspace`](#workspace) |
 | [`lib/ui/widgets/notification_permission_banner.dart`](../../lib/ui/widgets/notification_permission_banner.dart) | [`notifications`](#notifications) |
 | [`lib/ui/widgets/reminder_control.dart`](../../lib/ui/widgets/reminder_control.dart) | [`task-reminders`](#task-reminders) |
+| [`lib/ui/widgets/settings_sections.dart`](../../lib/ui/widgets/settings_sections.dart) | [`settings`](#settings) |
 | [`lib/ui/widgets/task_card.dart`](../../lib/ui/widgets/task_card.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/task_detail_panel.dart`](../../lib/ui/widgets/task_detail_panel.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/work_plan_detail_dialog.dart`](../../lib/ui/widgets/work_plan_detail_dialog.dart) | [`work-plans`](#work-plans) |

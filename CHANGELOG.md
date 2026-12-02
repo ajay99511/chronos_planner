@@ -70,6 +70,11 @@ observable effect are left to the git history, which is where they belong.
 
 ### Changed
 
+- **Insights moved into a new Profile tab**, which replaces the Settings tab.
+  Profile opens with this week at a glance (efficiency, focus hours and peak
+  hour); tapping it opens the full Insights screen, unchanged. Every setting
+  is still there, below the summary.
+
 - **Text scale is capped at 1.5** app-wide. Android and iOS allow more, but
   past roughly 1.5 a planner's density stops working at any width. Only the
   upper bound is clamped — a user who prefers smaller text gets it.

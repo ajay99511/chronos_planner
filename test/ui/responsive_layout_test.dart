@@ -1,9 +1,9 @@
 import 'package:chronosky/providers/analytics_provider.dart';
 import 'package:chronosky/providers/todo_provider.dart';
-import 'package:chronosky/ui/screens/analytics_view.dart';
 import 'package:chronosky/ui/screens/home_screen.dart';
+import 'package:chronosky/ui/screens/insights_screen.dart';
+import 'package:chronosky/ui/screens/profile_view.dart';
 import 'package:chronosky/ui/screens/schedule_view.dart';
-import 'package:chronosky/ui/screens/settings_view.dart';
 import 'package:chronosky/ui/screens/todo_list_view.dart';
 import 'package:chronosky/ui/screens/work_plans_view.dart';
 import 'package:chronosky/ui/widgets/add_task_sheet.dart';
@@ -52,9 +52,10 @@ void main() {
     'App shell': () => const ChronosHome(),
     'Schedule': () => const ScheduleView(),
     'WorkPlans': () => const WorkPlansView(),
-    'Analytics': () => const AnalyticsView(),
+    // Pushed from Profile rather than a tab, but still a full screen.
+    'Insights': () => const InsightsScreen(),
     'Tasks': () => const TodoListView(),
-    'Settings': () => const SettingsView(),
+    'Profile': () => const ProfileView(),
     'Add/edit task sheet': () => AddTaskSheet(
           editingTask: taskFixture(reminderEnabled: true),
           showDateControls: false,

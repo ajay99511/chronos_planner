@@ -96,7 +96,10 @@ Alarms can be sorted by soonest, latest, newest or oldest.
 
 ## Reflect
 
-### Insights — *Insights tab*
+### Insights — *Profile tab → weekly summary*
+
+- A summary card on Profile shows efficiency, focus hours and peak hour;
+  tapping it opens the full screen.
 
 - **Focus hours**, **peak hour**, **tasks done** and an **efficiency** score
   for the week.
@@ -106,7 +109,7 @@ Alarms can be sorted by soonest, latest, newest or oldest.
 
 ## Configure
 
-### Settings — *Settings tab*
+### Settings — *Profile tab*
 
 - Reminder sound, the default reminder time for new reminders, and the sample
   content switch.

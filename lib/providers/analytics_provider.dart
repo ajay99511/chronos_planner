@@ -59,6 +59,34 @@ class AnalyticsProvider extends ChangeNotifier {
   Map<TaskType, double> get categoryDistribution => _categoryDistribution;
   Map<int, double> get energyPeaks => _energyPeaks;
 
+  /// The hour with the highest energy score, for display, e.g. `9 AM`.
+  String get peakHourLabel => formatPeakHour(_energyPeaks);
+
+  /// Formats the best-scoring hour in [peaks] as a 12-hour label.
+  ///
+  /// Returns `N/A` when there is nothing to go on: no data, or no hour scoring
+  /// above zero. A peak at "12 AM" from an all-zero map would read as a
+  /// finding when it is really the absence of one.
+  ///
+  /// Shared by the full Insights screen and the Profile summary card, so the
+  /// two can never disagree about what the peak is.
+  static String formatPeakHour(Map<int, double> peaks) {
+    if (peaks.isEmpty) return 'N/A';
+    var bestHour = -1;
+    var maxScore = -1.0;
+    peaks.forEach((hour, score) {
+      if (score > maxScore) {
+        maxScore = score;
+        bestHour = hour;
+      }
+    });
+    if (bestHour == -1 || maxScore <= 0) return 'N/A';
+    final suffix = bestHour >= 12 ? 'PM' : 'AM';
+    final displayHour =
+        bestHour == 0 ? 12 : (bestHour > 12 ? bestHour - 12 : bestHour);
+    return '$displayHour $suffix';
+  }
+
   void _onScheduleChanged() {
     _recomputeWeekMetrics();
     notifyListeners();
