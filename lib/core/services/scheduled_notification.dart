@@ -16,6 +16,15 @@ enum ScheduledNotificationKind {
 
   /// A lead-time nudge before a scheduled task starts.
   reminder,
+
+  /// A purchase's return deadline is a few days away.
+  returnLead,
+
+  /// Today is the last day to return a purchase.
+  returnLastDay,
+
+  /// A purchase's warranty is about to end.
+  warrantyEnd,
 }
 
 /// One thing the operating system should show at one moment.
@@ -38,7 +47,11 @@ class ScheduledNotification {
 
   final ScheduledNotificationKind kind;
 
-  /// Id of the task or todo item this belongs to.
+  /// Id of the task, todo item or purchase this belongs to.
+  ///
+  /// Always the entity's own id, never decorated: where one entity has more
+  /// than one notification, they differ by [kind], which keeps the payload a
+  /// plain `kind:id` that a tap handler can route.
   ///
   /// Carried so a notification can be traced back to what created it, and so
   /// the payload can route a tap.
@@ -64,6 +77,9 @@ class ScheduledNotification {
   /// construction, so scheduling one cancels the other — and two different
   /// entity types that happen to share an id collide too. Including the kind
   /// makes the collision impossible rather than unlikely.
+  ///
+  /// Kind names are therefore part of the identity and of the payload: treat
+  /// them as stored values and do not rename them.
   int get notificationId => notificationIdFor('${kind.name}:$ownerId');
 
   @override

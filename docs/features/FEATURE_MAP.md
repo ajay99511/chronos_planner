@@ -22,8 +22,8 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Returns #amp; warranties<br/><small>6 files · 3 tests</small>"]
-    notifications["Notification delivery #amp; tones<br/><small>6 files · 3 tests</small>"]
+    purchases["Returns #amp; warranties<br/><small>7 files · 4 tests</small>"]
+    notifications["Notification delivery #amp; tones<br/><small>6 files · 4 tests</small>"]
   end
   subgraph reflect["Reflect"]
     analytics["Insights #amp; energy peaks<br/><small>5 files · 3 tests</small>"]
@@ -59,6 +59,7 @@ flowchart LR
   task_reminders --> schedule
   task_reminders --> notifications
   purchases --> demo_data
+  purchases --> notifications
   notifications --> workspace
   analytics --> schedule
   settings --> workspace
@@ -289,20 +290,22 @@ A scheduled task can notify a chosen lead time before it starts (at start, 5-60 
 
 `purchases` · Be reminded · feature · **stable**
 
-Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored.
+Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel.
 
 - **Where users meet it:** Returns tab
-- **Depends on:** [`demo-data`](#demo-data)
-- **Risk:** Table, column and status names ship to devices (schema v13); renaming any of them is a migration.
+- **Depends on:** [`demo-data`](#demo-data), [`notifications`](#notifications)
+- **Risk:** Table, column and status names ship to devices (schema v13); renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot.
 
-<details><summary>6 source · 3 test files</summary>
+<details><summary>7 source · 4 test files</summary>
 
+- [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart)
 - [`lib/data/models/purchase_model.dart`](../../lib/data/models/purchase_model.dart)
 - [`lib/data/repositories/local/local_purchase_repository.dart`](../../lib/data/repositories/local/local_purchase_repository.dart)
 - [`lib/data/repositories/purchase_repository.dart`](../../lib/data/repositories/purchase_repository.dart)
 - [`lib/providers/purchase_provider.dart`](../../lib/providers/purchase_provider.dart)
 - [`lib/ui/screens/purchases_view.dart`](../../lib/ui/screens/purchases_view.dart)
 - [`lib/ui/widgets/purchase_sheet.dart`](../../lib/ui/widgets/purchase_sheet.dart)
+- 🧪 [`test/core/purchase_reminders_test.dart`](../../test/core/purchase_reminders_test.dart)
 - 🧪 [`test/data/models/purchase_model_test.dart`](../../test/data/models/purchase_model_test.dart)
 - 🧪 [`test/data/repositories/local_purchase_repository_test.dart`](../../test/data/repositories/local_purchase_repository_test.dart)
 - 🧪 [`test/ui/purchases_view_test.dart`](../../test/ui/purchases_view_test.dart)
@@ -318,11 +321,11 @@ The one OS notification schedule, shared by every source (alarms, task reminders
 
 - **Where users meet it:** Permission banner; Settings -> reminder sound
 - **Depends on:** [`workspace`](#workspace)
-- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`task-reminders`](#task-reminders), [`settings`](#settings)
+- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`settings`](#settings)
 - **Decisions:** [0010](../../docs/decisions/0010-android-first-os-level-alarms.md), [0012](../../docs/decisions/0012-task-reminders.md), [0013](../../docs/decisions/0013-reminder-tones.md)
 - **Risk:** Renaming a ReminderTone orphans an Android notification channel on users' devices; channels are immutable once created.
 
-<details><summary>6 source · 3 test · 5 asset files</summary>
+<details><summary>6 source · 4 test · 5 asset files</summary>
 
 - [`lib/core/services/local_scheduled_notifier.dart`](../../lib/core/services/local_scheduled_notifier.dart)
 - [`lib/core/services/notification_coordinator.dart`](../../lib/core/services/notification_coordinator.dart)
@@ -330,6 +333,7 @@ The one OS notification schedule, shared by every source (alarms, task reminders
 - [`lib/core/services/scheduled_notification.dart`](../../lib/core/services/scheduled_notification.dart)
 - [`lib/core/services/scheduled_notifier.dart`](../../lib/core/services/scheduled_notifier.dart)
 - [`lib/ui/widgets/notification_permission_banner.dart`](../../lib/ui/widgets/notification_permission_banner.dart)
+- 🧪 [`test/core/local_scheduled_notifier_test.dart`](../../test/core/local_scheduled_notifier_test.dart)
 - 🧪 [`test/core/notification_coordinator_test.dart`](../../test/core/notification_coordinator_test.dart)
 - 🧪 [`test/core/notification_source_test.dart`](../../test/core/notification_source_test.dart)
 - 🧪 [`test/core/scheduled_notification_test.dart`](../../test/core/scheduled_notification_test.dart)
@@ -558,6 +562,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/core/services/logger.dart`](../../lib/core/services/logger.dart) | [`core`](#core) |
 | [`lib/core/services/notification_coordinator.dart`](../../lib/core/services/notification_coordinator.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/notification_source.dart`](../../lib/core/services/notification_source.dart) | [`notifications`](#notifications) |
+| [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart) | [`purchases`](#purchases) |
 | [`lib/core/services/scheduled_notification.dart`](../../lib/core/services/scheduled_notification.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/scheduled_notifier.dart`](../../lib/core/services/scheduled_notifier.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/task_reminders.dart`](../../lib/core/services/task_reminders.dart) | [`task-reminders`](#task-reminders) |

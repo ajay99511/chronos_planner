@@ -12,6 +12,7 @@ import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/local_scheduled_notifier.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
+import 'package:chronosky/core/services/purchase_reminders.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/task_reminders.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
@@ -289,6 +290,7 @@ class MyApp extends StatelessWidget {
             sources: [
               alarmNotificationSource(todoRepo),
               taskReminderSource(scheduleRepo),
+              purchaseNotificationSource(purchaseRepo),
             ],
             prefRepo: prefRepo,
             logger: logger,

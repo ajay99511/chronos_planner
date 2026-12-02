@@ -105,6 +105,11 @@ Alarms can be sorted by soonest, latest, newest or oldest.
   running, soonest deadline first; **Closed** holds the rest.
 - Mark returned (ends everything, warranty included) or kept (ends the return,
   keeps the warranty); undo a delete from the snackbar.
+- **Reminders** (on by default): 9 AM a chosen 1–14 days before the last
+  return day, 9 AM on the last day, and 9 AM 30 days before a warranty ends.
+  Delivered by the OS with the app closed on Android, on a dedicated
+  "Return & warranty deadlines" channel. A purchase added late gets only the
+  reminders still ahead of it.
 
 ## Reflect
 

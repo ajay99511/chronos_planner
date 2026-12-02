@@ -241,4 +241,59 @@ void main() {
     );
     handle.dispose();
   });
+
+  testWidgets('reminder choices are saved with the purchase', (tester) async {
+    final repo = await pump(tester);
+
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Lamp');
+    await tester.ensureVisible(find.text('7 days before'));
+    await tester.tap(find.text('7 days before'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    expect(repo.all.single.returnLeadDays, 7);
+    expect(repo.all.single.remindersEnabled, isTrue);
+  });
+
+  testWidgets('reminders can be switched off for one purchase',
+      (tester) async {
+    final repo = await pump(tester);
+
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Lamp');
+    await tester.ensureVisible(find.byKey(const Key('purchase-reminders')));
+    await tester.tap(find.byKey(const Key('purchase-reminders')));
+    await tester.pumpAndSettle();
+    expect(find.text('7 days before'), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    expect(repo.all.single.remindersEnabled, isFalse);
+    // Nothing to deliver, so nothing to warn about.
+    expect(find.textContaining('notifications are off'), findsNothing);
+  });
+
+  testWidgets('saving with reminders while notifications are refused says so',
+      (tester) async {
+    // The harness coordinator sits on a notifier that grants nothing.
+    await pump(tester);
+
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Lamp');
+    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('deadline reminders will not arrive'),
+      findsWidgets,
+    );
+  });
 }

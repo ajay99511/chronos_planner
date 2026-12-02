@@ -213,10 +213,14 @@ features:
       item with just a name, a date and a window; the list shows the soonest
       live deadline first, counted in words ("Last day to return is today").
       Mark it returned or kept, edit it, or delete it with undo. Deadlines
-      are derived from the purchase date, never stored.
+      are derived from the purchase date, never stored. With reminders on
+      (the default) the OS holds a nudge a chosen number of days before the
+      last return day, one on the day itself, and one 30 days before a
+      warranty ends, all at 9 AM, on their own notification channel.
     entry: Returns tab
-    depends_on: [demo-data]
+    depends_on: [demo-data, notifications]
     files:
+      - lib/core/services/purchase_reminders.dart
       - lib/data/models/purchase_model.dart
       - lib/data/repositories/purchase_repository.dart
       - lib/data/repositories/local/local_purchase_repository.dart
@@ -224,12 +228,16 @@ features:
       - lib/ui/screens/purchases_view.dart
       - lib/ui/widgets/purchase_sheet.dart
     tests:
+      - test/core/purchase_reminders_test.dart
       - test/data/models/purchase_model_test.dart
       - test/data/repositories/local_purchase_repository_test.dart
       - test/ui/purchases_view_test.dart
     risk: >
       Table, column and status names ship to devices (schema v13); renaming
-      any of them is a migration.
+      any of them is a migration. Notification kind names are part of each
+      notification's id and payload, and the deadline channel id is
+      immutable once created. Delivery cannot be proven by unit tests;
+      verify on a device with the app closed and after a reboot.
 
   - id: notifications
     name: Notification delivery & tones
@@ -255,6 +263,7 @@ features:
     tests:
       - test/core/notification_coordinator_test.dart
       - test/core/notification_source_test.dart
+      - test/core/local_scheduled_notifier_test.dart
       - test/core/scheduled_notification_test.dart
     assets:
       - android/app/src/main/AndroidManifest.xml

@@ -221,4 +221,46 @@ class AppStrings {
     required String status,
   }) =>
       store.isEmpty ? '$itemName, $status' : '$itemName from $store, $status';
+
+  // ── Deadline notifications ────────────────────
+
+  /// Title of the nudge a few days before the last return day.
+  static String returnLeadTitle(String itemName) =>
+      'Return window closing: $itemName';
+
+  /// Body of that nudge. [lastDay] is already formatted for display.
+  static String returnLeadBody({
+    required String store,
+    required String lastDay,
+  }) =>
+      store.isEmpty
+          ? 'Last day to return it is $lastDay.'
+          : 'Last day to return it to $store is $lastDay.';
+
+  /// Title of the nudge on the last return day.
+  static String returnLastDayTitle(String itemName) =>
+      'Last day to return $itemName';
+
+  /// Body of the last-day nudge.
+  static String returnLastDayBody(String store) => store.isEmpty
+      ? 'Today is the last day to return it.'
+      : 'Today is the last day to return it to $store.';
+
+  /// Title of the nudge before a warranty ends.
+  static String warrantyEndTitle(String itemName) =>
+      'Warranty ending: $itemName';
+
+  /// Body of the warranty nudge. [endsOn] is already formatted; [endsToday]
+  /// is the short-warranty case where the nudge lands on the last day.
+  static String warrantyEndBody({
+    required String endsOn,
+    required bool endsToday,
+  }) =>
+      endsToday
+          ? 'Cover ends today. Check it still works.'
+          : 'Cover ends $endsOn. Check it still works before then.';
+
+  /// How far ahead of the last return day the first nudge comes, as a chip.
+  static String leadDaysLabel(int days) =>
+      days == 1 ? '1 day before' : '$days days before';
 }

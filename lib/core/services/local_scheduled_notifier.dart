@@ -12,8 +12,8 @@ import 'package:chronosky/domain/reminder_tone.dart';
 /// Schedules notifications through `flutter_local_notifications`.
 ///
 /// Thin by design: every decision about *which* notifications to schedule and
-/// what identity they get lives in `scheduled_notification.dart` and
-/// `task_reminders.dart` and is unit-tested. What is left here is platform
+/// what identity they get lives in `scheduled_notification.dart`,
+/// `task_reminders.dart` and `purchase_reminders.dart`, and is unit-tested. What is left here is platform
 /// wiring, which needs a device to verify — see docs/decisions/0010.
 ///
 /// Delivery also depends on two receivers being declared in
@@ -41,6 +41,49 @@ class LocalScheduledNotifier implements ScheduledNotifier {
     playSound: true,
     enableVibration: true,
   );
+
+  /// Return and warranty deadlines: their own channel, with the system's
+  /// default sound.
+  ///
+  /// **Not the task-reminder channel**, though both are nudges: someone who
+  /// mutes task reminders in Android's settings must not silently lose a
+  /// return deadline as a side effect, and that failure would be invisible.
+  /// **Not tone-dependent** either: these arrive once or twice a month at
+  /// 09:00, not every hour of a working day, so the reminder tone's reason
+  /// for existing does not apply.
+  ///
+  /// The id ships to devices and channels are immutable once created; `_v1`
+  /// leaves room to replace it if its settings ever need to change.
+  @visibleForTesting
+  static const AndroidNotificationChannel deadlineChannel =
+      AndroidNotificationChannel(
+    'chronos_deadlines_v1',
+    'Return & warranty deadlines',
+    description: 'Nudges before a return window or a warranty ends.',
+    importance: Importance.high,
+    playSound: true,
+    enableVibration: true,
+    audioAttributesUsage: AudioAttributesUsage.notification,
+  );
+
+  /// The channel a notification of [kind] is posted on.
+  ///
+  /// Exhaustive on purpose: a new kind fails to compile here until someone
+  /// decides where it belongs, rather than falling silently onto whichever
+  /// channel a boolean happened to default to.
+  @visibleForTesting
+  static AndroidNotificationChannel channelFor(
+    ScheduledNotificationKind kind,
+    ReminderTone reminderTone,
+  ) =>
+      switch (kind) {
+        ScheduledNotificationKind.alarm => _alarmChannel,
+        ScheduledNotificationKind.reminder => _reminderChannel(reminderTone),
+        ScheduledNotificationKind.returnLead ||
+        ScheduledNotificationKind.returnLastDay ||
+        ScheduledNotificationKind.warrantyEnd =>
+          deadlineChannel,
+      };
 
   /// The reminder channel id used before tones existed.
   ///
@@ -140,11 +183,13 @@ class LocalScheduledNotifier implements ScheduledNotifier {
       ),
     );
 
-    // Only the alarm channel here. The reminder channel depends on the tone
-    // the user has chosen, which sync() knows and initialise() does not.
+    // The alarm and deadline channels here. The reminder channel depends on
+    // the tone the user has chosen, which sync() knows and initialise() does
+    // not.
     final android = _android;
     if (android != null) {
       await android.createNotificationChannel(_alarmChannel);
+      await android.createNotificationChannel(deadlineChannel);
       // An earlier build used a single un-versioned reminder channel with no
       // custom sound. It is not referenced any more, but a channel the app
       // stops using does not disappear — it stays listed under the app's
@@ -257,8 +302,7 @@ class LocalScheduledNotifier implements ScheduledNotifier {
     ReminderTone reminderTone,
   ) {
     final isAlarm = item.kind == ScheduledNotificationKind.alarm;
-    final channel =
-        isAlarm ? _alarmChannel : _reminderChannel(reminderTone);
+    final channel = channelFor(item.kind, reminderTone);
     return NotificationDetails(
       android: AndroidNotificationDetails(
         channel.id,

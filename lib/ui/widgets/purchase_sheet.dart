@@ -4,10 +4,12 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import 'package:chronosky/core/result.dart';
+import 'package:chronosky/core/services/notification_coordinator.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/data/models/purchase_model.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/providers/purchase_provider.dart';
+import 'package:chronosky/ui/strings.dart';
 import 'package:chronosky/ui/widgets/neo_button.dart';
 
 /// Adds a purchase, or edits one.
@@ -45,6 +47,8 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
   late final TextEditingController _warranty;
   late final TextEditingController _notes;
   late CalendarDate _startDate;
+  late bool _remindersEnabled;
+  late int _leadDays;
   String? _error;
   bool _saving = false;
 
@@ -67,7 +71,15 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     );
     _notes = TextEditingController(text: p?.notes ?? '');
     _startDate = p?.startDate ?? _today;
+    _remindersEnabled = p?.remindersEnabled ?? true;
+    _leadDays = p?.returnLeadDays ?? PurchaseLimits.defaultLeadDays;
   }
+
+  /// Lead times offered for the first return nudge. A short list rather than
+  /// a free number: these cover "this week" to "plan a trip", and a picker is
+  /// faster than typing at a counter. An edited purchase keeps whatever it
+  /// already has, even if it is not one of these.
+  static const List<int> _leadChoices = [1, 3, 7, 14];
 
   @override
   void dispose() {
@@ -134,6 +146,8 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
         returnWindowDays: window,
         warrantyMonths: warranty,
         notes: _notes.text.trim(),
+        remindersEnabled: _remindersEnabled,
+        returnLeadDays: _leadDays,
       );
       result = switch (created) {
         Success(:final value) => await provider.add(value),
@@ -146,7 +160,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
         notes: _notes.text.trim(),
         returnWindowDays: window,
         warrantyMonths: warranty,
-        returnLeadDays: editing.returnLeadDays,
+        returnLeadDays: _leadDays,
       );
       result = invalid != null
           ? Failure(invalid)
@@ -158,6 +172,8 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                 returnWindowDays: () => window,
                 warrantyMonths: () => warranty,
                 notes: _notes.text.trim(),
+                remindersEnabled: _remindersEnabled,
+                returnLeadDays: _leadDays,
               ),
             );
     }
@@ -165,7 +181,12 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     if (!mounted) return;
     switch (result) {
       case Success():
+        final coordinator = context.read<NotificationCoordinator>();
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();
+        if (_remindersEnabled) {
+          await _confirmDelivery(coordinator, messenger);
+        }
       case Failure(:final failure):
         setState(() {
           _saving = false;
@@ -174,6 +195,26 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
               : 'Could not save. Please try again.';
         });
     }
+  }
+
+  /// Asks for notification permission at the first save that wants
+  /// reminders — the first moment the request has a reason the user can see —
+  /// and says plainly if the answer means nothing will arrive.
+  static Future<void> _confirmDelivery(
+    NotificationCoordinator coordinator,
+    ScaffoldMessengerState messenger,
+  ) async {
+    final granted = await coordinator.ensureNotificationPermission();
+    if (granted) return;
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Saved, but notifications are off so deadline reminders will not '
+          'arrive. Enable them in system settings.',
+        ),
+        duration: Duration(seconds: 6),
+      ),
+    );
   }
 
   InputDecoration _field(String label, {String? hint, String? helper}) =>
@@ -194,135 +235,172 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-        ),
-        decoration: const BoxDecoration(
-          color: AppColors.background,
+      // A Material surface rather than a decorated Container: the switch row
+      // paints its ink on the nearest Material, which a coloured box above
+      // it would hide.
+      child: Material(
+        color: AppColors.background,
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(
           borderRadius:
               BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-          border: Border(
-            top: BorderSide(color: Colors.white10),
-            left: BorderSide(color: Colors.white10),
-            right: BorderSide(color: Colors.white10),
-          ),
+          side: BorderSide(color: Colors.white10),
         ),
-        child: SingleChildScrollView(
-          padding: AppResponsive.screenPadding(context),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _isEditing ? 'Edit purchase' : 'New purchase',
-                      style: AppTextStyles.heading3,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.9,
+          ),
+          child: SingleChildScrollView(
+            padding: AppResponsive.screenPadding(context),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _isEditing ? 'Edit purchase' : 'New purchase',
+                        style: AppTextStyles.heading3,
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: Colors.white54),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                key: const Key('purchase-name'),
-                controller: _name,
-                autofocus: !_isEditing,
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: PurchaseLimits.maxItemName,
-                decoration: _field('Item', hint: 'e.g. Headphones'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(
-                key: const Key('purchase-store'),
-                controller: _store,
-                textCapitalization: TextCapitalization.words,
-                maxLength: PurchaseLimits.maxStore,
-                decoration: _field('Store (optional)'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Semantics(
-                button: true,
-                label: 'Purchase or delivery date, $dateLabel. Change date.',
-                excludeSemantics: true,
-                child: OutlinedButton.icon(
-                  key: const Key('purchase-date'),
-                  onPressed: _pickDate,
-                  icon: const Icon(Icons.event_outlined),
-                  label: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Bought or delivered: $dateLabel',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close, color: Colors.white54),
                     ),
-                  ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                key: const Key('purchase-window'),
-                controller: _window,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: _field(
-                  'Return window (days)',
-                  helper: 'Check your receipt. Leave blank if it cannot be '
-                      'returned.',
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  key: const Key('purchase-name'),
+                  controller: _name,
+                  autofocus: !_isEditing,
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLength: PurchaseLimits.maxItemName,
+                  decoration: _field('Item', hint: 'e.g. Headphones'),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                key: const Key('purchase-warranty'),
-                controller: _warranty,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: _field('Warranty (months, optional)'),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                key: const Key('purchase-notes'),
-                controller: _notes,
-                maxLines: 3,
-                minLines: 1,
-                maxLength: PurchaseLimits.maxNotes,
-                decoration: _field(
-                  'Notes (optional)',
-                  hint: 'Order number, size, where the receipt is',
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  key: const Key('purchase-store'),
+                  controller: _store,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: PurchaseLimits.maxStore,
+                  decoration: _field('Store (optional)'),
                 ),
-              ),
-              if (_error != null) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _error!,
+                  button: true,
+                  label: 'Purchase or delivery date, $dateLabel. Change date.',
+                  excludeSemantics: true,
+                  child: OutlinedButton.icon(
+                    key: const Key('purchase-date'),
+                    onPressed: _pickDate,
+                    icon: const Icon(Icons.event_outlined),
+                    label: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Bought or delivered: $dateLabel',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  key: const Key('purchase-window'),
+                  controller: _window,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: _field(
+                    'Return window (days)',
+                    helper: 'Check your receipt. Leave blank if it cannot be '
+                        'returned.',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  key: const Key('purchase-warranty'),
+                  controller: _warranty,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: _field('Warranty (months, optional)'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                SwitchListTile(
+                  key: const Key('purchase-reminders'),
+                  contentPadding: EdgeInsets.zero,
+                  value: _remindersEnabled,
+                  onChanged: (v) => setState(() => _remindersEnabled = v),
+                  title: Text('Remind me', style: AppTextStyles.body),
+                  subtitle: Text(
+                    'Before the last return day and before the warranty ends, '
+                    'at 9 AM.',
                     style: AppTextStyles.bodySmall
-                        .copyWith(color: Colors.orangeAccent),
+                        .copyWith(color: AppColors.textSecondary),
+                  ),
+                ),
+                if (_remindersEnabled) ...[
+                  Text(
+                    'First return reminder',
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      for (final days
+                          in {..._leadChoices, _leadDays}.toList()..sort())
+                        ChoiceChip(
+                          label: Text(AppStrings.leadDaysLabel(days)),
+                          selected: _leadDays == days,
+                          onSelected: (_) => setState(() => _leadDays = days),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  key: const Key('purchase-notes'),
+                  controller: _notes,
+                  maxLines: 3,
+                  minLines: 1,
+                  maxLength: PurchaseLimits.maxNotes,
+                  decoration: _field(
+                    'Notes (optional)',
+                    hint: 'Order number, size, where the receipt is',
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _error!,
+                      style: AppTextStyles.bodySmall
+                          .copyWith(color: Colors.orangeAccent),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.lg),
+                Semantics(
+                  button: true,
+                  label: _isEditing ? 'Save changes' : 'Add purchase',
+                  excludeSemantics: true,
+                  child: NeoButton(
+                    key: const Key('purchase-save'),
+                    onPressed: _saving ? null : _save,
+                    child: Text(
+                      _isEditing ? 'Save changes' : 'Add purchase',
+                      style: AppTextStyles.button,
+                    ),
                   ),
                 ),
               ],
-              const SizedBox(height: AppSpacing.lg),
-              Semantics(
-                button: true,
-                label: _isEditing ? 'Save changes' : 'Add purchase',
-                excludeSemantics: true,
-                child: NeoButton(
-                  key: const Key('purchase-save'),
-                  onPressed: _saving ? null : _save,
-                  child: Text(
-                    _isEditing ? 'Save changes' : 'Add purchase',
-                    style: AppTextStyles.button,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

@@ -26,6 +26,14 @@ observable effect are left to the git history, which is where they belong.
   The return deadline is the purchase (or delivery) date plus the window,
   inclusive. Database schema v13 adds the `purchases` table; existing data is
   untouched.
+- **Return and warranty reminders.** With reminders on (the default for a
+  new purchase), you are nudged at 9 AM a few days before the last return
+  day (1, 3, 7 or 14 days — your choice), again on the day itself, and 30
+  days before a warranty ends. They arrive with the app closed on Android,
+  on their own notification channel ("Return & warranty deadlines"), so
+  muting task reminders does not mute them. Marking an item returned stops
+  everything; marking it kept stops the return reminders and keeps the
+  warranty one. Sample purchases never notify.
 
 - **Reminders ring for ten seconds and stop**, with a choice of three bundled
   tones plus your device's own notification sound. Chosen in Settings; the

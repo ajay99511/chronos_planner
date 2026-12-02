@@ -10,6 +10,7 @@ import 'package:chronosky/providers/purchase_provider.dart';
 import 'package:chronosky/providers/settings_provider.dart';
 import 'package:chronosky/ui/strings.dart';
 import 'package:chronosky/ui/widgets/neo_button.dart';
+import 'package:chronosky/ui/widgets/notification_permission_banner.dart';
 import 'package:chronosky/ui/widgets/purchase_sheet.dart';
 
 /// Which part of the list is showing.
@@ -189,6 +190,10 @@ class _PurchasesViewState extends State<PurchasesView> {
                 ),
               ],
             ),
+          ),
+          const NotificationPermissionBanner(
+            message: 'Notifications are off — deadline reminders will not '
+                'arrive.',
           ),
           if (provider.loadError != null)
             Padding(
