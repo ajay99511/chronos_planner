@@ -123,12 +123,18 @@ features:
     name: Countdown timers
     area: act
     summary: >
-      Runs a timer item as a full-screen countdown, keeps the screen awake
-      while it runs, and plays the item's sound when it ends.
+      Runs a timer item as a full-screen countdown and keeps the screen awake
+      while it runs. The run state is saved on the item, so a running timer
+      rings with the OS when it ends even with the app closed (Android, iOS),
+      and reopening it shows the right time; elsewhere it plays the item's
+      sound in the app.
     entry: Tasks tab -> timer item -> start
-    depends_on: [workspace, alarm-audio]
+    depends_on: [workspace, alarm-audio, alarms]
     files:
       - lib/ui/screens/timer_view.dart
+    tests:
+      - test/ui/timer_view_test.dart
+    adrs: [17]
 
   - id: alarms
     name: Alarms (in-app ringing)

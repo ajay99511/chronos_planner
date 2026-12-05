@@ -114,6 +114,20 @@ void main() {
       expect(plan.stop, isEmpty);
     });
 
+    test('an alarm that has only just fallen due is left to ring', () {
+      // The one-shot alarm is switched off, or the timer's moment passes, a
+      // beat before the platform starts the sound. Stopping it then would
+      // mean it never rings at all.
+      final due = item('a', at: now.subtract(const Duration(seconds: 1)));
+      final plan = planRingerSync(
+        armed: [armedAs(due)],
+        wanted: const [],
+        ringingIds: const {},
+        now: now,
+      );
+      expect(plan.stop, isEmpty);
+    });
+
     test('a stale alarm in the past that was never snoozed is cleared', () {
       final old = item('a', at: now.subtract(const Duration(days: 1)));
       final plan = planRingerSync(

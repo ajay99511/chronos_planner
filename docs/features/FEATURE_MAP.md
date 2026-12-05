@@ -15,7 +15,7 @@ flowchart LR
   end
   subgraph act["Get it done"]
     workspace["Workspace (notes, checklists, items)<br/><small>7 files · 2 tests</small>"]
-    timers["Countdown timers<br/><small>1 file · 0 tests</small>"]
+    timers["Countdown timers<br/><small>1 file · 1 test</small>"]
     alarms["Alarms (in-app ringing)<br/><small>1 file · 1 test</small>"]
     alarm_audio["Alarm #amp; timer sound<br/><small>2 files · 1 test</small>"]
     focus_mode["Focus mode<br/><small>1 file · 0 tests</small>"]
@@ -53,6 +53,7 @@ flowchart LR
   workspace --> demo_data
   timers --> workspace
   timers --> alarm_audio
+  timers --> alarms
   alarms --> workspace
   alarms --> alarm_audio
   alarms --> notifications
@@ -72,7 +73,7 @@ flowchart LR
   classDef foundation fill:#eef2f7,stroke:#8a99ad,color:#1f2a37
   classDef untested stroke:#d4483b,stroke-width:2px,stroke-dasharray:4 3
   class app_shell,persistence,core,design_system,domain,dev_tooling foundation
-  class timers,focus_mode untested
+  class focus_mode untested
 ```
 
 _Grey = foundation and shell. Arrows **into** foundation are omitted because every feature may use it; arrows **out of** foundation are shown because they are layering inversions. Red dashed border = no tests mapped._
@@ -92,7 +93,7 @@ _Grey = foundation and shell. Arrows **into** foundation are omitted because eve
 
 Advisory -- these do not fail CI. They show where the architecture is drifting from the layered design in ARCHITECTURE.md.
 
-- **Tangle (4 features reach each other):** `demo-data`, `notifications`, `timers`, `workspace`
+- **Tangle (5 features reach each other):** `alarms`, `demo-data`, `notifications`, `timers`, `workspace`
 - **Tangle (4 features reach each other):** `analytics`, `schedule`, `task-reminders`, `work-plans`
 - **Mutual dependency:** `schedule` ⇄ `work-plans`
 - **Mutual dependency:** `schedule` ⇄ `task-reminders`
@@ -102,7 +103,6 @@ Advisory -- these do not fail CI. They show where the architecture is drifting f
 - **Mutual dependency:** `demo-data` ⇄ `workspace`
 - **Layering inversion:** foundation `persistence` depends on `schedule`
 - **Layering inversion:** foundation `persistence` depends on `work-plans`
-- **No tests:** `timers`
 - **No tests:** `focus-mode`
 
 ## Features
@@ -198,15 +198,17 @@ Free-standing items outside the time grid: notes, checklists, timers and alarms,
 
 `timers` · Get it done · feature · **stable**
 
-Runs a timer item as a full-screen countdown, keeps the screen awake while it runs, and plays the item's sound when it ends.
+Runs a timer item as a full-screen countdown and keeps the screen awake while it runs. The run state is saved on the item, so a running timer rings with the OS when it ends even with the app closed (Android, iOS), and reopening it shows the right time; elsewhere it plays the item's sound in the app.
 
 - **Where users meet it:** Tasks tab -> timer item -> start
-- **Depends on:** [`workspace`](#workspace), [`alarm-audio`](#alarm-audio)
+- **Depends on:** [`workspace`](#workspace), [`alarm-audio`](#alarm-audio), [`alarms`](#alarms)
 - **Used by:** [`workspace`](#workspace)
+- **Decisions:** [0017](../../docs/decisions/0017-alarms-ring-with-the-os.md)
 
-<details><summary>1 source · 0 test files</summary>
+<details><summary>1 source · 1 test files</summary>
 
 - [`lib/ui/screens/timer_view.dart`](../../lib/ui/screens/timer_view.dart)
+- 🧪 [`test/ui/timer_view_test.dart`](../../test/ui/timer_view_test.dart)
 
 </details>
 
@@ -219,6 +221,7 @@ The in-app half of alarm delivery. While the app runs it arms the next enabled a
 
 - **Where users meet it:** Tasks tab -> alarm item; ringing overlay
 - **Depends on:** [`workspace`](#workspace), [`alarm-audio`](#alarm-audio), [`notifications`](#notifications)
+- **Used by:** [`timers`](#timers)
 - **Decisions:** [0006](../../docs/decisions/0006-in-process-alarm-scheduling.md), [0010](../../docs/decisions/0010-android-first-os-level-alarms.md)
 - **Risk:** Fails silently -- an alarm that does not arrive looks identical to one never set. The two delivery paths are coupled by ADR 0010, not by an import, so `impact` will not connect them: change alarm timing here and re-check Notification delivery too. Verify on a device with the app killed and after a reboot.
 

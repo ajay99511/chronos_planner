@@ -2,13 +2,25 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'package:chronosky/core/services/alarm_output.dart';
+import 'package:chronosky/core/services/alarm_scheduler_service.dart';
+import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
+import 'package:chronosky/providers/todo_provider.dart';
 import 'package:chronosky/ui/strings.dart';
 import 'package:chronosky/data/models/todo_item_model.dart' as domain;
 
+/// A countdown that keeps counting when the app is closed.
+///
+/// The run state is persisted on the item (`timerEndsAt` while running,
+/// `timerRemainingSeconds` while paused), so the end time is armed with the
+/// OS as a ringing alarm — it rings with the app closed — and reopening the
+/// timer shows the right time, or that it has finished (ADR 0017). Where the
+/// OS rings it (Android, iOS) this screen plays nothing itself; elsewhere it
+/// plays the timer's sound when the countdown reaches zero.
 class TimerView extends StatefulWidget {
   final domain.TodoItem timer;
 
@@ -21,6 +33,7 @@ class TimerView extends StatefulWidget {
 class _TimerViewState extends State<TimerView> {
   late int _totalSeconds;
   late int _remainingSeconds;
+  late domain.TodoItem _timer;
   Timer? _ticker;
   bool _isRunning = false;
   bool _isCompleted = false;
@@ -35,8 +48,28 @@ class _TimerViewState extends State<TimerView> {
   @override
   void initState() {
     super.initState();
-    _totalSeconds = widget.timer.durationMinutes * 60;
+    _timer = widget.timer;
+    _totalSeconds = _timer.durationMinutes * 60;
     _remainingSeconds = _totalSeconds;
+
+    // Pick up where the timer was left, which may have been with the app
+    // closed: still running, finished while away, or paused.
+    final endsAt = _timer.timerEndsAt;
+    final paused = _timer.timerRemainingSeconds;
+    if (endsAt != null) {
+      final left = endsAt.difference(DateTime.now()).inSeconds;
+      if (left > 0) {
+        _remainingSeconds = left.clamp(0, _totalSeconds);
+        _deadline = endsAt;
+        _isRunning = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _tick());
+      } else {
+        _remainingSeconds = 0;
+        _isCompleted = true;
+      }
+    } else if (paused != null) {
+      _remainingSeconds = paused.clamp(0, _totalSeconds);
+    }
   }
 
   @override
@@ -47,11 +80,39 @@ class _TimerViewState extends State<TimerView> {
     super.dispose();
   }
 
+  /// Whether the OS rings this timer when it ends, so this screen must not.
+  bool get _osRings {
+    try {
+      return context.read<AlarmSchedulerService>().ringsWithOs;
+    } on ProviderNotFoundException {
+      return false;
+    }
+  }
+
+  /// Saves the run state, so the OS arms (or disarms) the end time.
+  void _persist(domain.TodoItem updated) {
+    _timer = updated;
+    try {
+      unawaited(context.read<TodoProvider>().updateTodo(updated));
+    } on ProviderNotFoundException {
+      // Hosted without the app's providers (a test): nothing to save to.
+    }
+  }
+
   void _startTimer() {
     _deadline = DateTime.now().add(Duration(seconds: _remainingSeconds));
+    _persist(
+      _timer.copyWith(timerEndsAt: _deadline, updatedAt: DateTime.now()),
+    );
     setState(() => _isRunning = true);
+    _tick();
+  }
+
+  void _tick() {
+    if (!mounted) return;
     // Keep the screen awake only while the countdown is running.
     WakelockPlus.enable();
+    _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) {
       final remaining = _deadline!.difference(DateTime.now()).inSeconds;
       if (remaining <= 0) {
@@ -82,6 +143,12 @@ class _TimerViewState extends State<TimerView> {
       }
       _isRunning = false;
     });
+    _persist(
+      _timer.copyWith(
+        timerRemainingSeconds: _remainingSeconds,
+        updatedAt: DateTime.now(),
+      ),
+    );
   }
 
   void _resetTimer() {
@@ -94,17 +161,42 @@ class _TimerViewState extends State<TimerView> {
       _isCompleted = false;
       _soundFailure = null;
     });
+    _persist(_timer.copyWith(clearTimer: true, updatedAt: DateTime.now()));
+  }
+
+  /// Silences the finished timer, wherever its sound is playing.
+  void _stopSound() {
+    _audioPlayer.stop();
+    try {
+      final alarms = context.read<AlarmSchedulerService>();
+      if (alarms.rung?.ownerId == _timer.id) unawaited(alarms.stopRung());
+    } on ProviderNotFoundException {
+      // No OS ringer in this host.
+    }
   }
 
   Future<void> _onTimerComplete() async {
-    final audioPath = widget.timer.audioFilePath;
-    if (audioPath.isEmpty) return;
+    // The OS is ringing it, with the alarm screen; a second copy here would
+    // play over the first.
+    if (_osRings) return;
+    final stored = _timer.audioFilePath;
+    if (stored.isEmpty) return;
+    // Stored relative to the documents directory (see AudioStore); opening
+    // it as-is always failed as "file missing".
+    String audioPath;
+    try {
+      audioPath = await context.read<AudioStore>().locate(stored);
+    } on ProviderNotFoundException {
+      audioPath = stored;
+    }
 
     // just_audio declares android/ios/macos/web only, so on Windows and Linux
     // -- both targeted here -- this cannot work. Checked up front so the notice
     // is accurate rather than a generic failure.
     if (!audioSupportedOnThisPlatform) {
-      if (mounted) setState(() => _soundFailure = SoundFailure.unsupportedPlatform);
+      if (mounted) {
+        setState(() => _soundFailure = SoundFailure.unsupportedPlatform);
+      }
       return;
     }
     if (!await File(audioPath).exists()) {
@@ -160,7 +252,7 @@ class _TimerViewState extends State<TimerView> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          widget.timer.title.toUpperCase(),
+          _timer.title.toUpperCase(),
           style: const TextStyle(
             letterSpacing: 2,
             fontSize: 14,
@@ -272,7 +364,7 @@ class _TimerViewState extends State<TimerView> {
                   SizedBox(width: controlGap),
                   _ControlButton(
                     icon: Icons.stop_rounded,
-                    onTap: () => _audioPlayer.stop(),
+                    onTap: _stopSound,
                   ),
                 ],
               ),

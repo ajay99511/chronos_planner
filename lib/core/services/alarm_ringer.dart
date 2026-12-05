@@ -193,6 +193,10 @@ String armedSignature({
 }) =>
     [title, body, soundPath, '$snoozable'].join('\u0000');
 
+/// How long after its due time an armed alarm is left for the platform to
+/// ring, even if nothing wants it any more. See [planRingerSync].
+const Duration dueGrace = Duration(minutes: 2);
+
 /// What [AlarmRinger.sync] has to do.
 @immutable
 class RingerSyncPlan {
@@ -214,8 +218,10 @@ class RingerSyncPlan {
 /// - Armed but no longer wanted: stopped, **unless** it is ringing now (its
 ///   one-shot alarm was just disarmed, or its time just passed) or it was
 ///   snoozed (its time has moved from the one it was first armed for, and is
-///   still ahead). Stopping either would silence an alarm the user is in the
-///   middle of dealing with.
+///   still ahead), or it fell due within [dueGrace]. Stopping any of those
+///   would silence an alarm the user is in the middle of dealing with — the
+///   last because a one-shot alarm is switched off, and a timer's moment
+///   passes, in the second before the platform starts the sound.
 RingerSyncPlan planRingerSync({
   required List<ArmedAlarm> armed,
   required List<ScheduledNotification> wanted,
@@ -236,6 +242,9 @@ RingerSyncPlan planRingerSync({
       continue;
     }
     if (ringingIds.contains(alarm.id)) continue;
+    final justDue = !alarm.dateTime.isAfter(now) &&
+        alarm.dateTime.isAfter(now.subtract(dueGrace));
+    if (justDue) continue;
     final payload = alarm.payload;
     final snoozed = payload != null &&
         alarm.dateTime != payload.originalFireAt &&

@@ -68,6 +68,10 @@ class AlarmSchedulerService extends ChangeNotifier {
   StreamSubscription<List<RingingAlarm>>? _ringerSub;
   RingingAlarm? _rung;
 
+  /// Whether the OS rings alarms and timers here, so nothing in the app
+  /// should play a second copy.
+  bool get ringsWithOs => _ringer.isSupported;
+
   /// What the OS ringer is ringing right now, or null. Only ever set where
   /// the ringer is supported; [ringing] is the in-process equivalent.
   RingingAlarm? get rung => _rung;
