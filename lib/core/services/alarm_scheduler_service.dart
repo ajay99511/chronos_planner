@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:chronosky/core/services/alarm_output.dart';
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/data/models/todo_item_model.dart' as domain;
@@ -31,17 +32,68 @@ import 'package:chronosky/data/repositories/todo_repository.dart';
 /// is the richer experience while the app is open, and suppressing one from
 /// the other would need process-state knowledge that is not reliable on
 /// Android. See docs/decisions/0010.
+///
+/// ## Where an [AlarmRinger] rings (Android, iOS)
+/// The OS rings every alarm itself, open app or not (ADR 0017), so this
+/// class must not ring a second copy. It then only mirrors what the ringer is
+/// ringing as [rung], for the in-app alarm screen with Stop and Snooze, and
+/// keeps one-shot alarms tidy: one whose time has passed was rung by the OS,
+/// so it is switched off without being reported as missed.
 class AlarmSchedulerService extends ChangeNotifier {
   AlarmSchedulerService(
     this._repository,
     this._logger, {
     AlarmOutput? output,
     AudioStore? audioStore,
+    AlarmRinger? ringer,
     Duration retryBaseDelay = const Duration(seconds: 1),
   })  : _output = output ?? PlatformAlarmOutput(),
         _audioStore = audioStore ?? AudioStore(_logger),
+        _ringer = ringer ?? const NoOpAlarmRinger(),
         _retryBaseDelay = retryBaseDelay {
     _subscribe();
+    if (_ringer.isSupported) {
+      _ringerSub = _ringer.ringing.listen(
+        (alarms) {
+          if (_disposed) return;
+          _rung = alarms.firstOrNull;
+          notifyListeners();
+        },
+        onError: (Object e) => _logger.error('Ringing stream error', e),
+      );
+    }
+  }
+
+  final AlarmRinger _ringer;
+  StreamSubscription<List<RingingAlarm>>? _ringerSub;
+  RingingAlarm? _rung;
+
+  /// What the OS ringer is ringing right now, or null. Only ever set where
+  /// the ringer is supported; [ringing] is the in-process equivalent.
+  RingingAlarm? get rung => _rung;
+
+  /// Stops what the OS ringer is ringing.
+  Future<void> stopRung() async {
+    final alarm = _rung;
+    if (alarm == null) return;
+    await _ringer.stop(alarm.id);
+    if (_disposed) return;
+    if (_rung?.id == alarm.id) {
+      _rung = null;
+      notifyListeners();
+    }
+  }
+
+  /// Stops what the OS ringer is ringing and rings it again after [delay].
+  Future<void> snoozeRung({Duration delay = snoozeDuration}) async {
+    final alarm = _rung;
+    if (alarm == null || !alarm.snoozable) return;
+    await _ringer.snooze(alarm, delay);
+    if (_disposed) return;
+    if (_rung?.id == alarm.id) {
+      _rung = null;
+      notifyListeners();
+    }
   }
 
   final TodoRepository _repository;
@@ -156,6 +208,10 @@ class AlarmSchedulerService extends ChangeNotifier {
     _armed = null;
 
     final now = DateTime.now();
+    if (_ringer.isSupported) {
+      _tidyRungAlarms(now);
+      return;
+    }
     var notifiedMissed = false;
     domain.TodoItem? next;
     for (final alarm in _alarms) {
@@ -184,6 +240,16 @@ class AlarmSchedulerService extends ChangeNotifier {
     } else {
       final target = next;
       _armed = Timer(delay, () => unawaited(_fire(target)));
+    }
+  }
+
+  /// Switches off one-shot alarms whose time has passed: the OS rang them.
+  void _tidyRungAlarms(DateTime now) {
+    for (final alarm in _alarms) {
+      final at = alarm.scheduledAt;
+      if (alarm.isDemo || !alarm.enabled || at == null) continue;
+      if (alarm.repeats) continue;
+      if (!at.isAfter(now)) unawaited(_disarm(alarm));
     }
   }
 
@@ -260,6 +326,7 @@ class AlarmSchedulerService extends ChangeNotifier {
     _disposed = true;
     _retryTimer?.cancel();
     _sub?.cancel();
+    _ringerSub?.cancel();
     _armed?.cancel();
     unawaited(_output.dispose());
     super.dispose();

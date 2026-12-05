@@ -42,6 +42,9 @@ dependencies:
   google_mlkit_text_recognition: ^1.0.3
   image_picker: ^1.2.4
   pdfrx: ^3.0.0
+  # Rings alarms, timers and ringing reminders with the OS, app closed or
+  # not (ADR 0017). Android and iOS only; elsewhere they are notifications.
+  alarm: ^5.15.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

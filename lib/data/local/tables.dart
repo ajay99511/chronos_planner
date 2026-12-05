@@ -31,6 +31,17 @@ class Tasks extends Table {
   IntColumn get reminderLeadMinutes =>
       integer().withDefault(const Constant(10))();
 
+  /// v14: how the reminder alerts — `notify` (a notification) or `ring`
+  /// (an alarm that loops [reminderSound] until stopped). See
+  /// `ReminderStyle`; an unknown value reads as `notify`.
+  TextColumn get reminderStyle =>
+      text().withDefault(const Constant('notify'))();
+
+  /// v14: the song a ringing reminder plays, as stored by `AudioStore`
+  /// (relative to the documents directory). Empty is the device's alarm
+  /// sound.
+  TextColumn get reminderSound => text().withDefault(const Constant(''))();
+
   /// SQL-level guards on task data (schema v10).
   ///
   /// `Task.create` is the primary validation, but it only covers data this
@@ -136,6 +147,12 @@ class TemplateTasks extends Table {
   IntColumn get reminderLeadMinutes =>
       integer().withDefault(const Constant(10))();
 
+  /// v14: carried for the same reason as the two above. See
+  /// [Tasks.reminderStyle] and [Tasks.reminderSound].
+  TextColumn get reminderStyle =>
+      text().withDefault(const Constant('notify'))();
+  TextColumn get reminderSound => text().withDefault(const Constant(''))();
+
   /// Mirrors [Tasks.customConstraints], minus `actual_cost`, which this table
   /// does not have. A template materialises into tasks, so a template row the
   /// tasks table would reject is a deferred failure.
@@ -190,6 +207,16 @@ class TodoItems extends Table {
   /// Demo rows are also excluded from the OS notification schedule, or a
   /// sample alarm would genuinely go off on the user's phone.
   BoolColumn get isDemo => boolean().withDefault(const Constant(false))();
+
+  /// v14: weekdays a repeating alarm rings on, as `RepeatDays.mask`; 0 is a
+  /// one-shot alarm.
+  IntColumn get repeatDays => integer().withDefault(const Constant(0))();
+
+  /// v14: when a running timer reaches zero; null when it is not running.
+  DateTimeColumn get timerEndsAt => dateTime().nullable()();
+
+  /// v14: seconds left on a paused timer; null when it is not paused.
+  IntColumn get timerRemainingSeconds => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

@@ -4,6 +4,7 @@ import 'package:chronosky/data/models/day_plan_model.dart';
 import 'package:chronosky/data/models/task_model.dart';
 import 'package:chronosky/data/repositories/schedule_repository.dart';
 import 'package:chronosky/domain/clock_time.dart';
+import 'package:chronosky/domain/reminder_style.dart';
 import 'package:chronosky/ui/strings.dart';
 
 /// The wall-clock moment a reminder for [task] on [date] should fire, or null
@@ -60,6 +61,8 @@ List<ScheduledNotification> reminderNotifications(
             leadMinutes: task.reminderLeadMinutes,
           ),
           fireAt: fireAt,
+          rings: task.reminderStyle == ReminderStyle.ring,
+          soundPath: task.reminderSound,
         ),
       );
     }

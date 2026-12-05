@@ -185,10 +185,12 @@ void main() {
 
     // A user upgrading must not suddenly start being notified about every
     // task they ever created.
-    final row = await db.customSelect(
-      'SELECT reminder_enabled, reminder_lead_minutes FROM tasks '
-      "WHERE id = 'task-1'",
-    ).getSingle();
+    final row = await db
+        .customSelect(
+          'SELECT reminder_enabled, reminder_lead_minutes FROM tasks '
+          "WHERE id = 'task-1'",
+        )
+        .getSingle();
 
     expect(row.read<bool>('reminder_enabled'), isFalse);
     expect(row.read<int>('reminder_lead_minutes'), 10);
@@ -209,9 +211,11 @@ void main() {
       contains('is_demo'),
     );
 
-    final row = await db.customSelect(
-      "SELECT is_demo FROM plan_templates WHERE id = 'tmpl-1'",
-    ).getSingle();
+    final row = await db
+        .customSelect(
+          "SELECT is_demo FROM plan_templates WHERE id = 'tmpl-1'",
+        )
+        .getSingle();
     expect(row.read<bool>('is_demo'), isFalse);
   });
 
@@ -276,10 +280,14 @@ void main() {
     final dayPlanCols = await columnsOf(db, 'day_plans');
     expect(dayPlanCols, isNot(contains('date_str')));
     expect(dayPlanCols, isNot(contains('day_of_week')));
-    expect(await columnsOf(db, 'plan_templates'), isNot(contains('active_days')));
+    expect(
+      await columnsOf(db, 'plan_templates'),
+      isNot(contains('active_days')),
+    );
   });
 
-  test('the v10 constraints are live after upgrading, not just on fresh installs',
+  test(
+      'the v10 constraints are live after upgrading, not just on fresh installs',
       () async {
     final db = await upgradedFromV1();
     addTearDown(db.close);
@@ -344,6 +352,59 @@ void main() {
       await db.customSelect('SELECT * FROM plan_templates').get(),
       hasLength(1),
     );
+  });
+
+  test('v14 adds reminder style and alarm columns with quiet defaults',
+      () async {
+    final db = await upgradedFromV1();
+    addTearDown(db.close);
+
+    for (final table in ['tasks', 'template_tasks']) {
+      expect(
+        await columnsOf(db, table),
+        containsAll(['reminder_style', 'reminder_sound']),
+        reason: table,
+      );
+    }
+    expect(
+      await columnsOf(db, 'todo_items'),
+      containsAll(['repeat_days', 'timer_ends_at', 'timer_remaining_seconds']),
+    );
+
+    // An upgraded task notifies rather than rings: nothing gets louder.
+    final row = await db
+        .customSelect(
+          "SELECT reminder_style, reminder_sound FROM tasks WHERE id = 'task-1'",
+        )
+        .getSingle();
+    expect(row.read<String>('reminder_style'), 'notify');
+    expect(row.read<String>('reminder_sound'), '');
+  });
+
+  test('a v13 database gains the v14 columns and keeps its rows', () async {
+    final db = await upgradedFromV1();
+    addTearDown(db.close);
+    // Simulate a device already on v13 by removing what v14 adds, then run
+    // only the final step, as drift would for `from == 13`.
+    for (final table in ['tasks', 'template_tasks']) {
+      await db.customStatement('ALTER TABLE $table DROP COLUMN reminder_style');
+      await db.customStatement('ALTER TABLE $table DROP COLUMN reminder_sound');
+    }
+    for (final column in [
+      'repeat_days',
+      'timer_ends_at',
+      'timer_remaining_seconds',
+    ]) {
+      await db.customStatement('ALTER TABLE todo_items DROP COLUMN $column');
+    }
+    await db.migration.onUpgrade(db.createMigrator(), 13, db.schemaVersion);
+
+    expect(
+      await columnsOf(db, 'tasks'),
+      containsAll(['reminder_style', 'reminder_sound']),
+    );
+    expect(await columnsOf(db, 'todo_items'), contains('repeat_days'));
+    expect(await db.customSelect('SELECT * FROM tasks').get(), hasLength(1));
   });
 
   test('re-running the whole chain is a no-op', () async {

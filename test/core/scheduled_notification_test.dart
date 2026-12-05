@@ -202,8 +202,8 @@ void main() {
 
     test('fits in a signed 32-bit int across both kinds', () {
       for (final kind in ScheduledNotificationKind.values) {
-        final value = item(kind, 'a1b2c3d4-e5f6-7890-abcd-ef1234567890')
-            .notificationId;
+        final value =
+            item(kind, 'a1b2c3d4-e5f6-7890-abcd-ef1234567890').notificationId;
         expect(value, greaterThanOrEqualTo(0));
         expect(value, lessThanOrEqualTo(0x7fffffff));
       }
@@ -314,12 +314,108 @@ void main() {
       expect(
         alarmNotifications(
           [
-            alarm(id: 'off', at: now.add(const Duration(hours: 1)),
-                enabled: false,),
+            alarm(
+              id: 'off',
+              at: now.add(const Duration(hours: 1)),
+              enabled: false,
+            ),
             alarm(id: 'past', at: now.subtract(const Duration(hours: 1))),
             alarm(id: 'no-time'),
           ],
           now,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('repeating alarms', () {
+    // Saturday 5 December 2026, 06:00.
+    final sat = DateTime(2026, 12, 5, 6);
+
+    TodoItem repeating({int repeatDays = 0x1f, DateTime? anchor}) => TodoItem(
+          id: 'wake',
+          title: 'Wake up',
+          createdAt: DateTime(2026, 1, 1),
+          itemType: TodoItemType.alarm,
+          scheduledAt: anchor ?? DateTime(2026, 11, 2, 7, 30),
+          repeatDays: repeatDays,
+        );
+
+    test('every upcoming occurrence is armed, each with its own id', () {
+      final items = alarmNotifications([repeating()], sat);
+
+      expect(items, hasLength(10), reason: 'two weeks of weekdays');
+      expect(items.first.fireAt, DateTime(2026, 12, 7, 7, 30));
+      expect(items.map((i) => i.notificationId).toSet(), hasLength(10));
+      expect(items.every((i) => i.rings && i.ownerId == 'wake'), isTrue);
+    });
+
+    test('a repeating alarm whose anchor passed long ago still rings', () {
+      expect(schedulableAlarms([repeating()], sat), hasLength(1));
+    });
+
+    test('it starts no earlier than its anchor', () {
+      final items = alarmNotifications(
+        [repeating(anchor: DateTime(2026, 12, 10, 7, 30))],
+        sat,
+      );
+      expect(items.first.fireAt, DateTime(2026, 12, 10, 7, 30));
+    });
+
+    test('next ring time skips days it does not ring on', () {
+      expect(
+        nextAlarmTime(repeating(), sat),
+        DateTime(2026, 12, 7, 7, 30),
+      );
+      final once = TodoItem(
+        id: 'o',
+        title: 'Once',
+        createdAt: DateTime(2026, 1, 1),
+        itemType: TodoItemType.alarm,
+        scheduledAt: DateTime(2026, 12, 1),
+      );
+      expect(nextAlarmTime(once, sat), isNull);
+    });
+  });
+
+  group('timers', () {
+    final t0 = DateTime(2026, 12, 5, 6);
+
+    TodoItem timer({DateTime? endsAt, int? paused, bool demo = false}) =>
+        TodoItem(
+          id: 'tea',
+          title: 'Tea',
+          createdAt: DateTime(2026, 1, 1),
+          itemType: TodoItemType.timer,
+          durationMinutes: 4,
+          timerEndsAt: endsAt,
+          timerRemainingSeconds: paused,
+          isDemo: demo,
+          audioFilePath: 'sounds/bell.mp3',
+        );
+
+    test('a running timer rings when it ends, with its sound', () {
+      final item = timerNotifications(
+        [timer(endsAt: t0.add(const Duration(minutes: 4)))],
+        t0,
+      ).single;
+      expect(item.kind, ScheduledNotificationKind.timer);
+      expect(item.rings, isTrue);
+      expect(item.snoozable, isFalse);
+      expect(item.soundPath, 'sounds/bell.mp3');
+    });
+
+    test('paused, reset, finished and sample timers ring nothing', () {
+      expect(
+        timerNotifications(
+          [
+            timer(paused: 120),
+            timer(),
+            timer(endsAt: t0.subtract(const Duration(seconds: 1))),
+            timer(endsAt: t0.add(const Duration(minutes: 1)), demo: true),
+          ],
+          t0,
         ),
         isEmpty,
       );

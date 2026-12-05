@@ -141,7 +141,7 @@ features:
       by name. The OS half -- firing with the app closed and surviving a
       reboot -- is owned by Notification delivery. Sample alarms never ring.
     entry: Tasks tab -> alarm item; ringing overlay
-    depends_on: [workspace, alarm-audio]
+    depends_on: [workspace, alarm-audio, notifications]
     files:
       - lib/core/services/alarm_scheduler_service.dart
     tests:
@@ -282,7 +282,11 @@ features:
       closed and survive a reboot, reconciles what should be scheduled
       against what is (one owner, replaced wholesale), asks for permission
       at the first moment it has a visible reason, degrades plainly when
-      denied, and plays the chosen reminder tone for ten seconds.
+      denied, and plays the chosen reminder tone for ten seconds. Items that
+      ring (alarms, repeating alarms, running timers, task reminders set to
+      ring) go to the alarm ringer instead: a looping song at alarm volume,
+      over the lock screen, with Stop and Snooze, app closed or not and after
+      a reboot (Android, iOS; notifications elsewhere).
     entry: Permission banner; Settings -> reminder sound
     depends_on: [workspace]
     files:
@@ -291,20 +295,26 @@ features:
       - lib/core/services/scheduled_notification.dart
       - lib/core/services/scheduled_notifier.dart
       - lib/core/services/local_scheduled_notifier.dart
+      - lib/core/services/alarm_ringer.dart
+      - lib/core/services/package_alarm_ringer.dart
       - lib/ui/widgets/notification_permission_banner.dart
     tests:
       - test/core/notification_coordinator_test.dart
       - test/core/notification_source_test.dart
       - test/core/local_scheduled_notifier_test.dart
       - test/core/scheduled_notification_test.dart
+      - test/core/alarm_ringer_test.dart
     assets:
       - android/app/src/main/AndroidManifest.xml
       - android/app/src/main/res/raw/reminder_*.wav
       - tool/generate_reminder_tones.py
       - android/app/unlicensed-audio.txt
-    adrs: [10, 12, 13]
+    adrs: [10, 12, 13, 17]
     risk: >
-      Renaming a ReminderTone orphans an Android notification channel on
+      Ringing depends on package:alarm's foreground service and on
+      AlarmManager; only a device proves it (app killed, after reboot, Doze,
+      full-screen permission refused). Renaming a ScheduledNotificationKind
+      changes every alarm id. Renaming a ReminderTone orphans an Android notification channel on
       users' devices; channels are immutable once created.
 
   # --- Reflect --------------------------------------------------------------

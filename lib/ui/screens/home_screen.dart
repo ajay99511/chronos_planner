@@ -6,13 +6,14 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/alarm_scheduler_service.dart';
+import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
 import 'package:chronosky/ui/strings.dart';
 import 'package:chronosky/core/services/alarm_output.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/ui/motion.dart';
-import 'package:chronosky/data/models/todo_item_model.dart' as domain;
 import 'package:chronosky/providers/schedule_state_provider.dart';
 import 'package:chronosky/ui/navigation/feature_tabs.dart';
 import 'package:chronosky/ui/widgets/focus_hud.dart';
@@ -108,13 +109,33 @@ class _ChronosHomeState extends State<ChronosHome>
     // alarm can always be dismissed no matter where the user is.
     final alarmService = context.watch<AlarmSchedulerService>();
     final ringing = alarmService.ringing;
+    final rung = alarmService.rung;
     _reportMissedAlarms(alarmService);
     return Stack(
       children: [
         _buildMain(context),
-        if (ringing != null)
+        // What the OS ringer is ringing (Android, iOS): Stop and Snooze go
+        // back to it, so the sound stops wherever it is playing.
+        if (rung != null)
           _AlarmRingingOverlay(
-            alarm: ringing,
+            key: const Key('alarm-ringing'),
+            kind: rung.kind,
+            title: rung.title,
+            body: rung.body,
+            when: rung.originalFireAt,
+            onDismiss: () => context.read<AlarmSchedulerService>().stopRung(),
+            onSnooze: rung.snoozable
+                ? () => context.read<AlarmSchedulerService>().snoozeRung()
+                : null,
+          )
+        // The in-process path, where nothing can ring with the OS (desktop).
+        else if (ringing != null)
+          _AlarmRingingOverlay(
+            key: const Key('alarm-ringing'),
+            kind: ScheduledNotificationKind.alarm,
+            title: ringing.title,
+            body: ringing.description,
+            when: ringing.scheduledAt,
             soundFailure: alarmService.soundFailure,
             onDismiss: () => context.read<AlarmSchedulerService>().dismiss(),
           ),
@@ -197,7 +218,14 @@ class _ChronosHomeState extends State<ChronosHome>
 
 // ─── Alarm ringing overlay ──────────────────────
 class _AlarmRingingOverlay extends StatelessWidget {
-  final domain.TodoItem alarm;
+  final ScheduledNotificationKind kind;
+  final String title;
+  final String body;
+  final DateTime? when;
+
+  /// Null where snoozing makes no sense: a finished timer, or the desktop
+  /// path, which has nothing to re-arm.
+  final VoidCallback? onSnooze;
 
   /// Why the alarm made no sound, or null if it played.
   ///
@@ -208,10 +236,21 @@ class _AlarmRingingOverlay extends StatelessWidget {
   final VoidCallback onDismiss;
 
   const _AlarmRingingOverlay({
-    required this.alarm,
+    super.key,
+    required this.kind,
+    required this.title,
+    required this.body,
     required this.onDismiss,
+    this.when,
+    this.onSnooze,
     this.soundFailure,
   });
+
+  IconData get _icon => switch (kind) {
+        ScheduledNotificationKind.timer => Icons.timer_rounded,
+        ScheduledNotificationKind.reminder => Icons.event_available_rounded,
+        _ => Icons.alarm_rounded,
+      };
 
   String get _soundMessage => switch (soundFailure) {
         SoundFailure.fileMissing =>
@@ -225,7 +264,7 @@ class _AlarmRingingOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheduled = alarm.scheduledAt;
+    final scheduled = when;
     return Material(
       color: Colors.black.withValues(alpha: 0.75),
       child: Center(
@@ -249,21 +288,21 @@ class _AlarmRingingOverlay extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.alarm_rounded,
+              Icon(
+                _icon,
                 color: AppColors.neonBlue,
                 size: 56,
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                alarm.title,
+                title,
                 style: AppTextStyles.heading3,
                 textAlign: TextAlign.center,
               ),
-              if (alarm.description.isNotEmpty) ...[
+              if (body.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  alarm.description,
+                  body,
                   style: AppTextStyles.bodySmall,
                   textAlign: TextAlign.center,
                 ),
@@ -308,11 +347,27 @@ class _AlarmRingingOverlay extends StatelessWidget {
                   ),
                 ),
                 onPressed: onDismiss,
-                child: const Text(
-                  'DISMISS',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                child: Text(
+                  onSnooze == null ? 'DISMISS' : 'STOP',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
+              if (onSnooze != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  key: const Key('alarm-snooze'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                  ),
+                  onPressed: onSnooze,
+                  child: Text(
+                    'Snooze ${snoozeDuration.inMinutes} min',
+                  ),
+                ),
+              ],
             ],
           ),
         ),

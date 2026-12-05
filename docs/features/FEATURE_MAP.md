@@ -23,7 +23,7 @@ flowchart LR
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
     purchases["Returns #amp; warranties<br/><small>17 files · 11 tests</small>"]
-    notifications["Notification delivery #amp; tones<br/><small>6 files · 4 tests</small>"]
+    notifications["Notification delivery #amp; tones<br/><small>8 files · 5 tests</small>"]
   end
   subgraph reflect["Reflect"]
     analytics["Insights #amp; energy peaks<br/><small>5 files · 3 tests</small>"]
@@ -37,7 +37,7 @@ flowchart LR
     persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
     core["Core utilities<br/><small>2 files · 2 tests</small>"]
     design_system["Design system #amp; accessibility<br/><small>5 files · 4 tests</small>"]
-    domain["Domain vocabulary<br/><small>4 files · 3 tests</small>"]
+    domain["Domain vocabulary<br/><small>6 files · 4 tests</small>"]
     dev_tooling["Developer tooling<br/><small>0 files · 1 test</small>"]
   end
   schedule --> work_plans
@@ -55,6 +55,7 @@ flowchart LR
   timers --> alarm_audio
   alarms --> workspace
   alarms --> alarm_audio
+  alarms --> notifications
   focus_mode --> schedule
   task_reminders --> schedule
   task_reminders --> notifications
@@ -217,7 +218,7 @@ Runs a timer item as a full-screen countdown, keeps the screen awake while it ru
 The in-app half of alarm delivery. While the app runs it arms the next enabled alarm on a wall-clock timer, fires it once (then disarms it), loops its sound until dismissed and drives the ringing overlay, and re-arms against the wall clock on resume so missed alarms are reported by name. The OS half -- firing with the app closed and surviving a reboot -- is owned by Notification delivery. Sample alarms never ring.
 
 - **Where users meet it:** Tasks tab -> alarm item; ringing overlay
-- **Depends on:** [`workspace`](#workspace), [`alarm-audio`](#alarm-audio)
+- **Depends on:** [`workspace`](#workspace), [`alarm-audio`](#alarm-audio), [`notifications`](#notifications)
 - **Decisions:** [0006](../../docs/decisions/0006-in-process-alarm-scheduling.md), [0010](../../docs/decisions/0010-android-first-os-level-alarms.md)
 - **Risk:** Fails silently -- an alarm that does not arrive looks identical to one never set. The two delivery paths are coupled by ADR 0010, not by an import, so `impact` will not connect them: change alarm timing here and re-check Notification delivery too. Verify on a device with the app killed and after a reboot.
 
@@ -337,22 +338,25 @@ Track what you bought against its return window and warranty. Add an item with j
 
 `notifications` · Be reminded · feature · **stable**
 
-The one OS notification schedule, shared by every source (alarms, task reminders, purchase deadlines), each plugged in from the shell as a NotificationSource so this feature imports none of them: registers both with the operating system so they fire with the app closed and survive a reboot, reconciles what should be scheduled against what is (one owner, replaced wholesale), asks for permission at the first moment it has a visible reason, degrades plainly when denied, and plays the chosen reminder tone for ten seconds.
+The one OS notification schedule, shared by every source (alarms, task reminders, purchase deadlines), each plugged in from the shell as a NotificationSource so this feature imports none of them: registers both with the operating system so they fire with the app closed and survive a reboot, reconciles what should be scheduled against what is (one owner, replaced wholesale), asks for permission at the first moment it has a visible reason, degrades plainly when denied, and plays the chosen reminder tone for ten seconds. Items that ring (alarms, repeating alarms, running timers, task reminders set to ring) go to the alarm ringer instead: a looping song at alarm volume, over the lock screen, with Stop and Snooze, app closed or not and after a reboot (Android, iOS; notifications elsewhere).
 
 - **Where users meet it:** Permission banner; Settings -> reminder sound
 - **Depends on:** [`workspace`](#workspace)
-- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`settings`](#settings)
-- **Decisions:** [0010](../../docs/decisions/0010-android-first-os-level-alarms.md), [0012](../../docs/decisions/0012-task-reminders.md), [0013](../../docs/decisions/0013-reminder-tones.md)
-- **Risk:** Renaming a ReminderTone orphans an Android notification channel on users' devices; channels are immutable once created.
+- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`alarms`](#alarms), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`settings`](#settings)
+- **Decisions:** [0010](../../docs/decisions/0010-android-first-os-level-alarms.md), [0012](../../docs/decisions/0012-task-reminders.md), [0013](../../docs/decisions/0013-reminder-tones.md), [0017](../../docs/decisions/0017-alarms-ring-with-the-os.md)
+- **Risk:** Ringing depends on package:alarm's foreground service and on AlarmManager; only a device proves it (app killed, after reboot, Doze, full-screen permission refused). Renaming a ScheduledNotificationKind changes every alarm id. Renaming a ReminderTone orphans an Android notification channel on users' devices; channels are immutable once created.
 
-<details><summary>6 source · 4 test · 6 asset files</summary>
+<details><summary>8 source · 5 test · 6 asset files</summary>
 
+- [`lib/core/services/alarm_ringer.dart`](../../lib/core/services/alarm_ringer.dart)
 - [`lib/core/services/local_scheduled_notifier.dart`](../../lib/core/services/local_scheduled_notifier.dart)
 - [`lib/core/services/notification_coordinator.dart`](../../lib/core/services/notification_coordinator.dart)
 - [`lib/core/services/notification_source.dart`](../../lib/core/services/notification_source.dart)
+- [`lib/core/services/package_alarm_ringer.dart`](../../lib/core/services/package_alarm_ringer.dart)
 - [`lib/core/services/scheduled_notification.dart`](../../lib/core/services/scheduled_notification.dart)
 - [`lib/core/services/scheduled_notifier.dart`](../../lib/core/services/scheduled_notifier.dart)
 - [`lib/ui/widgets/notification_permission_banner.dart`](../../lib/ui/widgets/notification_permission_banner.dart)
+- 🧪 [`test/core/alarm_ringer_test.dart`](../../test/core/alarm_ringer_test.dart)
 - 🧪 [`test/core/local_scheduled_notifier_test.dart`](../../test/core/local_scheduled_notifier_test.dart)
 - 🧪 [`test/core/notification_coordinator_test.dart`](../../test/core/notification_coordinator_test.dart)
 - 🧪 [`test/core/notification_source_test.dart`](../../test/core/notification_source_test.dart)
@@ -538,15 +542,18 @@ Theme, motion (respects reduce-motion), glass and neo components, the user-facin
 Pure value types with no dependencies, shared across features: clock times and ranges (HH:MM, overlap maths), reminder lead times, and the closed set of reminder tones.
 
 
-<details><summary>4 source · 3 test files</summary>
+<details><summary>6 source · 4 test files</summary>
 
 - [`lib/domain/calendar_date.dart`](../../lib/domain/calendar_date.dart)
 - [`lib/domain/clock_time.dart`](../../lib/domain/clock_time.dart)
 - [`lib/domain/reminder_lead.dart`](../../lib/domain/reminder_lead.dart)
+- [`lib/domain/reminder_style.dart`](../../lib/domain/reminder_style.dart)
 - [`lib/domain/reminder_tone.dart`](../../lib/domain/reminder_tone.dart)
+- [`lib/domain/repeat_days.dart`](../../lib/domain/repeat_days.dart)
 - 🧪 [`test/core/reminder_tone_test.dart`](../../test/core/reminder_tone_test.dart)
 - 🧪 [`test/domain/calendar_date_test.dart`](../../test/domain/calendar_date_test.dart)
 - 🧪 [`test/domain/clock_time_test.dart`](../../test/domain/clock_time_test.dart)
+- 🧪 [`test/domain/repeat_days_test.dart`](../../test/domain/repeat_days_test.dart)
 
 </details>
 
@@ -576,6 +583,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 |---|---|
 | [`lib/core/result.dart`](../../lib/core/result.dart) | [`core`](#core) |
 | [`lib/core/services/alarm_output.dart`](../../lib/core/services/alarm_output.dart) | [`alarm-audio`](#alarm-audio) |
+| [`lib/core/services/alarm_ringer.dart`](../../lib/core/services/alarm_ringer.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/alarm_scheduler_service.dart`](../../lib/core/services/alarm_scheduler_service.dart) | [`alarms`](#alarms) |
 | [`lib/core/services/audio_store.dart`](../../lib/core/services/audio_store.dart) | [`alarm-audio`](#alarm-audio) |
 | [`lib/core/services/device_receipt_capture.dart`](../../lib/core/services/device_receipt_capture.dart) | [`purchases`](#purchases) |
@@ -584,6 +592,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/core/services/logger.dart`](../../lib/core/services/logger.dart) | [`core`](#core) |
 | [`lib/core/services/notification_coordinator.dart`](../../lib/core/services/notification_coordinator.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/notification_source.dart`](../../lib/core/services/notification_source.dart) | [`notifications`](#notifications) |
+| [`lib/core/services/package_alarm_ringer.dart`](../../lib/core/services/package_alarm_ringer.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart) | [`purchases`](#purchases) |
 | [`lib/core/services/receipt_capture.dart`](../../lib/core/services/receipt_capture.dart) | [`purchases`](#purchases) |
 | [`lib/core/services/scheduled_notification.dart`](../../lib/core/services/scheduled_notification.dart) | [`notifications`](#notifications) |
@@ -629,7 +638,9 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/domain/calendar_date.dart`](../../lib/domain/calendar_date.dart) | [`domain`](#domain) |
 | [`lib/domain/clock_time.dart`](../../lib/domain/clock_time.dart) | [`domain`](#domain) |
 | [`lib/domain/reminder_lead.dart`](../../lib/domain/reminder_lead.dart) | [`domain`](#domain) |
+| [`lib/domain/reminder_style.dart`](../../lib/domain/reminder_style.dart) | [`domain`](#domain) |
 | [`lib/domain/reminder_tone.dart`](../../lib/domain/reminder_tone.dart) | [`domain`](#domain) |
+| [`lib/domain/repeat_days.dart`](../../lib/domain/repeat_days.dart) | [`domain`](#domain) |
 | [`lib/main.dart`](../../lib/main.dart) | [`app-shell`](#app-shell) |
 | [`lib/providers/analytics_provider.dart`](../../lib/providers/analytics_provider.dart) | [`analytics`](#analytics) |
 | [`lib/providers/purchase_provider.dart`](../../lib/providers/purchase_provider.dart) | [`purchases`](#purchases) |

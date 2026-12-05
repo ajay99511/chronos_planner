@@ -87,6 +87,9 @@ class LocalTodoRepository implements TodoRepository {
       scheduledAt: dbTodo.scheduledAt,
       enabled: dbTodo.enabled,
       isDemo: dbTodo.isDemo,
+      repeatDays: dbTodo.repeatDays,
+      timerEndsAt: dbTodo.timerEndsAt,
+      timerRemainingSeconds: dbTodo.timerRemainingSeconds,
     );
   }
 
@@ -106,6 +109,9 @@ class LocalTodoRepository implements TodoRepository {
       scheduledAt: Value(todo.scheduledAt),
       enabled: Value(todo.enabled),
       isDemo: Value(todo.isDemo),
+      repeatDays: Value(todo.repeatDays),
+      timerEndsAt: Value(todo.timerEndsAt),
+      timerRemainingSeconds: Value(todo.timerRemainingSeconds),
     );
   }
 
@@ -124,6 +130,9 @@ class LocalTodoRepository implements TodoRepository {
       scheduledAt: todo.scheduledAt,
       enabled: todo.enabled,
       isDemo: todo.isDemo,
+      repeatDays: todo.repeatDays,
+      timerEndsAt: todo.timerEndsAt,
+      timerRemainingSeconds: todo.timerRemainingSeconds,
     );
   }
 }

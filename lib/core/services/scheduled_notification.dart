@@ -25,6 +25,9 @@ enum ScheduledNotificationKind {
 
   /// A purchase's warranty is about to end.
   warrantyEnd,
+
+  /// A running countdown timer has reached zero.
+  timer,
 }
 
 /// One thing the operating system should show at one moment.
@@ -43,6 +46,8 @@ class ScheduledNotification {
     required this.body,
     required this.fireAt,
     this.soundPath = '',
+    this.rings = false,
+    this.occurrence,
   });
 
   final ScheduledNotificationKind kind;
@@ -67,8 +72,27 @@ class ScheduledNotification {
   /// correct.
   final DateTime fireAt;
 
-  /// Custom sound to loop. Alarms only; empty means the channel default.
+  /// Sound to loop when this [rings], as stored by `AudioStore` (a path
+  /// relative to the documents directory). Empty means the device's own
+  /// alarm sound.
   final String soundPath;
+
+  /// Whether this rings like an alarm clock — a looping sound, over the lock
+  /// screen, until stopped — rather than posting a notification.
+  ///
+  /// True for alarms and timers, and for a task reminder whose style is
+  /// "ring". Where the platform cannot ring (desktop, tests), a ringing item
+  /// falls back to a notification on the alarm channel, so it is never lost.
+  final bool rings;
+
+  /// Which occurrence of a repeating item this is, such as `2026-12-07`, or
+  /// null for a one-off. Part of the identity, so each occurrence of a
+  /// weekday alarm is armed separately and none replaces another.
+  final String? occurrence;
+
+  /// Whether the alert offers a snooze. A finished timer does not: snoozing
+  /// "time is up" means nothing.
+  bool get snoozable => rings && kind != ScheduledNotificationKind.timer;
 
   /// Stable 31-bit identity, namespaced by [kind].
   ///
@@ -80,7 +104,11 @@ class ScheduledNotification {
   ///
   /// Kind names are therefore part of the identity and of the payload: treat
   /// them as stored values and do not rename them.
-  int get notificationId => notificationIdFor('${kind.name}:$ownerId');
+  int get notificationId => notificationIdFor(
+        occurrence == null
+            ? '${kind.name}:$ownerId'
+            : '${kind.name}:$ownerId@$occurrence',
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -92,11 +120,21 @@ class ScheduledNotification {
           title == other.title &&
           body == other.body &&
           fireAt == other.fireAt &&
-          soundPath == other.soundPath;
+          soundPath == other.soundPath &&
+          rings == other.rings &&
+          occurrence == other.occurrence;
 
   @override
-  int get hashCode =>
-      Object.hash(kind, ownerId, title, body, fireAt, soundPath);
+  int get hashCode => Object.hash(
+        kind,
+        ownerId,
+        title,
+        body,
+        fireAt,
+        soundPath,
+        rings,
+        occurrence,
+      );
 
   @override
   String toString() =>
@@ -154,10 +192,20 @@ List<ScheduledNotification> schedulableNotifications(
   return future.sublist(0, maxPending);
 }
 
+/// How far ahead each occurrence of a repeating alarm is armed, in days.
+///
+/// Neither platform repeats an alarm by itself here, so every occurrence is
+/// armed individually and topped up whenever the app syncs. Two weeks means
+/// a weekday alarm keeps ringing for a fortnight even if the app is never
+/// opened, while a daily alarm still costs only 14 of the
+/// `NotificationCoordinator.maxArmedAlarms` slots.
+const int repeatingAlarmHorizonDays = 14;
+
 /// The alarms that should hold an OS-level schedule, given the clock.
 ///
 /// Pure, so the rule is testable without a platform: not sample content,
-/// enabled, has a time, and that time is still in the future.
+/// enabled, has a time, and — for a one-shot alarm — that time is still in
+/// the future. A repeating alarm never runs out.
 ///
 /// Demo rows are excluded unconditionally — not merely while the demo-data
 /// switch is off. A sample alarm that rings is indefensible for content the
@@ -168,26 +216,74 @@ List<TodoItem> schedulableAlarms(List<TodoItem> alarms, DateTime now) => [
         if (!alarm.isDemo &&
             alarm.enabled &&
             alarm.scheduledAt != null &&
-            alarm.scheduledAt!.isAfter(now))
+            (alarm.repeats || alarm.scheduledAt!.isAfter(now)))
           alarm,
     ];
 
-/// Projects todo alarms onto the common notification type.
+/// When [alarm] rings next, or null if it never will again.
+DateTime? nextAlarmTime(TodoItem alarm, DateTime now) {
+  final at = alarm.scheduledAt;
+  if (at == null || !alarm.enabled) return null;
+  if (!alarm.repeats) return at.isAfter(now) ? at : null;
+  return alarmOccurrences(alarm, now, horizonDays: 7).firstOrNull;
+}
+
+/// The moments a repeating [alarm] rings within [horizonDays] of [now]:
+/// on each of its days at the time of day of its [TodoItem.scheduledAt],
+/// never before that anchor.
+List<DateTime> alarmOccurrences(
+  TodoItem alarm,
+  DateTime now, {
+  int horizonDays = repeatingAlarmHorizonDays,
+}) {
+  final anchor = alarm.scheduledAt;
+  if (anchor == null || !alarm.repeats) return const [];
+  // Starting a second before the anchor lets the anchor itself count.
+  final startAt = anchor.subtract(const Duration(seconds: 1));
+  final from = startAt.isAfter(now) ? startAt : now;
+  return alarm.repeat.occurrences(
+    hour: anchor.hour,
+    minute: anchor.minute,
+    from: from,
+    until: DateTime(now.year, now.month, now.day + horizonDays, 23, 59),
+  );
+}
+
+/// Projects todo alarms onto the common notification type: one item for a
+/// one-shot alarm, one per upcoming occurrence for a repeating one.
 List<ScheduledNotification> alarmNotifications(
   List<TodoItem> alarms,
   DateTime now,
 ) =>
     [
       for (final alarm in schedulableAlarms(alarms, now))
-        ScheduledNotification(
-          kind: ScheduledNotificationKind.alarm,
-          ownerId: alarm.id,
-          title: alarm.title,
-          body: alarm.description.isEmpty ? 'Alarm' : alarm.description,
-          fireAt: alarm.scheduledAt!,
-          soundPath: alarm.audioFilePath,
-        ),
+        if (alarm.repeats)
+          for (final at in alarmOccurrences(alarm, now))
+            _alarmItem(alarm, at, occurrence: _dateKey(at))
+        else
+          _alarmItem(alarm, alarm.scheduledAt!),
     ];
+
+ScheduledNotification _alarmItem(
+  TodoItem alarm,
+  DateTime at, {
+  String? occurrence,
+}) =>
+    ScheduledNotification(
+      kind: ScheduledNotificationKind.alarm,
+      ownerId: alarm.id,
+      title: alarm.title,
+      body: alarm.description.isEmpty ? 'Alarm' : alarm.description,
+      fireAt: at,
+      soundPath: alarm.audioFilePath,
+      rings: true,
+      occurrence: occurrence,
+    );
+
+String _dateKey(DateTime at) =>
+    '${at.year.toString().padLeft(4, '0')}-'
+    '${at.month.toString().padLeft(2, '0')}-'
+    '${at.day.toString().padLeft(2, '0')}';
 
 /// Todo alarms as a [NotificationSource]: every alarm item, projected by
 /// [alarmNotifications].
@@ -196,5 +292,37 @@ NotificationSource alarmNotificationSource(TodoRepository repo) =>
       name: 'alarm',
       watch: () => repo.watchByType(TodoItemType.alarm),
       project: alarmNotifications,
+      initial: const [],
+    );
+
+/// Running timers: each rings when it reaches zero, app open or not.
+///
+/// Sample timers are excluded for the same reason sample alarms are.
+List<ScheduledNotification> timerNotifications(
+  List<TodoItem> timers,
+  DateTime now,
+) =>
+    [
+      for (final timer in timers)
+        if (!timer.isDemo &&
+            timer.timerEndsAt != null &&
+            timer.timerEndsAt!.isAfter(now))
+          ScheduledNotification(
+            kind: ScheduledNotificationKind.timer,
+            ownerId: timer.id,
+            title: timer.title,
+            body: "Time's up",
+            fireAt: timer.timerEndsAt!,
+            soundPath: timer.audioFilePath,
+            rings: true,
+          ),
+    ];
+
+/// Timers as a [NotificationSource], projected by [timerNotifications].
+NotificationSource timerNotificationSource(TodoRepository repo) =>
+    StreamNotificationSource<List<TodoItem>>(
+      name: 'timer',
+      watch: () => repo.watchByType(TodoItemType.timer),
+      project: timerNotifications,
       initial: const [],
     );

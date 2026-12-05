@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:chronosky/domain/repeat_days.dart';
+
 /// Type of todo item.
 enum TodoItemType { note, timer, list, alarm }
 
@@ -76,6 +78,28 @@ class TodoItem {
   /// actually go off on the user's phone.
   final bool isDemo;
 
+  /// v14: the weekdays an alarm repeats on ([RepeatDays.mask]); 0 for a
+  /// one-shot alarm. For a repeating alarm [scheduledAt] is the anchor: its
+  /// time of day is when it rings, and it never switches itself off.
+  final int repeatDays;
+
+  /// v14: when a running timer reaches zero, or null when it is not running.
+  /// Persisted so the timer rings with the app closed and shows the right
+  /// time when reopened.
+  final DateTime? timerEndsAt;
+
+  /// v14: seconds left on a paused timer, or null when not paused.
+  final int? timerRemainingSeconds;
+
+  /// The repeat days as a value.
+  RepeatDays get repeat => RepeatDays.fromStored(repeatDays);
+
+  /// Whether this is a repeating alarm.
+  bool get repeats => repeatDays != 0;
+
+  /// Whether this timer is counting down.
+  bool get timerRunning => timerEndsAt != null;
+
   TodoItem({
     required this.id,
     required this.title,
@@ -90,6 +114,9 @@ class TodoItem {
     this.scheduledAt,
     this.enabled = true,
     this.isDemo = false,
+    this.repeatDays = 0,
+    this.timerEndsAt,
+    this.timerRemainingSeconds,
   }) : updatedAt = updatedAt ?? createdAt {
     assert(title.isNotEmpty && title.length <= 200,
         'Title must be 1-200 characters',);
@@ -109,6 +136,10 @@ class TodoItem {
     DateTime? scheduledAt,
     bool? enabled,
     bool? isDemo,
+    int? repeatDays,
+    DateTime? timerEndsAt,
+    int? timerRemainingSeconds,
+    bool clearTimer = false,
   }) {
     return TodoItem(
       id: id ?? this.id,
@@ -124,6 +155,15 @@ class TodoItem {
       scheduledAt: scheduledAt ?? this.scheduledAt,
       enabled: enabled ?? this.enabled,
       isDemo: isDemo ?? this.isDemo,
+      repeatDays: repeatDays ?? this.repeatDays,
+      // A timer is in exactly one state: running, paused, or reset (both
+      // null). [clearTimer] resets; setting one field clears the other.
+      timerEndsAt: clearTimer || timerRemainingSeconds != null
+          ? null
+          : timerEndsAt ?? this.timerEndsAt,
+      timerRemainingSeconds: clearTimer || timerEndsAt != null
+          ? null
+          : timerRemainingSeconds ?? this.timerRemainingSeconds,
     );
   }
 
@@ -141,6 +181,9 @@ class TodoItem {
         'scheduledAt': scheduledAt?.toIso8601String(),
         'enabled': enabled,
         'isDemo': isDemo,
+        'repeatDays': repeatDays,
+        'timerEndsAt': timerEndsAt?.toIso8601String(),
+        'timerRemainingSeconds': timerRemainingSeconds,
       };
 
   factory TodoItem.fromJson(Map<String, dynamic> json) {
@@ -171,6 +214,11 @@ class TodoItem {
           : null,
       enabled: (json['enabled'] ?? true) as bool,
       isDemo: (json['isDemo'] ?? false) as bool,
+      repeatDays: (json['repeatDays'] ?? 0) as int,
+      timerEndsAt: json['timerEndsAt'] != null
+          ? DateTime.parse(json['timerEndsAt'] as String)
+          : null,
+      timerRemainingSeconds: json['timerRemainingSeconds'] as int?,
     );
   }
 
@@ -191,7 +239,10 @@ class TodoItem {
           audioFilePath == other.audioFilePath &&
           scheduledAt == other.scheduledAt &&
           enabled == other.enabled &&
-          isDemo == other.isDemo;
+          isDemo == other.isDemo &&
+          repeatDays == other.repeatDays &&
+          timerEndsAt == other.timerEndsAt &&
+          timerRemainingSeconds == other.timerRemainingSeconds;
 
   // Object.hashAll over the checklist to match the listEquals in operator ==;
   // List.hashCode is identity-based. See the note on DayPlan.hashCode.
@@ -210,5 +261,8 @@ class TodoItem {
         scheduledAt,
         enabled,
         isDemo,
+        repeatDays,
+        timerEndsAt,
+        timerRemainingSeconds,
       );
 }

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/domain/clock_time.dart';
 import 'package:chronosky/domain/reminder_lead.dart';
+import 'package:chronosky/domain/reminder_style.dart';
 
 /// Validates the fields common to a task and a template task.
 ///
@@ -76,6 +77,15 @@ class Task {
   /// resetting it.
   final int reminderLeadMinutes;
 
+  /// How the reminder alerts: a notification, or an alarm that rings
+  /// [reminderSound] until stopped.
+  final ReminderStyle reminderStyle;
+
+  /// The song a ringing reminder plays, as stored by `AudioStore`. Empty is
+  /// the device's alarm sound. Kept while [reminderStyle] is notify, so
+  /// switching back to ring restores it.
+  final String reminderSound;
+
   Task({
     required this.id,
     required this.title,
@@ -91,6 +101,8 @@ class Task {
     this.completed = false,
     this.reminderEnabled = false,
     this.reminderLeadMinutes = defaultReminderLeadMinutes,
+    this.reminderStyle = ReminderStyle.notify,
+    this.reminderSound = '',
   }) {
     assert(title.isNotEmpty && title.length <= 200,
         'Title must be 1-200 characters',);
@@ -130,6 +142,8 @@ class Task {
     bool completed = false,
     bool reminderEnabled = false,
     int reminderLeadMinutes = defaultReminderLeadMinutes,
+    ReminderStyle reminderStyle = ReminderStyle.notify,
+    String reminderSound = '',
   }) {
     final failure = validateTaskFields(
       title: title,
@@ -157,6 +171,8 @@ class Task {
         completed: completed,
         reminderEnabled: reminderEnabled,
         reminderLeadMinutes: reminderLeadMinutes,
+        reminderStyle: reminderStyle,
+        reminderSound: reminderSound,
       ),
     );
   }
@@ -176,6 +192,8 @@ class Task {
     bool? completed,
     bool? reminderEnabled,
     int? reminderLeadMinutes,
+    ReminderStyle? reminderStyle,
+    String? reminderSound,
   }) {
     return Task(
       id: id ?? this.id,
@@ -192,6 +210,8 @@ class Task {
       completed: completed ?? this.completed,
       reminderEnabled: reminderEnabled ?? this.reminderEnabled,
       reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
+      reminderStyle: reminderStyle ?? this.reminderStyle,
+      reminderSound: reminderSound ?? this.reminderSound,
     );
   }
 
@@ -210,6 +230,8 @@ class Task {
         'completed': completed,
         'reminderEnabled': reminderEnabled,
         'reminderLeadMinutes': reminderLeadMinutes,
+        'reminderStyle': reminderStyle.name,
+        'reminderSound': reminderSound,
       };
 
   factory Task.fromJson(Map<String, dynamic> json) {
@@ -238,6 +260,8 @@ class Task {
       reminderEnabled: (json['reminderEnabled'] ?? false) as bool,
       reminderLeadMinutes:
           (json['reminderLeadMinutes'] ?? defaultReminderLeadMinutes) as int,
+      reminderStyle: ReminderStyle.fromName(json['reminderStyle'] as String?),
+      reminderSound: (json['reminderSound'] ?? '') as String,
     );
   }
 
@@ -259,7 +283,9 @@ class Task {
           sourceTemplateId == other.sourceTemplateId &&
           completed == other.completed &&
           reminderEnabled == other.reminderEnabled &&
-          reminderLeadMinutes == other.reminderLeadMinutes;
+          reminderLeadMinutes == other.reminderLeadMinutes &&
+          reminderStyle == other.reminderStyle &&
+          reminderSound == other.reminderSound;
 
   @override
   int get hashCode =>
@@ -276,5 +302,7 @@ class Task {
       sourceTemplateId.hashCode ^
       completed.hashCode ^
       reminderEnabled.hashCode ^
-      reminderLeadMinutes.hashCode;
+      reminderLeadMinutes.hashCode ^
+      reminderStyle.hashCode ^
+      reminderSound.hashCode;
 }

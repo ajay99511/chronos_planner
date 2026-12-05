@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/alarm_scheduler_service.dart';
 import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/local_scheduled_notifier.dart';
@@ -14,6 +15,7 @@ import 'package:chronosky/core/services/device_receipt_capture.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/receipt_capture.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
+import 'package:chronosky/core/services/package_alarm_ringer.dart';
 import 'package:chronosky/core/services/purchase_reminders.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/task_reminders.dart';
@@ -153,11 +155,23 @@ void main() async {
 
   final audioStore = AudioStore(logger);
 
+  // Rings alarms, timers and ringing reminders with the OS (ADR 0017).
+  // Initialised before the first frame so that when an alarm opens the app
+  // over the lock screen, the ringing alarm is already known and the alarm
+  // screen shows at once. A failure is logged, not fatal: the app still runs,
+  // and the coordinator logs every arm that fails.
+  final ringer = PackageAlarmRinger(logger);
+  try {
+    await ringer.initialise();
+  } catch (e, stackTrace) {
+    logger.error('Could not initialise the alarm ringer', e, stackTrace);
+  }
+
   // Reclaims sounds nothing points at any more. Deliberately after startup
   // rather than on delete: sounds are content-addressed, so several tasks can
   // share one file and "delete mine" would take it from the others. Fired
   // without awaiting — the app must not wait on housekeeping to show a frame.
-  unawaited(_sweepUnusedSounds(deps.todoRepo, audioStore, logger));
+  unawaited(_sweepUnusedSounds(deps.todoRepo, deps.db, audioStore, logger));
 
   // Sample purchases for the Returns tab, once per install. Here rather than
   // in SettingsProvider beside the Workspace samples so that settings does
@@ -178,27 +192,32 @@ void main() async {
       prefRepo: deps.prefRepo,
       purchaseRepo: deps.purchaseRepo,
       audioStore: audioStore,
+      ringer: ringer,
       logger: logger,
     ),
   );
 }
 
-/// Deletes saved sounds no todo item references.
+/// Deletes saved sounds nothing references: no todo item (alarms, timers),
+/// and no task or plan task's ringing reminder.
 ///
-/// Reads the todo list once rather than subscribing: this is a one-off at
-/// startup, and a long-lived subscription would re-sweep on every edit for no
-/// benefit. Failures are logged and swallowed — reclaiming disk space must
-/// never stop the app from starting.
+/// Reads once rather than subscribing: this is a one-off at startup, and a
+/// long-lived subscription would re-sweep on every edit for no benefit.
+/// Failures are logged and swallowed — reclaiming disk space must never stop
+/// the app from starting, and a sound kept by mistake costs only space.
 Future<void> _sweepUnusedSounds(
   TodoRepository todoRepo,
+  AppDatabase db,
   AudioStore audioStore,
   Logger logger,
 ) async {
   try {
     final items = await todoRepo.watchTodos().first;
-    await audioStore.sweepUnreferenced(
-      items.map((item) => item.audioFilePath),
-    );
+    final reminderSounds = await db.referencedReminderSounds();
+    await audioStore.sweepUnreferenced([
+      ...items.map((item) => item.audioFilePath),
+      ...reminderSounds,
+    ]);
   } catch (e, stackTrace) {
     logger.error('Could not sweep unused sounds', e, stackTrace);
   }
@@ -247,6 +266,7 @@ class MyApp extends StatelessWidget {
   final PreferenceRepository prefRepo;
   final PurchaseRepository purchaseRepo;
   final AudioStore audioStore;
+  final AlarmRinger ringer;
   final Logger logger;
 
   const MyApp({
@@ -257,6 +277,7 @@ class MyApp extends StatelessWidget {
     required this.prefRepo,
     required this.purchaseRepo,
     required this.audioStore,
+    required this.ringer,
     required this.logger,
   });
 
@@ -297,8 +318,12 @@ class MyApp extends StatelessWidget {
           lazy: false,
         ),
         ChangeNotifierProvider(
-          create: (_) =>
-              AlarmSchedulerService(todoRepo, logger, audioStore: audioStore),
+          create: (_) => AlarmSchedulerService(
+            todoRepo,
+            logger,
+            audioStore: audioStore,
+            ringer: ringer,
+          ),
           lazy: false, // Alarms must arm at startup, not on first UI access.
         ),
         ChangeNotifierProvider(
@@ -309,12 +334,14 @@ class MyApp extends StatelessWidget {
           create: (_) => NotificationCoordinator(
             sources: [
               alarmNotificationSource(todoRepo),
+              timerNotificationSource(todoRepo),
               taskReminderSource(scheduleRepo),
               purchaseNotificationSource(purchaseRepo),
             ],
             prefRepo: prefRepo,
             logger: logger,
             notifier: LocalScheduledNotifier(logger),
+            ringer: ringer,
           ),
           // Must arm at startup, not on first UI access: a user who never
           // opens the Tasks tab still expects their reminders.

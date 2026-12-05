@@ -44,3 +44,4 @@ anyone who actually knows.
 | [0014](0014-demo-data.md) | Sample content is flagged and filtered, never deleted | Accepted |
 | [0015](0015-purchase-return-and-warranty-reminders.md) | Return and warranty deadlines, as a third notification source | Accepted |
 | [0016](0016-receipt-import-on-device.md) | Receipts are read on the device, and confirmed before saving | Accepted |
+| [0017](0017-alarms-ring-with-the-os.md) | Alarms, timers and ringing reminders ring with the OS, in one Alarms list | Accepted |

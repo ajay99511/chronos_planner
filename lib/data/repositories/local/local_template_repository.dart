@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import 'package:chronosky/domain/reminder_style.dart';
+
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/data/repositories/local/db_guard.dart';
 import 'package:chronosky/data/models/plan_template_model.dart' as domain;
@@ -189,6 +191,8 @@ class LocalTemplateRepository implements TemplateRepository {
       estimatedCost: dbTask.estimatedCost,
       reminderEnabled: dbTask.reminderEnabled,
       reminderLeadMinutes: dbTask.reminderLeadMinutes,
+      reminderStyle: ReminderStyle.fromName(dbTask.reminderStyle),
+      reminderSound: dbTask.reminderSound,
     );
   }
 
@@ -209,6 +213,8 @@ class LocalTemplateRepository implements TemplateRepository {
       estimatedCost: Value(task.estimatedCost),
       reminderEnabled: Value(task.reminderEnabled),
       reminderLeadMinutes: Value(task.reminderLeadMinutes),
+      reminderStyle: Value(task.reminderStyle.name),
+      reminderSound: Value(task.reminderSound),
     );
   }
 }
