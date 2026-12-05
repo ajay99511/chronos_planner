@@ -4,8 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// OCR returns a receipt's names and prices as separate column blocks; the
 /// parser needs them back on one printed row.
 void main() {
+  /// A fragment ten pixels wide per character, twenty high.
   OcrFragment at(String text, double left, double top, [double height = 20]) =>
-      OcrFragment(text: text, left: left, top: top, bottom: top + height);
+      OcrFragment(
+        text: text,
+        left: left,
+        top: top,
+        right: left + text.length * 10,
+        bottom: top + height,
+      );
 
   test('a name column and a price column become rows again', () {
     // Delivered in block order — every name first, then every price — the
@@ -41,9 +48,38 @@ void main() {
 
   test('fragments on one row read left to right', () {
     expect(
-      rowsFromFragments([at('world', 200, 50), at('hello', 10, 52)]),
+      rowsFromFragments([at('world', 70, 50), at('hello', 10, 52)]),
       ['hello world'],
     );
+  });
+
+  test('columns side by side stay separate lines', () {
+    // An order page: address, payment and summary columns on one row. A
+    // price still joins the label to its left, however far right it is.
+    final rows = rowsFromFragments([
+      at('100 Main St', 50, 240),
+      at('Gift Card', 570, 241),
+      at('Subtotal:', 1010, 245),
+      at(r'$79.98', 1350, 243),
+    ]);
+
+    expect(rows, ['100 Main St', 'Gift Card', r'Subtotal: $79.98']);
+  });
+
+  test('a gap taller than a line becomes a paragraph break', () {
+    // A wrapped name (no gap) under a delivery note (a gap).
+    final rows = rowsFromFragments([
+      at('Package was left in a locker', 50, 100),
+      at('Rose gold watch, lavender', 220, 150),
+      at('dial, crystal bezel', 220, 175),
+    ]);
+
+    expect(rows, [
+      'Package was left in a locker',
+      '',
+      'Rose gold watch, lavender',
+      'dial, crystal bezel',
+    ]);
   });
 
   test('blank fragments and no fragments yield nothing', () {

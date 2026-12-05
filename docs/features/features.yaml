@@ -106,7 +106,7 @@ features:
       alarms, each a TodoItem. Owns creating, editing, completing, sorting and
       deleting items. Timer running and alarm firing are their own features.
     entry: Tasks tab; new-item sheet; item detail screen
-    depends_on: [alarm-audio, timers, notifications, demo-data]
+    depends_on: [alarm-audio, timers, alarms, notifications, demo-data]
     files:
       - lib/ui/screens/todo_list_view.dart
       - lib/ui/screens/todo_detail_screen.dart
@@ -123,35 +123,51 @@ features:
     name: Countdown timers
     area: act
     summary: >
-      Runs a timer item as a full-screen countdown, keeps the screen awake
-      while it runs, and plays the item's sound when it ends.
+      Runs a timer item as a full-screen countdown and keeps the screen awake
+      while it runs. The run state is saved on the item, so a running timer
+      rings with the OS when it ends even with the app closed (Android, iOS),
+      and reopening it shows the right time; elsewhere it plays the item's
+      sound in the app.
     entry: Tasks tab -> timer item -> start
-    depends_on: [workspace, alarm-audio]
+    depends_on: [workspace, alarm-audio, alarms]
     files:
       - lib/ui/screens/timer_view.dart
+    tests:
+      - test/ui/timer_view_test.dart
+    adrs: [17]
 
   - id: alarms
-    name: Alarms (in-app ringing)
+    name: Alarms & the Alarms list
     area: act
     summary: >
-      The in-app half of alarm delivery. While the app runs it arms the next
-      enabled alarm on a wall-clock timer, fires it once (then disarms it),
-      loops its sound until dismissed and drives the ringing overlay, and
-      re-arms against the wall clock on resume so missed alarms are reported
-      by name. The OS half -- firing with the app closed and surviving a
-      reboot -- is owned by Notification delivery. Sample alarms never ring.
-    entry: Tasks tab -> alarm item; ringing overlay
-    depends_on: [workspace, alarm-audio]
+      One list of everything that will go off: regular alarms (once or on
+      chosen weekdays, with a song), the reminders on this week's scheduled
+      tasks, and running timers -- each labelled by kind, with a switch,
+      filter chips (All, Alarms, Reminders, Timers), sorting (next to ring,
+      latest first, time of day, recently added) and Today / Tomorrow / Later
+      groups. Tapping edits in place: an alarm's time, repeat days and song;
+      a task's reminder; a timer opens. Also the in-app ringing screen with
+      Stop and Snooze. Where the OS rings (Android, iOS) it mirrors what the
+      ringer is ringing and switches off one-shot alarms it rang; elsewhere it
+      arms the next alarm in-process, loops its sound and reports missed ones.
+      Sample alarms never ring.
+    entry: Tasks tab -> Alarms; ringing screen
+    depends_on: [workspace, alarm-audio, notifications, schedule, task-reminders, timers]
     files:
       - lib/core/services/alarm_scheduler_service.dart
+      - lib/core/services/alarm_list.dart
+      - lib/ui/widgets/alarms_panel.dart
+      - lib/ui/widgets/repeat_days_picker.dart
     tests:
       - test/core/alarm_scheduler_service_test.dart
-    adrs: [6, 10]
+      - test/core/alarm_list_test.dart
+      - test/ui/alarms_panel_test.dart
+    adrs: [6, 10, 17]
     risk: >
       Fails silently -- an alarm that does not arrive looks identical to one
-      never set. The two delivery paths are coupled by ADR 0010, not by an
-      import, so `impact` will not connect them: change alarm timing here and
-      re-check Notification delivery too. Verify on a device with the app
+      never set. The two delivery paths are coupled by ADR 0010/0017, not by
+      an import, so `impact` will not connect them: change alarm timing here
+      and re-check Notification delivery too. Verify on a device with the app
       killed and after a reboot.
 
   - id: alarm-audio
@@ -188,19 +204,21 @@ features:
     name: Per-task reminders
     area: remind
     summary: >
-      A scheduled task can notify a chosen lead time before it starts (at
-      start, 5-60 minutes). Off by default; armed from the task panel or the
-      add sheet and shown as a pill on the card. Completed, deleted or started
-      tasks are never reminded about.
+      A scheduled task or plan task can remind a chosen lead time before it
+      starts (at start, 5-60 minutes), either as a notification (Notify) or as
+      an alarm that rings a chosen song until stopped (Ring). Off by default;
+      armed from the task panel or the add sheet and shown as a pill on the
+      card. Completed, deleted or started tasks are never reminded about.
     entry: Reminder control on task detail / add-task sheet; pill on task card
-    depends_on: [schedule, notifications]
+    depends_on: [schedule, notifications, alarm-audio]
     files:
       - lib/core/services/task_reminders.dart
       - lib/ui/widgets/reminder_control.dart
+      - lib/ui/widgets/song_picker.dart
     tests:
       - test/core/task_reminders_test.dart
       - test/ui/reminder_control_test.dart
-    adrs: [12]
+    adrs: [12, 17]
     risk: >
       Delivery cannot be proven by unit tests; verify on a device with the app
       closed.
@@ -220,9 +238,11 @@ features:
       to mark returned or kept (with undo); editable store presets labelled
       "typical"; sample purchases that never notify. Add from a receipt:
       scan a paper receipt or pick a photo (on-device OCR, Android and iOS),
-      import a PDF invoice, or paste an order email; a review screen shows
-      the detected store, date, typical window and items, and nothing is
-      saved until confirmed.
+      import a PDF (scanned or image-only PDFs are OCR'd too), or paste an
+      order email or page; per-retailer templates over one shared engine; a
+      review screen shows the detected store, dates, each item's printed
+      return date and the typical window, and nothing is saved until
+      confirmed.
     entry: Returns tab
     depends_on: [demo-data, notifications]
     files:
@@ -233,6 +253,7 @@ features:
       - lib/data/receipts/ocr_layout.dart
       - lib/data/receipts/receipt_import.dart
       - lib/data/receipts/receipt_parser.dart
+      - lib/data/receipts/retailer_templates.dart
       - lib/data/seeds/demo_purchases.dart
       - lib/data/seeds/store_presets.dart
       - lib/data/repositories/purchase_repository.dart
@@ -250,6 +271,7 @@ features:
       - test/ui/purchases_view_test.dart
       - test/ui/return_window_hint_test.dart
       - test/ui/receipt_import_test.dart
+      - test/data/receipts/amazon_order_page_test.dart
       - test/data/receipts/ocr_layout_test.dart
       - test/data/receipts/receipt_import_test.dart
       - test/data/receipts/receipt_parser_test.dart
@@ -278,7 +300,11 @@ features:
       closed and survive a reboot, reconciles what should be scheduled
       against what is (one owner, replaced wholesale), asks for permission
       at the first moment it has a visible reason, degrades plainly when
-      denied, and plays the chosen reminder tone for ten seconds.
+      denied, and plays the chosen reminder tone for ten seconds. Items that
+      ring (alarms, repeating alarms, running timers, task reminders set to
+      ring) go to the alarm ringer instead: a looping song at alarm volume,
+      over the lock screen, with Stop and Snooze, app closed or not and after
+      a reboot (Android, iOS; notifications elsewhere).
     entry: Permission banner; Settings -> reminder sound
     depends_on: [workspace]
     files:
@@ -287,20 +313,26 @@ features:
       - lib/core/services/scheduled_notification.dart
       - lib/core/services/scheduled_notifier.dart
       - lib/core/services/local_scheduled_notifier.dart
+      - lib/core/services/alarm_ringer.dart
+      - lib/core/services/package_alarm_ringer.dart
       - lib/ui/widgets/notification_permission_banner.dart
     tests:
       - test/core/notification_coordinator_test.dart
       - test/core/notification_source_test.dart
       - test/core/local_scheduled_notifier_test.dart
       - test/core/scheduled_notification_test.dart
+      - test/core/alarm_ringer_test.dart
     assets:
       - android/app/src/main/AndroidManifest.xml
       - android/app/src/main/res/raw/reminder_*.wav
       - tool/generate_reminder_tones.py
       - android/app/unlicensed-audio.txt
-    adrs: [10, 12, 13]
+    adrs: [10, 12, 13, 17]
     risk: >
-      Renaming a ReminderTone orphans an Android notification channel on
+      Ringing depends on package:alarm's foreground service and on
+      AlarmManager; only a device proves it (app killed, after reboot, Doze,
+      full-screen permission refused). Renaming a ScheduledNotificationKind
+      changes every alarm id. Renaming a ReminderTone orphans an Android notification channel on
       users' devices; channels are immutable once created.
 
   # --- Reflect --------------------------------------------------------------

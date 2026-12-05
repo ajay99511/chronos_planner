@@ -116,34 +116,33 @@ void main() {
       // If the default were the device sound, the headline behaviour would be
       // off until the user went looking for it in Settings.
       expect(ReminderTone.fallback.ringsForTenSeconds, isTrue);
-      expect(ReminderTone.fallback, ReminderTone.naruto);
+      expect(ReminderTone.fallback, ReminderTone.chime);
     });
 
-    test('a licensed tone remains for when the music is pulled', () {
-      // The music tones are bundled for development only. Removing them before
-      // release must leave a ten-second tone to fall back to.
-      expect(
-        ReminderTone.values
-            .where((t) => t.licenceCleared && t.ringsForTenSeconds),
-        isNotEmpty,
-      );
-    });
-
-    test('the release guard lists exactly the uncleared tones', () {
+    test('no bundled audio is on the unlicensed list', () {
       // build.gradle.kts refuses to build a release while any file in this
-      // list is still bundled. If the list and the enum drift apart, either a
-      // cleared tone blocks releases or an uncleared one ships.
+      // list is still bundled. Failing here catches it in CI, long before a
+      // release build is attempted.
       final listed = File(p.join('android', 'app', 'unlicensed-audio.txt'))
           .readAsLinesSync()
           .map((l) => l.trim())
-          .where((l) => l.isNotEmpty && !l.startsWith('#'))
-          .toSet();
-      final uncleared = ReminderTone.values
-          .where((t) => !t.licenceCleared)
-          .map((t) => '${t.resource}.wav')
-          .toSet();
+          .where((l) => l.isNotEmpty && !l.startsWith('#'));
+      final raw = p.join('android', 'app', 'src', 'main', 'res', 'raw');
 
-      expect(listed, uncleared);
+      expect(
+        listed.where((name) => File(p.join(raw, name)).existsSync()),
+        isEmpty,
+      );
+    });
+
+    test('a retired tone falls back and keeps no channel id in use', () {
+      for (final suffix in retiredToneChannelSuffixes) {
+        expect(
+          ReminderTone.values.map((t) => t.channelSuffix),
+          isNot(contains(suffix)),
+        );
+      }
+      expect(ReminderTone.fromName('naruto'), ReminderTone.fallback);
     });
 
     test('exactly one tone defers to the device', () {

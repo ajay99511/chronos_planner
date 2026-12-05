@@ -1,0 +1,85 @@
+# 0017 — Alarms, timers and ringing reminders ring with the OS
+
+**Status:** Accepted. Extends [0010](0010-android-first-os-level-alarms.md),
+[0012](0012-task-reminders.md) and [0013](0013-reminder-tones.md); takes up
+0010's deferred option C (full-screen alarms).
+
+**Decision:** Anything that should *ring* — an alarm, a running timer, and a
+task reminder whose style is "Ring" — is armed with the operating system
+through `package:alarm` (5.15, MIT): `AlarmManager.setAlarmClock` to fire on
+time through Doze, and a foreground service that loops the chosen song at
+alarm volume, over the lock screen, with Stop and Snooze, whether or not the
+app is running and after a reboot. Everything else stays a notification.
+`NotificationCoordinator` remains the single owner of the schedule and splits
+it by `ScheduledNotification.rings`.
+
+## Context
+
+The product owner asked for task reminders that ring a selected song, for
+those reminders to sit in the Alarms section beside regular alarms with a
+toggle and sorting, and for alarms and timers to work with the app closed
+"the way the system actually works". What existed:
+
+- Alarms reached the OS only as a notification: the channel's short default
+  sound, no looping, no lock-screen screen, no Snooze, no repeat days. The
+  user's chosen song played only if the app was open.
+- Timers ran on an in-process `Timer`, so closing the app lost them.
+- Task reminders were ten-second nudges and never appeared in the Alarms tab.
+
+Three decisions were the product owner's and were asked: a real alarm engine
+over louder notifications; per-task Notify or Ring; repeat days now.
+
+## Options
+
+| Option | Value | Risk | Verdict |
+|---|---|---|---|
+| **A. `package:alarm`** | Plays any audio file (so the user's own song), loops, full-screen over the lock screen, Stop and Snooze, survives kill and reboot, Doze-exempt via `setAlarmClock`. | A dependency with a foreground service and five merged permissions. Android and iOS only; on iOS a killed app shows only a notification (an Apple limit). Play allows full-screen intents for apps whose core function includes alarms. | **Chosen** |
+| B. Insistent notifications (`FLAG_INSISTENT`, alarm usage) | No new dependency. | Channel sound must be a bundled raw resource: no user songs. No full-screen screen, no Snooze without a background isolate. Not how a clock app behaves. | Rejected |
+| C. `android_alarm_manager_plus` + own audio service | Full control. | A background isolate with its own DB connection and our own foreground service: most code, most native risk. | Rejected |
+
+## Design
+
+- **One owner, two queues.** Sources project to `ScheduledNotification`;
+  `rings` items go to `AlarmRinger`, the rest to `ScheduledNotifier`. Where
+  the ringer is unsupported (desktop, tests) ringing items fall back to the
+  alarm notification channel, so nothing is lost.
+- **Sync never silences.** `planRingerSync` (pure, tested) arms what is new
+  or changed, leaves identical alarms alone, and stops what is no longer
+  wanted — **except** an alarm that is ringing, or one that was snoozed
+  (its platform time moved away from the original due time stored in its
+  payload, and is still ahead). A one-shot alarm is switched off when it
+  rings; that change must not stop the ring.
+- **Repeat days without platform repeats.** Neither platform repeats here,
+  so each occurrence in the next 14 days is armed separately, with the date
+  in its identity, and topped up on every sync. A weekday alarm keeps ringing
+  for two weeks even if the app is never opened.
+- **Timers persist.** `timer_ends_at` / `timer_remaining_seconds` on the
+  item: a running timer is a ringing item at its end time, so it rings with
+  the app closed and shows the right time when reopened.
+- **Songs** are copied into app storage by `AudioStore` and passed as the
+  relative path, which the plugin resolves against the documents directory
+  on both platforms. No storage permission; the plugin's
+  `READ_EXTERNAL_STORAGE` is removed from the merged manifest. A missing
+  file rings the device's alarm sound instead of nothing.
+- **In-app.** Where the ringer rings, `AlarmSchedulerService` stops ringing
+  in-process (no double sound), mirrors the ringer's ringing alarm for the
+  alarm screen with Stop and Snooze, and switches off passed one-shot alarms
+  without calling them missed — the OS rang them.
+- **Schema v14**, additive and defaulted: `reminder_style`
+  (`notify`/`ring`) and `reminder_sound` on `tasks` and `template_tasks`;
+  `repeat_days`, `timer_ends_at`, `timer_remaining_seconds` on `todo_items`.
+  Existing reminders stay `notify`: an upgrade makes nothing louder.
+
+## Consequences
+
+- An alarm now behaves like the phone's clock app, and a task can too.
+- The startup sound sweep also counts task and plan reminder songs, or it
+  would delete them.
+- **Deleting an alarm while it is snoozed** does not cancel the snooze: the
+  snoozed copy rings once more. Accepted; closing it needs the ringer to know
+  every owner id.
+- **No auto-silence.** A ringing alarm rings until stopped, as the user's
+  own song. A cap would need native work in the plugin.
+- **Unverified here:** all ringing behaviour needs a device — kill the app,
+  reboot, Doze, full-screen permission refused, a song file deleted, iOS
+  killed. The decisions are unit-tested; the platform calls are not.

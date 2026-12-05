@@ -5,12 +5,14 @@ import 'package:file_picker/file_picker.dart';
 
 import 'dart:io';
 
+import 'package:chronosky/domain/repeat_days.dart';
 import 'package:chronosky/core/services/alarm_output.dart';
 import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/providers/todo_provider.dart';
 import 'package:chronosky/data/models/todo_item_model.dart' as domain;
+import 'package:chronosky/ui/widgets/repeat_days_picker.dart';
 
 /// Bottom sheet dialog for creating Notes, Timers, Alarms, or Lists.
 ///
@@ -50,6 +52,7 @@ class _NewItemSheetState extends State<NewItemSheet> {
   // Alarm
   DateTime? _alarmDate;
   TimeOfDay? _alarmTime;
+  RepeatDays _alarmRepeat = RepeatDays.never;
 
   // List
   final List<String> _checklistItems = [];
@@ -160,18 +163,26 @@ class _NewItemSheetState extends State<NewItemSheet> {
         );
         break;
       case 2: // Alarm
-        final date = _alarmDate;
+        final repeats = _alarmRepeat.isNotEmpty;
+        // A repeating alarm needs only a time: it starts from today.
+        final date = _alarmDate ?? (repeats ? DateTime.now() : null);
         final time = _alarmTime;
         if (date == null || time == null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Pick a date and time for the alarm')),
+            SnackBar(
+              content: Text(
+                repeats
+                    ? 'Pick a time for the alarm'
+                    : 'Pick a date and time for the alarm',
+              ),
+            ),
           );
           return;
         }
         final scheduledAt = DateTime(
           date.year, date.month, date.day, time.hour, time.minute,
         );
-        if (!scheduledAt.isAfter(DateTime.now())) {
+        if (!repeats && !scheduledAt.isAfter(DateTime.now())) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Alarm time must be in the future')),
           );
@@ -182,6 +193,7 @@ class _NewItemSheetState extends State<NewItemSheet> {
           description: desc,
           scheduledAt: scheduledAt,
           audioFilePath: _audioFilePath ?? '',
+          repeatDays: _alarmRepeat.mask,
         );
         createdAlarm = true;
         break;
@@ -488,7 +500,10 @@ class _NewItemSheetState extends State<NewItemSheet> {
     final time = _alarmTime;
     return [
       const Divider(color: Colors.white10, height: 32),
-      Text('Alarm Date & Time', style: AppTextStyles.subtitle),
+      Text(
+        _alarmRepeat.isEmpty ? 'Alarm Date & Time' : 'Alarm Time',
+        style: AppTextStyles.subtitle,
+      ),
       const SizedBox(height: AppSpacing.sm),
       Row(
         children: [
@@ -510,6 +525,13 @@ class _NewItemSheetState extends State<NewItemSheet> {
             ),
           ),
         ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      Text('Repeat', style: AppTextStyles.subtitle),
+      const SizedBox(height: AppSpacing.sm),
+      RepeatDaysPicker(
+        value: _alarmRepeat,
+        onChanged: (days) => setState(() => _alarmRepeat = days),
       ),
       const SizedBox(height: AppSpacing.lg),
       Text(

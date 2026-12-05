@@ -85,4 +85,28 @@ void main() {
       );
     });
   });
+
+  group('printedWindowDays', () {
+    test('reaches exactly the printed day', () {
+      final start = CalendarDate(2026, 11, 24);
+      final returnBy = CalendarDate(2027, 1, 31);
+      final days = printedWindowDays(start: start, returnBy: returnBy)!;
+
+      expect(days, 68);
+      expect(start.addDays(days), returnBy);
+    });
+
+    test('a date before the start or over a year away is not a window', () {
+      final start = CalendarDate(2026, 11, 24);
+      expect(printedWindowDays(start: start, returnBy: start), isNull);
+      expect(
+        printedWindowDays(start: start, returnBy: CalendarDate(2026, 11, 1)),
+        isNull,
+      );
+      expect(
+        printedWindowDays(start: start, returnBy: start.addDays(366)),
+        isNull,
+      );
+    });
+  });
 }

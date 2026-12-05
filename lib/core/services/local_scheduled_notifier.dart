@@ -80,7 +80,9 @@ class LocalScheduledNotifier implements ScheduledNotifier {
     ReminderTone reminderTone,
   ) =>
       switch (kind) {
-        ScheduledNotificationKind.alarm => _alarmChannel,
+        ScheduledNotificationKind.alarm ||
+        ScheduledNotificationKind.timer =>
+          _alarmChannel,
         ScheduledNotificationKind.reminder => _reminderChannel(reminderTone),
         ScheduledNotificationKind.returnLead ||
         ScheduledNotificationKind.returnLastDay ||
@@ -199,7 +201,14 @@ class LocalScheduledNotifier implements ScheduledNotifier {
       // stops using does not disappear — it stays listed under the app's
       // notification settings forever, and a stale channel with no sound is
       // exactly the thing to blame when a tone seems not to work.
-      for (final id in [_legacyReminderChannelId, _legacyDeadlineChannelId]) {
+      for (final id in [
+        _legacyReminderChannelId,
+        _legacyDeadlineChannelId,
+        for (final suffix in retiredToneChannelSuffixes) ...[
+          'chronos_reminders_${suffix}_$reminderChannelVersion',
+          'chronos_deadlines_${suffix}_$reminderChannelVersion',
+        ],
+      ]) {
         try {
           await android.deleteNotificationChannel(channelId: id);
         } catch (e) {
@@ -258,6 +267,14 @@ class LocalScheduledNotifier implements ScheduledNotifier {
       // call is only meaningful on 31-32.
       _logger.warning('Exact-alarm permission request failed: $e');
     }
+    try {
+      // Android 14+ only lets an app show an alarm over the lock screen with
+      // this grant. Refused, an alarm still rings — as a heads-up
+      // notification instead of a full-screen one.
+      await android.requestFullScreenIntentPermission();
+    } catch (e) {
+      _logger.warning('Full-screen alert permission request failed: $e');
+    }
     return granted;
   }
 
@@ -305,8 +322,12 @@ class LocalScheduledNotifier implements ScheduledNotifier {
     ScheduledNotification item,
     ReminderTone reminderTone,
   ) {
-    final isAlarm = item.kind == ScheduledNotificationKind.alarm;
-    final channel = channelFor(item.kind, reminderTone);
+    // A ringing item reaches this notifier only where nothing can ring it
+    // (desktop, or no ringer wired): it still goes out as an alarm, so a task
+    // reminder set to ring is never quieter than one set to notify.
+    final isAlarm = item.rings || item.kind == ScheduledNotificationKind.alarm;
+    final channel =
+        isAlarm ? _alarmChannel : channelFor(item.kind, reminderTone);
     return NotificationDetails(
       android: AndroidNotificationDetails(
         channel.id,

@@ -45,6 +45,10 @@ part 'app_database.g.dart';
 /// - **v12→v13**: Added the `Purchases` table for return and warranty
 ///   deadlines. A new table, so it is created rather than rebuilt and is not
 ///   exposed to the `TableMigration` ordering hazard described at v11
+/// - **v13→v14**: Added `reminderStyle`/`reminderSound` to tasks and template
+///   tasks, and `repeatDays`/`timerEndsAt`/`timerRemainingSeconds` to todo
+///   items (ADR 0017). Additive and defaulted, added at the top of
+///   [migration] with v11 and v12
 ///
 /// ## Tables:
 /// | Table | Purpose |
@@ -108,7 +112,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   /// Tables whose child rows could be orphaned while foreign keys were off,
   /// paired with the parent they must reference.
@@ -302,6 +306,17 @@ class AppDatabase extends _$AppDatabase {
     return row.read<int>('cnt');
   }
 
+  /// Every song a task or plan task's ringing reminder points at, so the
+  /// startup sound sweep does not delete one in use.
+  Future<Set<String>> referencedReminderSounds() async {
+    final rows = await customSelect(
+      "SELECT reminder_sound AS s FROM tasks WHERE reminder_sound != '' "
+      'UNION '
+      "SELECT reminder_sound AS s FROM template_tasks WHERE reminder_sound != ''",
+    ).get();
+    return {for (final row in rows) row.read<String>('s')};
+  }
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
@@ -340,6 +355,35 @@ class AppDatabase extends _$AppDatabase {
             // plan would silently drop the reminders set on it.
             await _addReminderColumns('tasks');
             await _addReminderColumns('template_tasks');
+          }
+          if (from < 14) {
+            // Alarms and reminders (ADR 0017). Additive, defaulted, and
+            // added up here with the v11 and v12 columns for the same reason:
+            // the v5 and v10 rebuilds copy into the current Dart shape, and a
+            // column without a source would fail them.
+            for (final table in ['tasks', 'template_tasks']) {
+              await _addColumnIfMissing(
+                table,
+                'reminder_style',
+                "TEXT NOT NULL DEFAULT 'notify'",
+              );
+              await _addColumnIfMissing(
+                table,
+                'reminder_sound',
+                "TEXT NOT NULL DEFAULT ''",
+              );
+            }
+            await _addColumnIfMissing(
+              'todo_items',
+              'repeat_days',
+              'INTEGER NOT NULL DEFAULT 0',
+            );
+            await _addColumnIfMissing('todo_items', 'timer_ends_at', 'INTEGER');
+            await _addColumnIfMissing(
+              'todo_items',
+              'timer_remaining_seconds',
+              'INTEGER',
+            );
           }
           if (from < 12) {
             // Demo-data flag. Also additive, and also added here rather than

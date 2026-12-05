@@ -7,19 +7,27 @@ import 'package:chronosky/data/models/todo_item_model.dart' as domain;
 import 'package:chronosky/data/repositories/preference_repository.dart';
 import 'package:chronosky/data/repositories/todo_repository.dart';
 
-/// Sort orders for the alarm list, persisted across sessions.
+/// How the Alarms list is ordered, persisted across sessions by [name]:
+/// never rename a value.
 enum AlarmSort {
-  /// Soonest alarm first.
-  upcomingAsc,
+  /// What rings next first: the order a clock app uses, grouped by day.
+  upcomingAsc('Next to ring'),
 
-  /// Latest alarm first.
-  upcomingDesc,
+  /// What rings last first.
+  upcomingDesc('Latest first'),
 
-  /// Most recently created first.
-  addedDesc,
+  /// By time of day, whatever the date: the morning alarms together.
+  timeOfDay('Time of day'),
+
+  /// Most recently created first. Reminders and timers have no creation
+  /// time of their own, so they follow, soonest first.
+  addedDesc('Recently added'),
 
   /// Oldest created first.
-  addedAsc,
+  addedAsc('Oldest added');
+
+  const AlarmSort(this.label);
+  final String label;
 }
 
 /// State management for standalone todo items (Notes, Timers, Lists, Alarms).
@@ -58,6 +66,13 @@ class TodoProvider extends ChangeNotifier {
         break;
       case AlarmSort.upcomingDesc:
         sorted.sort((a, b) => byScheduled(b, a));
+        break;
+      case AlarmSort.timeOfDay:
+        int minute(domain.TodoItem t) {
+          final at = t.scheduledAt ?? t.createdAt;
+          return at.hour * 60 + at.minute;
+        }
+        sorted.sort((a, b) => minute(a).compareTo(minute(b)));
         break;
       case AlarmSort.addedDesc:
         sorted.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -244,7 +259,8 @@ class TodoProvider extends ChangeNotifier {
   Future<void> addAlarm(String title,
       {String description = '',
       required DateTime scheduledAt,
-      String audioFilePath = '',}) {
+      String audioFilePath = '',
+      int repeatDays = 0,}) {
     return addTodo(
       domain.TodoItem(
         id: const Uuid().v4(),
@@ -254,6 +270,7 @@ class TodoProvider extends ChangeNotifier {
         itemType: domain.TodoItemType.alarm,
         scheduledAt: scheduledAt,
         audioFilePath: audioFilePath,
+        repeatDays: repeatDays,
       ),
     );
   }

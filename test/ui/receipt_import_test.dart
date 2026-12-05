@@ -45,6 +45,22 @@ Quantity: 2
 Order Total: \$233.25
 ''';
 
+/// An Amazon order page as copied from a browser: one item delivered with a
+/// printed return date, one still on its way.
+const String _amazonOrderPage = '''
+Order placed November 21, 2026 Order # 111-0000001-0000001
+Delivered November 24
+Package was left in a parcel locker
+Rose Gold Watch, Lavender Dial
+Sold by: WatchWorldUSA
+Return or replace items: Eligible through January 31, 2027
+\$39.99
+Now arriving tomorrow
+USB-C Cable 6ft
+Sold by: Anker
+\$9.99
+''';
+
 /// Receipt import, end to end over an in-memory store: choosing a source,
 /// reviewing what was read, and what is saved.
 void main() {
@@ -142,6 +158,35 @@ void main() {
     expect(mouse.returnWindowDays, 30, reason: "Amazon's typical window");
     expect(mouse.notes, 'Order 112-4567890-1234567 · Qty 2 · \$198.00');
     expect(mouse.remindersEnabled, isTrue);
+  });
+
+  testWidgets('an order page keeps each item\'s delivery and return dates',
+      (tester) async {
+    final repo = await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonOrderPage);
+
+    expect(find.textContaining('Return by Jan 31'), findsOneWidget);
+    expect(find.textContaining('Not delivered yet'), findsOneWidget);
+    expect(
+      find.text('1 of 2 items use the last return day printed on the '
+          'receipt instead.'),
+      findsOneWidget,
+    );
+
+    await save(tester);
+
+    final saved = {for (final p in repo.all) p.itemName: p};
+    final watch = saved['Rose Gold Watch, Lavender Dial']!;
+    expect(watch.startDate, CalendarDate(2026, 11, 24));
+    expect(
+      watch.startDate.addDays(watch.returnWindowDays!),
+      CalendarDate(2027, 1, 31),
+      reason: 'the printed last day, not a typical window',
+    );
+    final cable = saved['USB-C Cable 6ft']!;
+    expect(cable.startDate, CalendarDate(2026, 11, 21), reason: 'order date');
+    expect(cable.returnWindowDays, 30, reason: "Amazon's typical window");
   });
 
   testWidgets('a custom window and an unticked item are respected',

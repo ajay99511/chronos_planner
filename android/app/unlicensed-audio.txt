@@ -2,10 +2,7 @@
 #
 # One android/app/src/main/res/raw file name per line. While any listed file
 # is still present, the release guard in build.gradle.kts refuses to build a
-# bundle or release APK. Clear a tone by replacing its audio with licensed
-# material (or deleting it), removing its line here, and setting
-# ReminderTone.licenceCleared to true. test/core/reminder_tone_test.dart keeps
-# this list and the enum in step.
-reminder_naruto.wav
-reminder_itachi.wav
-reminder_pain_electro.wav
+# bundle or release APK, and test/core/reminder_tone_test.dart fails.
+#
+# Empty: every bundled tone is the app's own. The music clips that were once
+# listed here were removed rather than licensed (see ADR 0013).

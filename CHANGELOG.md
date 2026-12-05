@@ -18,25 +18,47 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Alarms ring like a real alarm clock.** Alarms, running timers and any
+  task reminder set to ring now play their song on loop at alarm volume,
+  over the lock screen, with Stop and Snooze (10 minutes), even with
+  Chronos closed and after a restart. On Android they are exempt from
+  battery-saving delays. Desktop keeps notifications; on iOS a closed app
+  shows a notification only.
+- **Repeating alarms.** Pick the days an alarm rings on (Weekdays, Weekends,
+  Every day, or any days). A repeating alarm needs only a time.
+- **Task reminders can ring.** On a scheduled task or a WorkPlan task,
+  choose Notify (a notification) or Ring (an alarm that plays a song you pick
+  until you stop it). Applying a plan keeps the choice. Existing reminders
+  stay Notify.
+- **One Alarms list.** The Alarms tab now lists regular alarms, this week's
+  task reminders and running timers together, each labelled and with its
+  own switch. Filter by kind, sort by next to ring, latest first, time of
+  day or recently added, grouped Today / Tomorrow / Later. Tap to edit an
+  alarm's time, days and song, or a task's reminder. Switching a passed
+  one-shot alarm back on sets it for the next time that comes round.
+- **Timers keep running when the app closes**, ring when they end, and show
+  the right time when reopened.
+
 - **Add purchases from a receipt.** On the Returns tab, scan a paper
-  receipt, pick a photo or screenshot, import a PDF invoice, or paste an
-  order-confirmation email. Chronos reads it on the device (nothing is
+  receipt, pick a photo or screenshot, import a PDF, or paste an order email
+  or order page. Scanned and image-only PDFs (such as an order page saved by
+  a phone scanner) are read too. Chronos reads it on the device (nothing is
   uploaded), recognises Amazon, Walmart, Target, Best Buy, Costco, Apple,
   Home Depot and Lowe's, and suggests the store's typical return window, the
-  purchase or delivery date, and each item. Review and edit everything, untick
-  what you don't want; items already in your list start unticked. The order
-  number, quantity and price go into each purchase's notes. Photo scanning is
-  Android and iOS only; iOS now needs 15.5 or later.
+  purchase date, and each item, including names that wrap over several
+  lines. When the receipt prints a delivery date or a last day to return for
+  an item ("Eligible through January 31, 2027"), that item uses it; items
+  not yet delivered are marked. Review and edit everything, untick what you
+  don't want; items already in your list start unticked. The order number,
+  quantity and price go into each purchase's notes. Photo and scanned-PDF
+  reading is Android and iOS only; iOS now needs 15.5 or later.
 - **See the last return day as you type.** The return-window field shows the
   resulting date ("Last day to return: Fri, Jan 15, 2027") for any custom
   number of days.
 - **More store presets:** Apple (14 days), Home Depot and Lowe's (90 days).
-- **Music reminder tones.** Naruto, Itachi and Pain (electro) join the
-  reminder sounds, ten seconds each with a fade-out; Naruto is the new
-  default. Return and warranty deadlines now use the chosen sound too, still
-  on their own channel. These clips are not licensed for distribution: the
-  Android release build refuses to run until they are licensed, replaced or
-  removed (see `android/app/unlicensed-audio.txt`).
+- **Deadlines use your reminder sound.** Return and warranty reminders now
+  play the sound chosen in Settings, still on their own channel so muting
+  one never mutes the other.
 - **Returns & warranties.** A new Returns tab tracks what you bought against
   its return window and warranty. Adding one takes an item name; the date
   starts at today and the window at 30 days, both editable. The list puts the
@@ -146,6 +168,8 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **A timer's own sound always read as missing** on the in-app path: it
+  opened the stored relative path directly instead of resolving it.
 - **A picked alarm sound stopped working after a while.** The file picker
   returns a path into the app's *cache*, which Android empties whenever it
   wants storage — so a sound you chose worked when you set it and was silently

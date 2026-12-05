@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/core/services/alarm_output.dart';
+import 'package:chronosky/core/services/alarm_ringer.dart';
+import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/alarm_scheduler_service.dart';
 import 'package:chronosky/core/services/logger.dart';
@@ -43,6 +45,34 @@ class _FakeAlarmOutput implements AlarmOutput {
 
   @override
   Future<void> dispose() async => disposed = true;
+}
+
+/// A ringer that rings what the test says is ringing.
+class _FakeRinger implements AlarmRinger {
+  // Closed by the group's tearDown, which the lint cannot see.
+  // ignore: close_sinks
+  final ringingController = StreamController<List<RingingAlarm>>.broadcast();
+  final List<int> stopped = [];
+  final List<int> snoozed = [];
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<void> initialise() async {}
+
+  @override
+  Future<void> sync(List<ScheduledNotification> items) async {}
+
+  @override
+  Stream<List<RingingAlarm>> get ringing => ringingController.stream;
+
+  @override
+  Future<void> stop(int id) async => stopped.add(id);
+
+  @override
+  Future<void> snooze(RingingAlarm alarm, Duration delay) async =>
+      snoozed.add(alarm.id);
 }
 
 void main() {
@@ -453,6 +483,105 @@ void main() {
         subject.retryAttempts,
         AlarmSchedulerService.maxSubscribeRetries,
       );
+    });
+  });
+
+  group('where the OS ringer rings', () {
+    late _FakeRinger ringer;
+
+    AlarmSchedulerService ringerService() => AlarmSchedulerService(
+          repo,
+          const NoOpLogger(),
+          output: output,
+          audioStore: AudioStore(const NoOpLogger(), baseDirectory: audioBase),
+          ringer: ringer,
+          retryBaseDelay: const Duration(milliseconds: 10),
+        );
+
+    setUp(() => ringer = _FakeRinger());
+    tearDown(() => ringer.ringingController.close());
+
+    test('nothing rings in-process: the OS rings it, once', () async {
+      final subject = ringerService();
+      addTearDown(subject.dispose);
+      alarms.add([
+        alarm(
+          at: DateTime.now().subtract(const Duration(seconds: 1)),
+          audioFilePath: wakeSound,
+        ),
+      ]);
+      await pumpEventQueue();
+
+      expect(output.played, isEmpty);
+      expect(subject.ringing, isNull);
+    });
+
+    test('a passed one-shot alarm is switched off without being "missed"',
+        () async {
+      final subject = ringerService();
+      addTearDown(subject.dispose);
+      alarms
+          .add([alarm(at: DateTime.now().subtract(const Duration(hours: 2)))]);
+      await pumpEventQueue();
+
+      expect(subject.missedAlarms, isEmpty, reason: 'the OS rang it');
+      final saved = verify(() => repo.updateTodo(captureAny())).captured;
+      expect((saved.single as TodoItem).enabled, isFalse);
+    });
+
+    test('a repeating alarm is never switched off', () async {
+      final subject = ringerService();
+      addTearDown(subject.dispose);
+      alarms.add([
+        alarm(at: DateTime.now().subtract(const Duration(days: 3)))
+            .copyWith(repeatDays: 0x7f),
+      ]);
+      await pumpEventQueue();
+
+      verifyNever(() => repo.updateTodo(any()));
+    });
+
+    test('mirrors what is ringing, and Stop and Snooze go to the ringer',
+        () async {
+      final subject = ringerService();
+      addTearDown(subject.dispose);
+      const rung = RingingAlarm(
+        id: 42,
+        kind: ScheduledNotificationKind.alarm,
+        ownerId: 'alarm-1',
+        title: 'Wake up',
+        body: 'Alarm',
+      );
+      ringer.ringingController.add([rung]);
+      await pumpEventQueue();
+      expect(subject.rung, rung);
+
+      await subject.snoozeRung();
+      expect(ringer.snoozed, [42]);
+      expect(subject.rung, isNull);
+
+      ringer.ringingController.add([rung]);
+      await pumpEventQueue();
+      await subject.stopRung();
+      expect(ringer.stopped, [42]);
+      expect(subject.rung, isNull);
+    });
+
+    test('a finished timer cannot be snoozed', () async {
+      final subject = ringerService();
+      addTearDown(subject.dispose);
+      ringer.ringingController.add([
+        const RingingAlarm(
+          id: 7,
+          kind: ScheduledNotificationKind.timer,
+          ownerId: 'tea',
+          title: 'Tea',
+          body: "Time's up",
+        ),
+      ]);
+      await pumpEventQueue();
+      await subject.snoozeRung();
+      expect(ringer.snoozed, isEmpty);
     });
   });
 }

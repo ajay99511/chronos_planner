@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:drift/drift.dart';
+
+import 'package:chronosky/domain/reminder_style.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:chronosky/core/result.dart';
@@ -269,6 +271,8 @@ class LocalScheduleRepository implements ScheduleRepository {
       sourceTemplateId: dbTask.sourceTemplateId,
       reminderEnabled: dbTask.reminderEnabled,
       reminderLeadMinutes: dbTask.reminderLeadMinutes,
+      reminderStyle: ReminderStyle.fromName(dbTask.reminderStyle),
+      reminderSound: dbTask.reminderSound,
     );
   }
 
@@ -289,6 +293,8 @@ class LocalScheduleRepository implements ScheduleRepository {
       sourceTemplateId: Value(task.sourceTemplateId),
       reminderEnabled: Value(task.reminderEnabled),
       reminderLeadMinutes: Value(task.reminderLeadMinutes),
+      reminderStyle: Value(task.reminderStyle.name),
+      reminderSound: Value(task.reminderSound),
     );
   }
 }

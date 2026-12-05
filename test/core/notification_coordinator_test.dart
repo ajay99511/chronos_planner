@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:chronosky/core/result.dart';
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
 import 'package:chronosky/core/services/task_reminders.dart';
@@ -9,6 +10,7 @@ import 'package:chronosky/core/services/scheduled_notifier.dart';
 import 'package:chronosky/domain/reminder_tone.dart';
 import 'package:chronosky/data/models/day_plan_model.dart';
 import 'package:chronosky/data/models/todo_item_model.dart';
+import 'package:chronosky/domain/reminder_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -60,6 +62,34 @@ class _FakeNotifier implements ScheduledNotifier {
 
   @override
   Future<void> cancelAll() async => cancelAllCount++;
+}
+
+/// Records what was handed to the alarm ringer.
+class _FakeRinger implements AlarmRinger {
+  _FakeRinger({this.isSupported = true});
+
+  @override
+  final bool isSupported;
+  List<ScheduledNotification> lastSynced = const [];
+  int syncCount = 0;
+
+  @override
+  Future<void> initialise() async {}
+
+  @override
+  Future<void> sync(List<ScheduledNotification> items) async {
+    syncCount++;
+    lastSynced = items;
+  }
+
+  @override
+  Stream<List<RingingAlarm>> get ringing => const Stream.empty();
+
+  @override
+  Future<void> stop(int id) async {}
+
+  @override
+  Future<void> snooze(RingingAlarm alarm, Duration delay) async {}
 }
 
 /// An OS scheduler that is unavailable, as on a platform without support.
@@ -118,6 +148,7 @@ void main() {
 
   NotificationCoordinator coordinator({
     ScheduledNotifier? withNotifier,
+    AlarmRinger? withRinger,
     MockPreferenceRepository? withPrefs,
     Duration retryBaseDelay = const Duration(milliseconds: 10),
   }) =>
@@ -129,6 +160,7 @@ void main() {
         prefRepo: withPrefs,
         logger: const NoOpLogger(),
         notifier: withNotifier ?? notifier,
+        ringer: withRinger,
         retryBaseDelay: retryBaseDelay,
       );
 
@@ -244,8 +276,9 @@ void main() {
       final subject = coordinator();
       addTearDown(subject.dispose);
 
-      alarmStream
-          .add([alarm(id: 'same', at: DateTime.now().add(const Duration(hours: 1)))]);
+      alarmStream.add([
+        alarm(id: 'same', at: DateTime.now().add(const Duration(hours: 1))),
+      ]);
       await pumpEventQueue();
       scheduleStream.add(
         [dayWithReminder(taskId: 'same')],
@@ -277,8 +310,7 @@ void main() {
       final subject = coordinator();
       addTearDown(subject.dispose);
 
-      scheduleStream
-          .add([dayWithReminder(completed: true)]);
+      scheduleStream.add([dayWithReminder(completed: true)]);
       await pumpEventQueue();
 
       expect(notifier.lastSynced, isEmpty);
@@ -419,7 +451,8 @@ void main() {
       final subject = coordinator();
       addTearDown(subject.dispose);
 
-      for (var i = 0; i < NotificationCoordinator.maxSubscribeRetries + 2;
+      for (var i = 0;
+          i < NotificationCoordinator.maxSubscribeRetries + 2;
           i++) {
         scheduleStream.addError(Exception('still gone'));
         await Future<void>.delayed(const Duration(milliseconds: 40));
@@ -590,6 +623,59 @@ void main() {
       await pumpEventQueue();
 
       expect(subject.reminderTone, ReminderTone.fallback);
+    });
+  });
+
+  group('ringing items go to the ringer', () {
+    test('alarms and ringing reminders ring; notify reminders notify',
+        () async {
+      final ringer = _FakeRinger();
+      final subject = coordinator(withRinger: ringer);
+      addTearDown(subject.dispose);
+      final day = tomorrow();
+      alarmStream.add([alarm(at: day.add(const Duration(hours: 7)))]);
+      scheduleStream.add([
+        dayPlanFixture(
+          date: day,
+          tasks: [
+            taskFixture(
+              id: 'nudge',
+              startTime: '09:00',
+              endTime: '10:00',
+              reminderEnabled: true,
+            ),
+            taskFixture(
+              id: 'loud',
+              startTime: '11:00',
+              endTime: '12:00',
+              reminderEnabled: true,
+            ).copyWith(
+              reminderStyle: ReminderStyle.ring,
+              reminderSound: 'sounds/song.mp3',
+            ),
+          ],
+        ),
+      ]);
+      await pumpEventQueue();
+
+      expect(
+        ringer.lastSynced.map((n) => n.ownerId),
+        ['alarm-1', 'loud'],
+      );
+      expect(ringer.lastSynced.last.soundPath, 'sounds/song.mp3');
+      expect(notifier.lastSynced.map((n) => n.ownerId), ['nudge']);
+    });
+
+    test('where nothing can ring, everything is a notification', () async {
+      final ringer = _FakeRinger(isSupported: false);
+      final subject = coordinator(withRinger: ringer);
+      addTearDown(subject.dispose);
+      alarmStream.add([alarm(at: tomorrow().add(const Duration(hours: 7)))]);
+      await pumpEventQueue();
+
+      expect(ringer.syncCount, 0);
+      expect(notifier.lastSynced.single.ownerId, 'alarm-1');
+      expect(notifier.lastSynced.single.rings, isTrue);
     });
   });
 }

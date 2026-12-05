@@ -50,3 +50,21 @@ bool isAlreadyTracked({
         key(p.store) == s,
   );
 }
+
+/// The return window that ends on a printed last day to return, counted from
+/// [start], or null when that window is not one a purchase can hold (the
+/// date is before [start], or more than a year after it).
+///
+/// A purchase stores a start date and a window rather than a deadline, so a
+/// receipt's "Eligible through January 31, 2027" becomes the window that
+/// reaches exactly that day: the deadline the user sees is the one printed.
+int? printedWindowDays({
+  required CalendarDate start,
+  required CalendarDate returnBy,
+}) {
+  final days = start.daysUntil(returnBy);
+  return days >= PurchaseLimits.minReturnWindowDays &&
+          days <= PurchaseLimits.maxReturnWindowDays
+      ? days
+      : null;
+}

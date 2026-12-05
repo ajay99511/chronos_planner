@@ -6,6 +6,7 @@ import 'package:chronosky/core/services/scheduled_notifier.dart';
 import 'package:chronosky/domain/reminder_tone.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/data/models/task_model.dart';
+import 'package:chronosky/domain/reminder_style.dart';
 import 'package:chronosky/ui/widgets/reminder_control.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -272,6 +273,50 @@ void main() {
       );
 
       expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    });
+  });
+
+  group('notify or ring', () {
+    testWidgets('choosing Ring reports it and offers a song', (tester) async {
+      final changes = await pumpControl(
+        tester,
+        task: futureTask(reminderEnabled: true),
+      );
+      expect(find.byKey(const Key('song-field-pick')), findsNothing);
+
+      await tester.tap(find.text('Ring'));
+      await tester.pumpAndSettle();
+
+      expect(changes.single.reminderStyle, ReminderStyle.ring);
+    });
+
+    testWidgets("a ringing reminder shows its song, the device's by default",
+        (tester) async {
+      await pumpControl(
+        tester,
+        task: futureTask(reminderEnabled: true)
+            .copyWith(reminderStyle: ReminderStyle.ring),
+      );
+      expect(find.text("Device's alarm sound"), findsOneWidget);
+      expect(find.byKey(const Key('song-field-pick')), findsOneWidget);
+    });
+
+    testWidgets('clearing the song falls back to the device sound',
+        (tester) async {
+      final changes = await pumpControl(
+        tester,
+        task: futureTask(reminderEnabled: true).copyWith(
+          reminderStyle: ReminderStyle.ring,
+          reminderSound: 'sounds/abc.mp3',
+        ),
+      );
+      expect(find.text('Your song'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('song-field-clear')));
+      await tester.pumpAndSettle();
+
+      expect(changes.single.reminderSound, '');
+      expect(changes.single.reminderStyle, ReminderStyle.ring);
     });
   });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_source.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
@@ -35,11 +36,13 @@ class NotificationCoordinator extends ChangeNotifier {
     required Logger logger,
     PreferenceRepository? prefRepo,
     ScheduledNotifier? notifier,
+    AlarmRinger? ringer,
     Duration retryBaseDelay = const Duration(seconds: 1),
   })  : _sources = List.unmodifiable(sources),
         _logger = logger,
         _prefRepo = prefRepo,
         _notifier = notifier ?? const NoOpScheduledNotifier(),
+        _ringer = ringer ?? const NoOpAlarmRinger(),
         _retryBaseDelay = retryBaseDelay {
     _subscribe();
     unawaited(_loadReminderTone());
@@ -54,6 +57,16 @@ class NotificationCoordinator extends ChangeNotifier {
   /// the tone then stays at [ReminderTone.fallback].
   final PreferenceRepository? _prefRepo;
   final ScheduledNotifier _notifier;
+
+  /// Rings what [ScheduledNotification.rings]: alarms, timers, and task
+  /// reminders set to ring. Where it is not supported, those go to
+  /// [_notifier] as alarm-channel notifications instead.
+  final AlarmRinger _ringer;
+
+  /// Most alarms held with the ringer at once. Separate from
+  /// [maxPendingNotifications] because the ringer is a separate platform
+  /// queue; 64 matches the tighter of the two platforms' limits.
+  static const int maxArmedAlarms = 64;
 
   final Duration _retryBaseDelay;
 
@@ -98,9 +111,13 @@ class NotificationCoordinator extends ChangeNotifier {
   @visibleForTesting
   int get retryAttempts => _retryAttempt;
 
-  /// The schedule as it currently stands, for assertions in tests.
+  /// The schedule as it currently stands, for assertions in tests: what the
+  /// notifier holds, followed by what the ringer holds.
   @visibleForTesting
-  List<ScheduledNotification> get pending => _project(DateTime.now());
+  List<ScheduledNotification> get pending {
+    final (:notified, :rung) = _split(DateTime.now());
+    return [...notified, ...rung];
+  }
 
   Future<void> _loadReminderTone() async {
     final repo = _prefRepo;
@@ -223,20 +240,40 @@ class NotificationCoordinator extends ChangeNotifier {
     });
   }
 
-  /// Everything the OS should be holding, as of [now].
+  /// Everything the OS should be holding, as of [now], split between the
+  /// notifier and the ringer.
   ///
-  /// Every projection is pure and independently tested; the cap is applied
-  /// once over the combined list rather than per source, because the platform
-  /// limit is per app. Sorting inside [schedulableNotifications] is by time,
+  /// Every projection is pure and independently tested; each cap is applied
+  /// over everything one platform queue holds rather than per source,
+  /// because the platform limit is per app. Sorting inside [schedulableNotifications] is by time,
   /// so whatever is about to happen wins a slot over whatever is distant —
   /// a soon alarm always outranks a reminder next week.
-  List<ScheduledNotification> _project(DateTime now) =>
-      schedulableNotifications(
+  ({List<ScheduledNotification> notified, List<ScheduledNotification> rung})
+      _split(DateTime now) {
+    final all = [
+      for (final source in _sources) ...source.project(now),
+    ];
+    if (!_ringer.isSupported) {
+      return (notified: schedulableNotifications(all, now), rung: const []);
+    }
+    return (
+      notified: schedulableNotifications(
         [
-          for (final source in _sources) ...source.project(now),
+          for (final item in all)
+            if (!item.rings) item,
         ],
         now,
-      );
+      ),
+      rung: schedulableNotifications(
+        [
+          for (final item in all)
+            if (item.rings) item,
+        ],
+        now,
+        maxPending: maxArmedAlarms,
+      ),
+    );
+  }
 
   /// Hands the whole schedule to the OS.
   ///
@@ -245,8 +282,10 @@ class NotificationCoordinator extends ChangeNotifier {
   /// running app.
   Future<void> _sync() async {
     try {
-      final items = _project(DateTime.now());
-      await _notifier.sync(items, reminderTone: _reminderTone);
+      final (:notified, :rung) = _split(DateTime.now());
+      await _notifier.sync(notified, reminderTone: _reminderTone);
+      if (_disposed) return;
+      if (_ringer.isSupported) await _ringer.sync(rung);
       if (_disposed) return;
       final permitted = await _notifier.hasPermission();
       if (_disposed) return;

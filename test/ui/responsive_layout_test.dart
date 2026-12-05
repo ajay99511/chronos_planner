@@ -1,4 +1,5 @@
 import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/data/models/todo_item_model.dart';
 import 'package:chronosky/data/receipts/receipt_parser.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/providers/analytics_provider.dart';
@@ -13,6 +14,7 @@ import 'package:chronosky/ui/screens/schedule_view.dart';
 import 'package:chronosky/ui/screens/todo_list_view.dart';
 import 'package:chronosky/ui/screens/work_plans_view.dart';
 import 'package:chronosky/ui/widgets/add_task_sheet.dart';
+import 'package:chronosky/ui/widgets/alarms_panel.dart';
 import 'package:chronosky/ui/widgets/purchase_sheet.dart';
 import 'package:chronosky/ui/widgets/receipt_import_sheet.dart';
 import 'package:flutter/material.dart';
@@ -78,6 +80,13 @@ void main() {
                 name: _longPurchase().itemName,
                 quantity: 12,
                 priceCents: 129999,
+                startDate: CalendarDate(2026, 11, 24),
+                returnBy: CalendarDate(2027, 1, 31),
+              ),
+              const ParsedReceiptItem(
+                name: 'USB-C Cable',
+                priceCents: 999,
+                awaitingDelivery: true,
               ),
               const ParsedReceiptItem(name: 'Hammer', priceCents: 1499),
             ],
@@ -86,6 +95,20 @@ void main() {
           today: CalendarDate(2026, 12, 1),
         ),
     'Receipt import sheet': () => const ReceiptImportSheet(),
+    // Filter chips, the sort menu and a reminder row with its badge.
+    'Alarms list': () => const AlarmsPanel(),
+    'Alarm editor': () => Material(
+          child: AlarmEditSheet(
+            alarm: TodoItem(
+              id: 'a',
+              title: 'Wake up for the early flight to Lisbon',
+              createdAt: DateTime(2026, 1, 1),
+              itemType: TodoItemType.alarm,
+              scheduledAt: DateTime(2026, 12, 7, 6, 30),
+              repeatDays: 0x1f,
+            ),
+          ),
+        ),
     'Add/edit task sheet': () => AddTaskSheet(
           editingTask: taskFixture(reminderEnabled: true),
           showDateControls: false,

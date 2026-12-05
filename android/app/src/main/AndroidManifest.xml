@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Alarms are the app's core function, so these are declared deliberately:
 
          POST_NOTIFICATIONS   API 33+. Runtime permission; an alarm cannot reach
@@ -12,12 +13,35 @@
                               Capped below 33 so the two do not overlap.
          RECEIVE_BOOT_COMPLETED  Pending alarms are lost across a reboot unless
                               they are rescheduled on boot.
-         VIBRATE              Alarm notifications vibrate. -->
+         VIBRATE              Alarm notifications vibrate.
+
+         Merged in from package:alarm, which rings alarms, timers and ringing
+         reminders (ADR 0017):
+         FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK
+                              The ringing sound plays from a foreground
+                              service, so it keeps playing with the app closed.
+         USE_FULL_SCREEN_INTENT  Shows the alarm over the lock screen. Play
+                              allows it for apps whose core function includes
+                              alarms; refused, the alarm still rings as a
+                              heads-up notification.
+         WAKE_LOCK            Keeps the CPU awake while the alarm starts.
+         ACCESS_NOTIFICATION_POLICY  Lets an alarm sound through Do Not
+                              Disturb where the user allows it.
+
+         Removed: READ_EXTERNAL_STORAGE, which the plugin declares for songs in
+         shared storage. Chronos copies a picked song into its own storage
+         first (AudioStore), so it never reads anyone else's files. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- replace: package:alarm declares this without the cap, and the merger
+         would otherwise drop it and request both exact-alarm permissions. -->
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
-        android:maxSdkVersion="32" />
+        android:maxSdkVersion="32"
+        tools:node="replace" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
