@@ -94,6 +94,7 @@ class _SongFieldState extends State<SongField> {
         const Icon(Icons.music_note_rounded, size: 18, color: Colors.white70),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
+          flex: 3,
           child: Text(
             label,
             key: const Key('song-field-label'),
@@ -112,10 +113,19 @@ class _SongFieldState extends State<SongField> {
               widget.onChanged('');
             },
           ),
-        TextButton(
-          key: const Key('song-field-pick'),
-          onPressed: _pick,
-          child: Text(hasSong ? 'Change' : 'Choose song'),
+        // Flexible, so at a large text scale on a narrow phone the button
+        // shrinks and ellipsizes instead of pushing the row off screen.
+        Flexible(
+          flex: 2,
+          child: TextButton(
+            key: const Key('song-field-pick'),
+            onPressed: _pick,
+            child: Text(
+              hasSong ? 'Change' : 'Choose song',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ],
     );

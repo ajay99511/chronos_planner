@@ -106,7 +106,7 @@ features:
       alarms, each a TodoItem. Owns creating, editing, completing, sorting and
       deleting items. Timer running and alarm firing are their own features.
     entry: Tasks tab; new-item sheet; item detail screen
-    depends_on: [alarm-audio, timers, notifications, demo-data]
+    depends_on: [alarm-audio, timers, alarms, notifications, demo-data]
     files:
       - lib/ui/screens/todo_list_view.dart
       - lib/ui/screens/todo_detail_screen.dart
@@ -137,27 +137,37 @@ features:
     adrs: [17]
 
   - id: alarms
-    name: Alarms (in-app ringing)
+    name: Alarms & the Alarms list
     area: act
     summary: >
-      The in-app half of alarm delivery. While the app runs it arms the next
-      enabled alarm on a wall-clock timer, fires it once (then disarms it),
-      loops its sound until dismissed and drives the ringing overlay, and
-      re-arms against the wall clock on resume so missed alarms are reported
-      by name. The OS half -- firing with the app closed and surviving a
-      reboot -- is owned by Notification delivery. Sample alarms never ring.
-    entry: Tasks tab -> alarm item; ringing overlay
-    depends_on: [workspace, alarm-audio, notifications]
+      One list of everything that will go off: regular alarms (once or on
+      chosen weekdays, with a song), the reminders on this week's scheduled
+      tasks, and running timers -- each labelled by kind, with a switch,
+      filter chips (All, Alarms, Reminders, Timers), sorting (next to ring,
+      latest first, time of day, recently added) and Today / Tomorrow / Later
+      groups. Tapping edits in place: an alarm's time, repeat days and song;
+      a task's reminder; a timer opens. Also the in-app ringing screen with
+      Stop and Snooze. Where the OS rings (Android, iOS) it mirrors what the
+      ringer is ringing and switches off one-shot alarms it rang; elsewhere it
+      arms the next alarm in-process, loops its sound and reports missed ones.
+      Sample alarms never ring.
+    entry: Tasks tab -> Alarms; ringing screen
+    depends_on: [workspace, alarm-audio, notifications, schedule, task-reminders, timers]
     files:
       - lib/core/services/alarm_scheduler_service.dart
+      - lib/core/services/alarm_list.dart
+      - lib/ui/widgets/alarms_panel.dart
+      - lib/ui/widgets/repeat_days_picker.dart
     tests:
       - test/core/alarm_scheduler_service_test.dart
-    adrs: [6, 10]
+      - test/core/alarm_list_test.dart
+      - test/ui/alarms_panel_test.dart
+    adrs: [6, 10, 17]
     risk: >
       Fails silently -- an alarm that does not arrive looks identical to one
-      never set. The two delivery paths are coupled by ADR 0010, not by an
-      import, so `impact` will not connect them: change alarm timing here and
-      re-check Notification delivery too. Verify on a device with the app
+      never set. The two delivery paths are coupled by ADR 0010/0017, not by
+      an import, so `impact` will not connect them: change alarm timing here
+      and re-check Notification delivery too. Verify on a device with the app
       killed and after a reboot.
 
   - id: alarm-audio

@@ -12,6 +12,7 @@ import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/data/models/todo_item_model.dart';
 import 'package:chronosky/providers/todo_provider.dart';
 import 'package:chronosky/ui/widgets/new_item_sheet.dart';
+import 'package:chronosky/domain/repeat_days.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -165,6 +166,20 @@ void main() {
     });
   });
 
+  testWidgets('a repeating alarm is saved with its days and only a time',
+      (tester) async {
+    await openSheet(tester, tab: 2);
+    await fillRepeatingAlarmForm(tester);
+
+    final saved =
+        verify(() => repo.addTodo(captureAny())).captured.single as TodoItem;
+    expect(saved.repeat, RepeatDays.weekdays);
+    // The picker keeps the current AM/PM, so 6 is 06:00 or 18:00.
+    expect(saved.scheduledAt!.hour % 12, 6);
+    expect(saved.scheduledAt!.minute, 15);
+    expect(find.byType(NewItemSheet), findsNothing);
+  });
+
   group('alarm delivery permission', () {
     testWidgets('is asked for when an alarm is created', (tester) async {
       notifier.permitted = false;
@@ -259,6 +274,37 @@ Future<void> fillAlarmForm(WidgetTester tester) async {
   await tester.tap(find.text('OK'));
   await tester.pumpAndSettle();
 
+  // The alarm form is taller than the test surface since it gained repeat
+  // days, so the button is scrolled to before it is tapped.
+  await tester.ensureVisible(find.text('Save Alarm'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Save Alarm'));
+  await tester.pumpAndSettle();
+}
+
+/// A repeating alarm needs only a time: no date, and it may be "earlier"
+/// than now today, because it starts with the next matching day.
+Future<void> fillRepeatingAlarmForm(WidgetTester tester) async {
+  await tester.enterText(find.byType(TextField).first, 'Gym');
+  await tester.ensureVisible(find.text('Weekdays'));
+  await tester.tap(find.text('Weekdays'));
+  await tester.pumpAndSettle();
+
+  await tester.tap(find.text('Pick time'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byIcon(Icons.keyboard_outlined));
+  await tester.pumpAndSettle();
+  final timeFields = find.descendant(
+    of: find.byType(TimePickerDialog),
+    matching: find.byType(TextField),
+  );
+  await tester.enterText(timeFields.first, '6');
+  await tester.enterText(timeFields.last, '15');
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+
+  await tester.ensureVisible(find.text('Save Alarm'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Save Alarm'));
   await tester.pumpAndSettle();
 }

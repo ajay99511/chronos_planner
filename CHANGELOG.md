@@ -18,6 +18,27 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Alarms ring like a real alarm clock.** Alarms, running timers and any
+  task reminder set to ring now play their song on loop at alarm volume,
+  over the lock screen, with Stop and Snooze (10 minutes), even with
+  Chronos closed and after a restart. On Android they are exempt from
+  battery-saving delays. Desktop keeps notifications; on iOS a closed app
+  shows a notification only.
+- **Repeating alarms.** Pick the days an alarm rings on (Weekdays, Weekends,
+  Every day, or any days). A repeating alarm needs only a time.
+- **Task reminders can ring.** On a scheduled task or a WorkPlan task,
+  choose Notify (a notification) or Ring (an alarm that plays a song you pick
+  until you stop it). Applying a plan keeps the choice. Existing reminders
+  stay Notify.
+- **One Alarms list.** The Alarms tab now lists regular alarms, this week's
+  task reminders and running timers together, each labelled and with its
+  own switch. Filter by kind, sort by next to ring, latest first, time of
+  day or recently added, grouped Today / Tomorrow / Later. Tap to edit an
+  alarm's time, days and song, or a task's reminder. Switching a passed
+  one-shot alarm back on sets it for the next time that comes round.
+- **Timers keep running when the app closes**, ring when they end, and show
+  the right time when reopened.
+
 - **Add purchases from a receipt.** On the Returns tab, scan a paper
   receipt, pick a photo or screenshot, import a PDF, or paste an order email
   or order page. Scanned and image-only PDFs (such as an order page saved by
@@ -147,6 +168,8 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **A timer's own sound always read as missing** on the in-app path: it
+  opened the stored relative path directly instead of resolving it.
 - **A picked alarm sound stopped working after a while.** The file picker
   returns a path into the app's *cache*, which Android empties whenever it
   wants storage — so a sound you chose worked when you set it and was silently

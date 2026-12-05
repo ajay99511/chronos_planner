@@ -16,7 +16,7 @@ flowchart LR
   subgraph act["Get it done"]
     workspace["Workspace (notes, checklists, items)<br/><small>7 files · 2 tests</small>"]
     timers["Countdown timers<br/><small>1 file · 1 test</small>"]
-    alarms["Alarms (in-app ringing)<br/><small>1 file · 1 test</small>"]
+    alarms["Alarms #amp; the Alarms list<br/><small>4 files · 3 tests</small>"]
     alarm_audio["Alarm #amp; timer sound<br/><small>2 files · 1 test</small>"]
     focus_mode["Focus mode<br/><small>1 file · 0 tests</small>"]
   end
@@ -49,6 +49,7 @@ flowchart LR
   work_plans --> demo_data
   workspace --> alarm_audio
   workspace --> timers
+  workspace --> alarms
   workspace --> notifications
   workspace --> demo_data
   timers --> workspace
@@ -57,6 +58,9 @@ flowchart LR
   alarms --> workspace
   alarms --> alarm_audio
   alarms --> notifications
+  alarms --> schedule
+  alarms --> task_reminders
+  alarms --> timers
   focus_mode --> schedule
   task_reminders --> schedule
   task_reminders --> notifications
@@ -84,7 +88,7 @@ _Grey = foundation and shell. Arrows **into** foundation are omitted because eve
 | Area | What it covers | Features |
 |---|---|---|
 | **Plan the week** | Time-blocking -- deciding what happens when, and reusing good days. | [Rolling-week schedule](#schedule), [WorkPlans (templates)](#work-plans) |
-| **Get it done** | Capturing and executing work in the moment -- notes, checklists, timers, alarms, focus. | [Workspace (notes, checklists, items)](#workspace), [Countdown timers](#timers), [Alarms (in-app ringing)](#alarms), [Alarm & timer sound](#alarm-audio), [Focus mode](#focus-mode) |
+| **Get it done** | Capturing and executing work in the moment -- notes, checklists, timers, alarms, focus. | [Workspace (notes, checklists, items)](#workspace), [Countdown timers](#timers), [Alarms & the Alarms list](#alarms), [Alarm & timer sound](#alarm-audio), [Focus mode](#focus-mode) |
 | **Be reminded** | Reaching the user at the right time with the app closed. Fails silently, so it is the riskiest area. | [Per-task reminders](#task-reminders), [Returns & warranties](#purchases), [Notification delivery & tones](#notifications) |
 | **Reflect** | Turning what happened into insight that improves the next plan. | [Insights & energy peaks](#analytics) |
 | **Configure** | User preferences and first-run content. | [Profile & settings](#settings), [Sample content](#demo-data) |
@@ -94,11 +98,12 @@ _Grey = foundation and shell. Arrows **into** foundation are omitted because eve
 
 Advisory -- these do not fail CI. They show where the architecture is drifting from the layered design in ARCHITECTURE.md.
 
-- **Tangle (5 features reach each other):** `alarms`, `demo-data`, `notifications`, `timers`, `workspace`
-- **Tangle (4 features reach each other):** `analytics`, `schedule`, `task-reminders`, `work-plans`
+- **Tangle (9 features reach each other):** `alarms`, `analytics`, `demo-data`, `notifications`, `schedule`, `task-reminders`, `timers`, `work-plans`, `workspace`
 - **Mutual dependency:** `schedule` ⇄ `work-plans`
 - **Mutual dependency:** `schedule` ⇄ `task-reminders`
 - **Mutual dependency:** `timers` ⇄ `workspace`
+- **Mutual dependency:** `alarms` ⇄ `workspace`
+- **Mutual dependency:** `alarms` ⇄ `timers`
 - **Mutual dependency:** `notifications` ⇄ `workspace`
 - **Mutual dependency:** `analytics` ⇄ `schedule`
 - **Mutual dependency:** `demo-data` ⇄ `workspace`
@@ -117,7 +122,7 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 
 - **Where users meet it:** Schedule tab; add-task sheet; task detail panel
 - **Depends on:** [`work-plans`](#work-plans), [`analytics`](#analytics), [`notifications`](#notifications), [`task-reminders`](#task-reminders), [`demo-data`](#demo-data)
-- **Used by:** [`work-plans`](#work-plans), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`analytics`](#analytics), [`persistence`](#persistence)
+- **Used by:** [`work-plans`](#work-plans), [`alarms`](#alarms), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`analytics`](#analytics), [`persistence`](#persistence)
 - **Decisions:** [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md)
 
 <details><summary>9 source · 8 test files</summary>
@@ -177,7 +182,7 @@ Reusable day plans. A WorkPlan holds template tasks and can be applied to chosen
 Free-standing items outside the time grid: notes, checklists, timers and alarms, each a TodoItem. Owns creating, editing, completing, sorting and deleting items. Timer running and alarm firing are their own features.
 
 - **Where users meet it:** Tasks tab; new-item sheet; item detail screen
-- **Depends on:** [`alarm-audio`](#alarm-audio), [`timers`](#timers), [`notifications`](#notifications), [`demo-data`](#demo-data)
+- **Depends on:** [`alarm-audio`](#alarm-audio), [`timers`](#timers), [`alarms`](#alarms), [`notifications`](#notifications), [`demo-data`](#demo-data)
 - **Used by:** [`timers`](#timers), [`alarms`](#alarms), [`notifications`](#notifications), [`settings`](#settings), [`demo-data`](#demo-data)
 
 <details><summary>7 source · 2 test files</summary>
@@ -203,7 +208,7 @@ Runs a timer item as a full-screen countdown and keeps the screen awake while it
 
 - **Where users meet it:** Tasks tab -> timer item -> start
 - **Depends on:** [`workspace`](#workspace), [`alarm-audio`](#alarm-audio), [`alarms`](#alarms)
-- **Used by:** [`workspace`](#workspace)
+- **Used by:** [`workspace`](#workspace), [`alarms`](#alarms)
 - **Decisions:** [0017](../../docs/decisions/0017-alarms-ring-with-the-os.md)
 
 <details><summary>1 source · 1 test files</summary>
@@ -214,22 +219,27 @@ Runs a timer item as a full-screen countdown and keeps the screen awake while it
 </details>
 
 <a id="alarms"></a>
-### Alarms (in-app ringing)
+### Alarms & the Alarms list
 
 `alarms` · Get it done · feature · **stable**
 
-The in-app half of alarm delivery. While the app runs it arms the next enabled alarm on a wall-clock timer, fires it once (then disarms it), loops its sound until dismissed and drives the ringing overlay, and re-arms against the wall clock on resume so missed alarms are reported by name. The OS half -- firing with the app closed and surviving a reboot -- is owned by Notification delivery. Sample alarms never ring.
+One list of everything that will go off: regular alarms (once or on chosen weekdays, with a song), the reminders on this week's scheduled tasks, and running timers -- each labelled by kind, with a switch, filter chips (All, Alarms, Reminders, Timers), sorting (next to ring, latest first, time of day, recently added) and Today / Tomorrow / Later groups. Tapping edits in place: an alarm's time, repeat days and song; a task's reminder; a timer opens. Also the in-app ringing screen with Stop and Snooze. Where the OS rings (Android, iOS) it mirrors what the ringer is ringing and switches off one-shot alarms it rang; elsewhere it arms the next alarm in-process, loops its sound and reports missed ones. Sample alarms never ring.
 
-- **Where users meet it:** Tasks tab -> alarm item; ringing overlay
-- **Depends on:** [`workspace`](#workspace), [`alarm-audio`](#alarm-audio), [`notifications`](#notifications)
-- **Used by:** [`timers`](#timers)
-- **Decisions:** [0006](../../docs/decisions/0006-in-process-alarm-scheduling.md), [0010](../../docs/decisions/0010-android-first-os-level-alarms.md)
-- **Risk:** Fails silently -- an alarm that does not arrive looks identical to one never set. The two delivery paths are coupled by ADR 0010, not by an import, so `impact` will not connect them: change alarm timing here and re-check Notification delivery too. Verify on a device with the app killed and after a reboot.
+- **Where users meet it:** Tasks tab -> Alarms; ringing screen
+- **Depends on:** [`workspace`](#workspace), [`alarm-audio`](#alarm-audio), [`notifications`](#notifications), [`schedule`](#schedule), [`task-reminders`](#task-reminders), [`timers`](#timers)
+- **Used by:** [`workspace`](#workspace), [`timers`](#timers)
+- **Decisions:** [0006](../../docs/decisions/0006-in-process-alarm-scheduling.md), [0010](../../docs/decisions/0010-android-first-os-level-alarms.md), [0017](../../docs/decisions/0017-alarms-ring-with-the-os.md)
+- **Risk:** Fails silently -- an alarm that does not arrive looks identical to one never set. The two delivery paths are coupled by ADR 0010/0017, not by an import, so `impact` will not connect them: change alarm timing here and re-check Notification delivery too. Verify on a device with the app killed and after a reboot.
 
-<details><summary>1 source · 1 test files</summary>
+<details><summary>4 source · 3 test files</summary>
 
+- [`lib/core/services/alarm_list.dart`](../../lib/core/services/alarm_list.dart)
 - [`lib/core/services/alarm_scheduler_service.dart`](../../lib/core/services/alarm_scheduler_service.dart)
+- [`lib/ui/widgets/alarms_panel.dart`](../../lib/ui/widgets/alarms_panel.dart)
+- [`lib/ui/widgets/repeat_days_picker.dart`](../../lib/ui/widgets/repeat_days_picker.dart)
+- 🧪 [`test/core/alarm_list_test.dart`](../../test/core/alarm_list_test.dart)
 - 🧪 [`test/core/alarm_scheduler_service_test.dart`](../../test/core/alarm_scheduler_service_test.dart)
+- 🧪 [`test/ui/alarms_panel_test.dart`](../../test/ui/alarms_panel_test.dart)
 
 </details>
 
@@ -277,7 +287,7 @@ A scheduled task or plan task can remind a chosen lead time before it starts (at
 
 - **Where users meet it:** Reminder control on task detail / add-task sheet; pill on task card
 - **Depends on:** [`schedule`](#schedule), [`notifications`](#notifications), [`alarm-audio`](#alarm-audio)
-- **Used by:** [`schedule`](#schedule)
+- **Used by:** [`schedule`](#schedule), [`alarms`](#alarms)
 - **Decisions:** [0012](../../docs/decisions/0012-task-reminders.md), [0017](../../docs/decisions/0017-alarms-ring-with-the-os.md)
 - **Risk:** Delivery cannot be proven by unit tests; verify on a device with the app closed.
 
@@ -587,6 +597,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | File | Feature |
 |---|---|
 | [`lib/core/result.dart`](../../lib/core/result.dart) | [`core`](#core) |
+| [`lib/core/services/alarm_list.dart`](../../lib/core/services/alarm_list.dart) | [`alarms`](#alarms) |
 | [`lib/core/services/alarm_output.dart`](../../lib/core/services/alarm_output.dart) | [`alarm-audio`](#alarm-audio) |
 | [`lib/core/services/alarm_ringer.dart`](../../lib/core/services/alarm_ringer.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/alarm_scheduler_service.dart`](../../lib/core/services/alarm_scheduler_service.dart) | [`alarms`](#alarms) |
@@ -667,6 +678,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/screens/work_plans_view.dart`](../../lib/ui/screens/work_plans_view.dart) | [`work-plans`](#work-plans) |
 | [`lib/ui/strings.dart`](../../lib/ui/strings.dart) | [`design-system`](#design-system) |
 | [`lib/ui/widgets/add_task_sheet.dart`](../../lib/ui/widgets/add_task_sheet.dart) | [`schedule`](#schedule) |
+| [`lib/ui/widgets/alarms_panel.dart`](../../lib/ui/widgets/alarms_panel.dart) | [`alarms`](#alarms) |
 | [`lib/ui/widgets/focus_hud.dart`](../../lib/ui/widgets/focus_hud.dart) | [`focus-mode`](#focus-mode) |
 | [`lib/ui/widgets/glass_container.dart`](../../lib/ui/widgets/glass_container.dart) | [`design-system`](#design-system) |
 | [`lib/ui/widgets/insights_summary_card.dart`](../../lib/ui/widgets/insights_summary_card.dart) | [`analytics`](#analytics) |
@@ -676,6 +688,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/widgets/purchase_sheet.dart`](../../lib/ui/widgets/purchase_sheet.dart) | [`purchases`](#purchases) |
 | [`lib/ui/widgets/receipt_import_sheet.dart`](../../lib/ui/widgets/receipt_import_sheet.dart) | [`purchases`](#purchases) |
 | [`lib/ui/widgets/reminder_control.dart`](../../lib/ui/widgets/reminder_control.dart) | [`task-reminders`](#task-reminders) |
+| [`lib/ui/widgets/repeat_days_picker.dart`](../../lib/ui/widgets/repeat_days_picker.dart) | [`alarms`](#alarms) |
 | [`lib/ui/widgets/settings_sections.dart`](../../lib/ui/widgets/settings_sections.dart) | [`settings`](#settings) |
 | [`lib/ui/widgets/song_picker.dart`](../../lib/ui/widgets/song_picker.dart) | [`task-reminders`](#task-reminders) |
 | [`lib/ui/widgets/task_card.dart`](../../lib/ui/widgets/task_card.dart) | [`schedule`](#schedule) |

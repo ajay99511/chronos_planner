@@ -1,0 +1,243 @@
+import 'package:flutter/foundation.dart';
+
+import 'package:chronosky/core/services/scheduled_notification.dart';
+import 'package:chronosky/core/services/task_reminders.dart';
+import 'package:chronosky/data/models/day_plan_model.dart';
+import 'package:chronosky/data/models/task_model.dart';
+import 'package:chronosky/data/models/todo_item_model.dart';
+import 'package:chronosky/domain/reminder_style.dart';
+import 'package:chronosky/providers/todo_provider.dart' show AlarmSort;
+
+/// What a row in the Alarms list is.
+enum AlarmEntryKind { alarm, reminder, timer }
+
+/// Which rows the Alarms list shows.
+enum AlarmFilter {
+  all('All'),
+  alarms('Alarms'),
+  reminders('Reminders'),
+  timers('Timers');
+
+  const AlarmFilter(this.label);
+  final String label;
+
+  bool admits(AlarmEntryKind kind) => switch (this) {
+        AlarmFilter.all => true,
+        AlarmFilter.alarms => kind == AlarmEntryKind.alarm,
+        AlarmFilter.reminders => kind == AlarmEntryKind.reminder,
+        AlarmFilter.timers => kind == AlarmEntryKind.timer,
+      };
+}
+
+/// When an entry next rings, relative to today, for the list's headings.
+enum AlarmGroup {
+  today('Today'),
+  tomorrow('Tomorrow'),
+  later('Later'),
+  off('Off');
+
+  const AlarmGroup(this.label);
+  final String label;
+}
+
+/// One row of the Alarms list: a regular alarm, a task's reminder, or a
+/// running timer, in the one shape the list renders.
+///
+/// The three stay distinguishable — kind, badge, subtitle — because they are
+/// different things: an alarm is set for itself, a reminder belongs to a task
+/// and moves with it, a timer counts down.
+@immutable
+class AlarmEntry {
+  const AlarmEntry({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.detail,
+    required this.nextAt,
+    required this.enabled,
+    required this.rings,
+    this.createdAt,
+    this.alarm,
+    this.task,
+    this.day,
+  });
+
+  final AlarmEntryKind kind;
+
+  /// The alarm, task or timer id.
+  final String id;
+  final String title;
+
+  /// One line saying what it is: "Weekdays", "Deep work starts 09:30 ·
+  /// 15 min before", "Timer".
+  final String detail;
+
+  /// When it rings next, or null if it will not ring again (switched off, or
+  /// a one-shot alarm whose time has passed).
+  final DateTime? nextAt;
+  final bool enabled;
+
+  /// Whether it rings like an alarm rather than notifying.
+  final bool rings;
+  final DateTime? createdAt;
+
+  /// The source item, for an alarm or a timer.
+  final TodoItem? alarm;
+
+  /// The source task, for a reminder.
+  final Task? task;
+
+  /// The day the task is on, for a reminder.
+  final DateTime? day;
+
+  /// Whether it is armed and will ring.
+  bool get active => enabled && nextAt != null;
+
+  AlarmGroup groupOn(DateTime now) {
+    final at = nextAt;
+    if (!active || at == null) return AlarmGroup.off;
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(at.year, at.month, at.day);
+    final days = day.difference(today).inDays;
+    if (days <= 0) return AlarmGroup.today;
+    if (days == 1) return AlarmGroup.tomorrow;
+    return AlarmGroup.later;
+  }
+}
+
+/// Every row the Alarms list shows, before filtering and sorting. Pure.
+///
+/// - Every regular alarm the user made (sample alarms too while they are
+///   shown — the list is where they would be switched off).
+/// - Each task in the loaded week with a reminder on, whose reminder is
+///   still ahead and which is not done. [keepIds] keeps a task's row after
+///   its reminder is switched off from this list, so the switch does not
+///   make the row vanish under the user's finger.
+/// - Each timer that is running.
+List<AlarmEntry> buildAlarmEntries({
+  required List<TodoItem> alarms,
+  required List<TodoItem> timers,
+  required List<DayPlan> days,
+  required DateTime now,
+  Set<String> keepIds = const {},
+}) {
+  final entries = <AlarmEntry>[
+    for (final alarm in alarms)
+      AlarmEntry(
+        kind: AlarmEntryKind.alarm,
+        id: alarm.id,
+        title: alarm.title,
+        detail: alarm.repeats ? alarm.repeat.label : 'Once',
+        nextAt: nextAlarmTime(alarm, now),
+        enabled: alarm.enabled,
+        rings: true,
+        createdAt: alarm.createdAt,
+        alarm: alarm,
+      ),
+  ];
+
+  for (final day in days) {
+    for (final task in day.tasks) {
+      if (task.completed) continue;
+      if (!task.reminderEnabled && !keepIds.contains(task.id)) continue;
+      final fireAt = reminderFireTime(
+        task.copyWith(reminderEnabled: true),
+        day.date,
+      );
+      if (fireAt == null || !fireAt.isAfter(now)) continue;
+      entries.add(
+        AlarmEntry(
+          kind: AlarmEntryKind.reminder,
+          id: task.id,
+          title: task.title,
+          detail: '${task.reminderLeadMinutes == 0 ? 'At start' : '${task.reminderLeadMinutes} min before'}'
+              ' · starts ${task.startTime}',
+          nextAt: task.reminderEnabled ? fireAt : null,
+          enabled: task.reminderEnabled,
+          rings: task.reminderStyle == ReminderStyle.ring,
+          task: task,
+          day: day.date,
+        ),
+      );
+    }
+  }
+
+  for (final timer in timers) {
+    final endsAt = timer.timerEndsAt;
+    if (endsAt == null || !endsAt.isAfter(now)) continue;
+    entries.add(
+      AlarmEntry(
+        kind: AlarmEntryKind.timer,
+        id: timer.id,
+        title: timer.title,
+        detail: 'Timer · ${timer.durationMinutes} min',
+        nextAt: endsAt,
+        enabled: true,
+        rings: true,
+        createdAt: timer.createdAt,
+        alarm: timer,
+      ),
+    );
+  }
+  return entries;
+}
+
+/// [entries] filtered by [filter] and [query] and ordered by [sort]. Pure.
+///
+/// Whatever the order, rows that will not ring sit after those that will:
+/// a list whose top is full of switched-off alarms hides the one that is
+/// about to go off.
+List<AlarmEntry> arrangeAlarmEntries(
+  List<AlarmEntry> entries, {
+  required AlarmFilter filter,
+  required AlarmSort sort,
+  String query = '',
+}) {
+  final q = query.trim().toLowerCase();
+  final shown = [
+    for (final entry in entries)
+      if (filter.admits(entry.kind) &&
+          (q.isEmpty ||
+              entry.title.toLowerCase().contains(q) ||
+              entry.detail.toLowerCase().contains(q)))
+        entry,
+  ];
+
+  int byNext(AlarmEntry a, AlarmEntry b) {
+    final at = a.nextAt;
+    final bt = b.nextAt;
+    if (at == null && bt == null) return a.title.compareTo(b.title);
+    if (at == null) return 1;
+    if (bt == null) return -1;
+    return at.compareTo(bt);
+  }
+
+  int minuteOfDay(AlarmEntry e) {
+    final at = e.nextAt ?? e.alarm?.scheduledAt;
+    return at == null ? 24 * 60 : at.hour * 60 + at.minute;
+  }
+
+  int byAdded(AlarmEntry a, AlarmEntry b, {required bool newest}) {
+    final at = a.createdAt;
+    final bt = b.createdAt;
+    if (at == null && bt == null) return byNext(a, b);
+    if (at == null) return 1;
+    if (bt == null) return -1;
+    return newest ? bt.compareTo(at) : at.compareTo(bt);
+  }
+
+  int compare(AlarmEntry a, AlarmEntry b) {
+    if (a.active != b.active) return a.active ? -1 : 1;
+    return switch (sort) {
+      AlarmSort.upcomingAsc => byNext(a, b),
+      AlarmSort.upcomingDesc => -byNext(a, b),
+      AlarmSort.timeOfDay => minuteOfDay(a).compareTo(minuteOfDay(b)) != 0
+          ? minuteOfDay(a).compareTo(minuteOfDay(b))
+          : byNext(a, b),
+      AlarmSort.addedDesc => byAdded(a, b, newest: true),
+      AlarmSort.addedAsc => byAdded(a, b, newest: false),
+    };
+  }
+
+  return shown..sort(compare);
+}
