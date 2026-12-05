@@ -214,8 +214,8 @@ class _ReceiptImportSheetState extends State<ReceiptImportSheet> {
         option(
           key: const Key('receipt-source-pdf'),
           icon: Icons.picture_as_pdf_outlined,
-          title: 'Import a PDF invoice',
-          subtitle: 'From Amazon, Walmart, Best Buy and others',
+          title: 'Import a PDF',
+          subtitle: 'An invoice, or a saved or scanned order page',
           reading: _reading == ReceiptSource.pdf,
           onTap: () => _capture(ReceiptSource.pdf),
         ),
@@ -223,7 +223,7 @@ class _ReceiptImportSheetState extends State<ReceiptImportSheet> {
         key: const Key('receipt-source-paste'),
         icon: Icons.content_paste_rounded,
         title: 'Paste order text',
-        subtitle: 'Copy an order confirmation email and paste it here',
+        subtitle: 'An order email or order page, copied and pasted here',
         onTap: () => setState(() {
           _pasting = true;
           _error = null;

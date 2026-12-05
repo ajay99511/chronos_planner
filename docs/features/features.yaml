@@ -220,9 +220,11 @@ features:
       to mark returned or kept (with undo); editable store presets labelled
       "typical"; sample purchases that never notify. Add from a receipt:
       scan a paper receipt or pick a photo (on-device OCR, Android and iOS),
-      import a PDF invoice, or paste an order email; a review screen shows
-      the detected store, date, typical window and items, and nothing is
-      saved until confirmed.
+      import a PDF (scanned or image-only PDFs are OCR'd too), or paste an
+      order email or page; per-retailer templates over one shared engine; a
+      review screen shows the detected store, dates, each item's printed
+      return date and the typical window, and nothing is saved until
+      confirmed.
     entry: Returns tab
     depends_on: [demo-data, notifications]
     files:
@@ -233,6 +235,7 @@ features:
       - lib/data/receipts/ocr_layout.dart
       - lib/data/receipts/receipt_import.dart
       - lib/data/receipts/receipt_parser.dart
+      - lib/data/receipts/retailer_templates.dart
       - lib/data/seeds/demo_purchases.dart
       - lib/data/seeds/store_presets.dart
       - lib/data/repositories/purchase_repository.dart
@@ -250,6 +253,7 @@ features:
       - test/ui/purchases_view_test.dart
       - test/ui/return_window_hint_test.dart
       - test/ui/receipt_import_test.dart
+      - test/data/receipts/amazon_order_page_test.dart
       - test/data/receipts/ocr_layout_test.dart
       - test/data/receipts/receipt_import_test.dart
       - test/data/receipts/receipt_parser_test.dart

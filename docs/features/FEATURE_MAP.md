@@ -22,7 +22,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Returns #amp; warranties<br/><small>16 files · 10 tests</small>"]
+    purchases["Returns #amp; warranties<br/><small>17 files · 11 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>6 files · 4 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -290,14 +290,14 @@ A scheduled task can notify a chosen lead time before it starts (at start, 5-60 
 
 `purchases` · Be reminded · feature · **stable**
 
-Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify. Add from a receipt: scan a paper receipt or pick a photo (on-device OCR, Android and iOS), import a PDF invoice, or paste an order email; a review screen shows the detected store, date, typical window and items, and nothing is saved until confirmed.
+Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify. Add from a receipt: scan a paper receipt or pick a photo (on-device OCR, Android and iOS), import a PDF (scanned or image-only PDFs are OCR'd too), or paste an order email or page; per-retailer templates over one shared engine; a review screen shows the detected store, dates, each item's printed return date and the typical window, and nothing is saved until confirmed.
 
 - **Where users meet it:** Returns tab
 - **Depends on:** [`demo-data`](#demo-data), [`notifications`](#notifications)
 - **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md)
 - **Risk:** Table, column and status names ship to devices (schema v13); renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
-<details><summary>16 source · 10 test · 2 asset files</summary>
+<details><summary>17 source · 11 test · 2 asset files</summary>
 
 - [`lib/core/services/device_receipt_capture.dart`](../../lib/core/services/device_receipt_capture.dart)
 - [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart)
@@ -306,6 +306,7 @@ Track what you bought against its return window and warranty. Add an item with j
 - [`lib/data/receipts/ocr_layout.dart`](../../lib/data/receipts/ocr_layout.dart)
 - [`lib/data/receipts/receipt_import.dart`](../../lib/data/receipts/receipt_import.dart)
 - [`lib/data/receipts/receipt_parser.dart`](../../lib/data/receipts/receipt_parser.dart)
+- [`lib/data/receipts/retailer_templates.dart`](../../lib/data/receipts/retailer_templates.dart)
 - [`lib/data/repositories/local/local_purchase_repository.dart`](../../lib/data/repositories/local/local_purchase_repository.dart)
 - [`lib/data/repositories/purchase_repository.dart`](../../lib/data/repositories/purchase_repository.dart)
 - [`lib/data/seeds/demo_purchases.dart`](../../lib/data/seeds/demo_purchases.dart)
@@ -317,6 +318,7 @@ Track what you bought against its return window and warranty. Add an item with j
 - [`lib/ui/widgets/receipt_import_sheet.dart`](../../lib/ui/widgets/receipt_import_sheet.dart)
 - 🧪 [`test/core/purchase_reminders_test.dart`](../../test/core/purchase_reminders_test.dart)
 - 🧪 [`test/data/models/purchase_model_test.dart`](../../test/data/models/purchase_model_test.dart)
+- 🧪 [`test/data/receipts/amazon_order_page_test.dart`](../../test/data/receipts/amazon_order_page_test.dart)
 - 🧪 [`test/data/receipts/ocr_layout_test.dart`](../../test/data/receipts/ocr_layout_test.dart)
 - 🧪 [`test/data/receipts/receipt_import_test.dart`](../../test/data/receipts/receipt_import_test.dart)
 - 🧪 [`test/data/receipts/receipt_parser_test.dart`](../../test/data/receipts/receipt_parser_test.dart)
@@ -608,6 +610,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/data/receipts/ocr_layout.dart`](../../lib/data/receipts/ocr_layout.dart) | [`purchases`](#purchases) |
 | [`lib/data/receipts/receipt_import.dart`](../../lib/data/receipts/receipt_import.dart) | [`purchases`](#purchases) |
 | [`lib/data/receipts/receipt_parser.dart`](../../lib/data/receipts/receipt_parser.dart) | [`purchases`](#purchases) |
+| [`lib/data/receipts/retailer_templates.dart`](../../lib/data/receipts/retailer_templates.dart) | [`purchases`](#purchases) |
 | [`lib/data/repositories/local/db_guard.dart`](../../lib/data/repositories/local/db_guard.dart) | [`persistence`](#persistence) |
 | [`lib/data/repositories/local/local_preference_repository.dart`](../../lib/data/repositories/local/local_preference_repository.dart) | [`persistence`](#persistence) |
 | [`lib/data/repositories/local/local_purchase_repository.dart`](../../lib/data/repositories/local/local_purchase_repository.dart) | [`purchases`](#purchases) |

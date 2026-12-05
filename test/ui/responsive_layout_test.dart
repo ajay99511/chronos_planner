@@ -78,6 +78,13 @@ void main() {
                 name: _longPurchase().itemName,
                 quantity: 12,
                 priceCents: 129999,
+                startDate: CalendarDate(2026, 11, 24),
+                returnBy: CalendarDate(2027, 1, 31),
+              ),
+              const ParsedReceiptItem(
+                name: 'USB-C Cable',
+                priceCents: 999,
+                awaitingDelivery: true,
               ),
               const ParsedReceiptItem(name: 'Hammer', priceCents: 1499),
             ],

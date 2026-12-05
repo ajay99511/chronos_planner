@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -14,7 +15,8 @@ import 'package:chronosky/core/services/receipt_capture.dart';
 import 'package:chronosky/data/receipts/ocr_layout.dart';
 
 /// Reads receipts with the device's own pickers, ML Kit's on-device text
-/// recogniser, and PDFium.
+/// recogniser, and PDFium. A PDF with no text layer — a scan, or a page saved
+/// as a picture — is rendered page by page and read like a photo.
 ///
 /// Platform wiring only, and so verified on a device rather than in tests:
 /// every decision about what the text *means* is in `receipt_parser.dart`,
@@ -38,6 +40,13 @@ class DeviceReceiptCapture implements ReceiptCapture {
   /// Longest image edge handed to OCR. Large enough for small receipt type,
   /// small enough that a 50-megapixel photo does not exhaust memory.
   static const double maxImageEdge = 2400;
+
+  /// Fewer characters than this across a PDF's text layer means the content
+  /// is a picture: a page number or a "Scanned with" footer is not a receipt.
+  static const int minTextLayerLength = 40;
+
+  /// Upper bound on how far a small PDF page is enlarged for OCR.
+  static const double maxRenderScale = 4;
 
   static bool get _ocrAvailable =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
@@ -77,30 +86,40 @@ class DeviceReceiptCapture implements ReceiptCapture {
     );
     if (picked == null) return null;
 
+    try {
+      final text = await _recognise(picked.path);
+      if (text.isEmpty) {
+        return const Failure(
+          ValidationFailure('No text found in that photo. Try again in good '
+              'light, with the whole receipt flat and in frame.'),
+        );
+      }
+      return Success(text);
+    } finally {
+      await _discardCopy(picked.path);
+    }
+  }
+
+  /// On-device OCR of one image file, as reading lines (see
+  /// `rowsFromFragments`), or an empty string when nothing was found.
+  Future<String> _recognise(String imagePath) async {
     final recognizer = TextRecognizer();
     try {
       final recognized =
-          await recognizer.processImage(InputImage.fromFilePath(picked.path));
-      final rows = rowsFromFragments([
+          await recognizer.processImage(InputImage.fromFilePath(imagePath));
+      return rowsFromFragments([
         for (final block in recognized.blocks)
           for (final line in block.lines)
             OcrFragment(
               text: line.text,
               left: line.boundingBox.left,
               top: line.boundingBox.top,
+              right: line.boundingBox.right,
               bottom: line.boundingBox.bottom,
             ),
-      ]);
-      if (rows.isEmpty) {
-        return const Failure(
-          ValidationFailure('No text found in that photo. Try again in good '
-              'light, with the whole receipt flat and in frame.'),
-        );
-      }
-      return Success(rows.join('\n'));
+      ]).join('\n').trim();
     } finally {
       await recognizer.close();
-      await _discardCopy(picked.path);
     }
   }
 
@@ -121,19 +140,38 @@ class DeviceReceiptCapture implements ReceiptCapture {
         // password, which is more friction than this flow is worth.
         passwordProvider: () => null,
       );
-      final pages = document.pages.take(maxPdfPages);
+      final pages = document.pages.take(maxPdfPages).toList();
       final text = StringBuffer();
       for (final page in pages) {
         final raw = await page.loadText();
         if (raw != null) text.writeln(raw.fullText);
       }
-      final result = text.toString().trim();
-      if (result.isEmpty) {
-        // A scanned invoice is a picture inside a PDF: there is no text layer
-        // to extract.
+      final layer = text.toString().trim();
+      if (layer.length >= minTextLayerLength) return Success(layer);
+
+      // No usable text layer: a scan, or a page saved as a picture (a phone
+      // scanner app, a browser "save as PDF" of a screenshot). Read the
+      // pages the way a photo is read.
+      if (!_ocrAvailable) {
         return const Failure(
-          ValidationFailure('That PDF has no readable text — it is probably a '
-              'scan. Take a photo of it instead.'),
+          ValidationFailure('That PDF is a scanned image. Open it on your '
+              'phone to read it, or paste the order text instead.'),
+        );
+      }
+      final scanned = StringBuffer();
+      for (final page in pages) {
+        final rows = await _recognisePage(page);
+        if (rows.isNotEmpty) {
+          scanned
+            ..writeln(rows)
+            ..writeln();
+        }
+      }
+      final result = scanned.toString().trim();
+      if (result.isEmpty) {
+        return const Failure(
+          ValidationFailure('No text found in that PDF. Try a clearer copy, '
+              'or paste the order text instead.'),
         );
       }
       return Success(result);
@@ -145,6 +183,37 @@ class DeviceReceiptCapture implements ReceiptCapture {
     } finally {
       await document?.dispose();
       await _discardCopy(path);
+    }
+  }
+
+  /// Renders [page] to a temporary PNG, OCRs it, and deletes the PNG.
+  Future<String> _recognisePage(PdfPage page) async {
+    final longest = page.width > page.height ? page.width : page.height;
+    final scale = (maxImageEdge / longest).clamp(0.5, maxRenderScale);
+    final rendered = await page.render(
+      fullWidth: page.width * scale,
+      fullHeight: page.height * scale,
+    );
+    if (rendered == null) return '';
+    ui.Image? image;
+    File? png;
+    try {
+      image = await rendered.createImage();
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) return '';
+      final temp = await getTemporaryDirectory();
+      png = File(
+        p.join(
+          temp.path,
+          'receipt_page_${DateTime.now().microsecondsSinceEpoch}.png',
+        ),
+      );
+      await png.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
+      return await _recognise(png.path);
+    } finally {
+      image?.dispose();
+      rendered.dispose();
+      if (png != null) await _discardCopy(png.path);
     }
   }
 

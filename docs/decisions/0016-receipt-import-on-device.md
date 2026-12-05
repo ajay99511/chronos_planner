@@ -50,3 +50,39 @@ time for the major US retailers, never wrong *silently*.
 - **Unverifiable here:** camera capture, OCR quality on real photos, PDFium
   extraction and the iOS build all need a device. The parser, the row
   rebuild and the whole review flow are covered by tests.
+
+## Amendment (2026-12-04): image-only PDFs, retailer templates, printed dates
+
+The first two real samples both failed. Each was an Amazon order page saved
+by a phone scanner as a PDF holding one JPEG and no text layer, so PDFium
+returned nothing. Even with text, the parser would have failed: names wrap
+over three lines, three columns sit side by side, delivery dates have no
+year, and "amazon.com" never appears. What changed:
+
+- **Image-only PDFs are OCR'd.** When a PDF's text layer has fewer than 40
+  characters, each page is rendered to a temporary PNG, read by ML Kit, and
+  deleted. Mobile only; desktop says the PDF is a scan and offers paste.
+- **Columns and paragraphs from OCR geometry.** `rowsFromFragments` now
+  splits a row where the gap is wider than 2.5 line-heights, unless the
+  right-hand fragment is a value (so a till slip's name still pairs with its
+  price), and emits a blank line for a vertical gap taller than a line.
+- **One engine, one template per retailer.** `receipt_parser.dart` holds the
+  shapes every receipt shares: single-line items, name blocks wrapping up to
+  three lines above a bare price, details in between, "Delivered …" and
+  "Arriving …" section headings, refunded and cancelled sections (skipped),
+  and a printed last day to return. `retailer_templates.dart` holds, as data,
+  only what is specific to a retailer: identifiers, layout hints (two
+  identify a retailer without its name), the order-number format, and
+  boilerplate to ignore. Adding a retailer is one entry and one fixture test.
+- **Printed dates win.** An item's own delivery date becomes its start date,
+  and a printed return date becomes the window that ends on exactly that
+  day (`printedWindowDays`). A yearless date is read against the order date.
+  Items not yet delivered start from the order date, which is the earlier,
+  safer deadline, and are marked on the review screen.
+- **Real fixtures.** `amazon_order_page_test.dart` replays both samples as a
+  line-level OCR engine read them, geometry and misreads included, with
+  personal details replaced.
+
+Still unverified here: ML Kit's output on these pages (the fixtures came from
+the Windows OCR engine, which returns the same line-and-box structure) and
+PDF page rendering on a device.

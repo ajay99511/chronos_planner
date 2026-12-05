@@ -67,13 +67,33 @@ class _DraftItem {
     required String name,
     this.quantity = 1,
     this.priceCents,
+    this.startDate,
+    this.returnBy,
+    this.awaitingDelivery = false,
     this.selected = true,
   }) : controller = TextEditingController(text: name);
 
   final TextEditingController controller;
   final int quantity;
   final int? priceCents;
+
+  /// This item's own delivery date, which beats the receipt's date.
+  final CalendarDate? startDate;
+
+  /// The last return day printed for this item, which beats the window.
+  final CalendarDate? returnBy;
+
+  final bool awaitingDelivery;
   bool selected;
+
+  /// When this item's window starts, given the receipt-wide [fallback].
+  CalendarDate startOr(CalendarDate fallback) => startDate ?? fallback;
+
+  /// The window that ends on the printed return day, if there is a usable
+  /// one from [start].
+  int? printedWindow(CalendarDate start) => returnBy == null
+      ? null
+      : printedWindowDays(start: start, returnBy: returnBy!);
 }
 
 class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
@@ -112,10 +132,13 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
           name: item.name,
           quantity: item.quantity,
           priceCents: item.priceCents,
+          startDate: item.startDate,
+          returnBy: item.returnBy,
+          awaitingDelivery: item.awaitingDelivery,
           selected: !isAlreadyTracked(
             name: item.name,
             store: _store.text,
-            date: _date,
+            date: item.startDate ?? _date,
             existing: existing,
           ),
         ),
@@ -183,11 +206,12 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
     // field never leaves half a receipt imported.
     final drafts = <Purchase>[];
     for (final item in chosen) {
+      final start = item.startOr(_date);
       final created = Purchase.create(
         itemName: item.controller.text,
         store: _store.text,
-        startDate: _date,
-        returnWindowDays: window,
+        startDate: start,
+        returnWindowDays: item.printedWindow(start) ?? window,
         warrantyMonths: warranty,
         notes: receiptItemNotes(
           orderNumber: widget.receipt.orderNumber,
@@ -252,7 +276,10 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
   Widget build(BuildContext context) {
     final existing = context.watch<PurchaseProvider>().purchases;
     final preset = storePresetFor(_store.text);
-    final chosenCount = _chosen.length;
+    final chosen = _chosen;
+    final chosenCount = chosen.length;
+    final printedCount =
+        chosen.where((i) => i.printedWindow(i.startOr(_date)) != null).length;
     final dateLabel = DateFormat.yMMMEd()
         .format(DateTime(_date.year, _date.month, _date.day));
 
@@ -328,6 +355,21 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                       helper: returnWindowHint(_window.text, _date),
                     ),
                   ),
+                  if (printedCount > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xs),
+                      child: Text(
+                        printedCount == chosenCount
+                            ? 'Every item uses the last return day printed '
+                                'on the receipt instead.'
+                            : '$printedCount of $chosenCount items use the '
+                                'last return day printed on the receipt '
+                                'instead.',
+                        key: const Key('receipt-printed-dates'),
+                        style: AppTextStyles.bodySmall
+                            .copyWith(color: AppColors.textSecondary),
+                      ),
+                    ),
                   const SizedBox(height: AppSpacing.md),
                   TextField(
                     key: const Key('receipt-warranty'),
@@ -365,7 +407,7 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                       duplicate: isAlreadyTracked(
                         name: _items[i].controller.text,
                         store: _store.text,
-                        date: _date,
+                        date: _items[i].startOr(_date),
                         existing: existing,
                       ),
                       onChanged: () => setState(() {}),
@@ -455,11 +497,18 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String day(CalendarDate d) =>
+        DateFormat.MMMd().format(DateTime(d.year, d.month, d.day));
+    String fullDay(CalendarDate d) =>
+        DateFormat.yMMMd().format(DateTime(d.year, d.month, d.day));
     final details = [
       if (item.quantity > 1) 'Qty ${item.quantity}',
       if (item.priceCents != null)
         NumberFormat.simpleCurrency(locale: 'en_US')
             .format(item.priceCents! / 100),
+      if (item.startDate != null) 'Delivered ${day(item.startDate!)}',
+      if (item.awaitingDelivery) 'Not delivered yet, counted from the order',
+      if (item.returnBy != null) 'Return by ${fullDay(item.returnBy!)}',
       if (duplicate) 'Already in your list',
     ].join(' · ');
 
@@ -487,6 +536,7 @@ class _ItemRow extends StatelessWidget {
               decoration: InputDecoration(
                 labelText: 'Item',
                 helperText: details.isEmpty ? null : details,
+                helperMaxLines: 3,
                 helperStyle: duplicate
                     ? const TextStyle(color: Colors.amberAccent)
                     : null,

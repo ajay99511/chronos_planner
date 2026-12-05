@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/data/receipts/retailer_templates.dart';
 import 'package:chronosky/data/seeds/store_presets.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 
@@ -11,6 +12,9 @@ class ParsedReceiptItem {
     required this.name,
     this.quantity = 1,
     this.priceCents,
+    this.startDate,
+    this.returnBy,
+    this.awaitingDelivery = false,
   });
 
   /// Cleaned item name, trimmed to [PurchaseLimits.maxItemName].
@@ -21,18 +25,45 @@ class ParsedReceiptItem {
   /// Line price in cents, when one was printed next to the item.
   final int? priceCents;
 
+  /// When this item's return window starts, when the receipt says so for
+  /// this item specifically — an order page groups items under "Delivered
+  /// November 24". Null means the receipt's own date applies.
+  final CalendarDate? startDate;
+
+  /// The last day to return this item, when the receipt prints it
+  /// ("Eligible through January 31, 2027"). A printed date is a fact, so it
+  /// beats any typical window.
+  final CalendarDate? returnBy;
+
+  /// Listed under "Arriving" or "Expected": bought but not yet delivered, so
+  /// a window that counts from delivery has not started.
+  final bool awaitingDelivery;
+
   @override
   bool operator ==(Object other) =>
       other is ParsedReceiptItem &&
       other.name == name &&
       other.quantity == quantity &&
-      other.priceCents == priceCents;
+      other.priceCents == priceCents &&
+      other.startDate == startDate &&
+      other.returnBy == returnBy &&
+      other.awaitingDelivery == awaitingDelivery;
 
   @override
-  int get hashCode => Object.hash(name, quantity, priceCents);
+  int get hashCode => Object.hash(
+        name,
+        quantity,
+        priceCents,
+        startDate,
+        returnBy,
+        awaitingDelivery,
+      );
 
   @override
-  String toString() => 'ParsedReceiptItem($name x$quantity, $priceCents)';
+  String toString() => 'ParsedReceiptItem($name x$quantity, $priceCents'
+      '${startDate == null ? '' : ', from $startDate'}'
+      '${returnBy == null ? '' : ', return by $returnBy'}'
+      '${awaitingDelivery ? ', awaiting delivery' : ''})';
 }
 
 /// What could be read from a receipt. Every field is a suggestion for the
@@ -50,7 +81,8 @@ class ParsedReceipt {
   /// Recognised retailer, using the same name as its [StorePreset], or null.
   final String? store;
 
-  /// Delivery date when printed, otherwise the order or transaction date.
+  /// Delivery date when printed with a year, otherwise the order or
+  /// transaction date.
   final CalendarDate? date;
 
   final String? orderNumber;
@@ -64,16 +96,23 @@ class ParsedReceipt {
 }
 
 /// Reads a retailer, a date, an order number and line items out of receipt
-/// or invoice text — from OCR of a photo, text extracted from a PDF, or an
-/// order-confirmation email pasted in.
+/// or invoice text — rows rebuilt from OCR of a photo or a scanned PDF, text
+/// extracted from a PDF, or an order email or order page pasted in.
 ///
 /// ## How much this can promise
 /// Heuristics, deliberately. Receipts have no standard: a Walmart till slip
-/// prints `GV MILK 007874235187 F 3.62 N`, an Amazon email puts the name, the
-/// quantity and the price on three separate lines, and OCR adds its own noise.
-/// So the parser is tuned to recognise the shapes that the major US
-/// retailers actually print, to prefer missing an item over inventing one,
-/// and to leave every decision to the review screen.
+/// prints `GV MILK 007874235187 F 3.62 N`, an Amazon order page wraps a name
+/// over three lines above "Sold by" and the price, and OCR adds its own
+/// noise. So the parser recognises the shapes the major US retailers
+/// actually print, prefers missing an item over inventing one, and leaves
+/// every decision to the review screen.
+///
+/// ## Structure
+/// One engine for the shapes all receipts share, plus a [RetailerTemplate]
+/// per retailer for what is specific to it; see `retailer_templates.dart`
+/// for how to add one. A blank line in [text] is a paragraph break, which
+/// `rowsFromFragments` emits for OCR and an email already has: it is how a
+/// wrapped item name is told apart from the line printed above it.
 ///
 /// Dates are read as US month-first, matching the US-only store presets.
 ///
@@ -81,70 +120,42 @@ class ParsedReceipt {
 /// layouts without a device.
 ParsedReceipt parseReceipt(String text, {required CalendarDate today}) {
   final lines = _normaliseLines(text);
+  final content = [
+    for (final line in lines)
+      if (line.isNotEmpty) line,
+  ];
+  final template = detectRetailer(content.join('\n'));
+  final date = _detectDate(content, today);
   return ParsedReceipt(
-    store: _detectStore(lines),
-    date: _detectDate(lines, today),
-    orderNumber: _detectOrderNumber(lines),
-    items: _detectItems(lines),
+    store: template?.store,
+    date: date,
+    orderNumber: _detectOrderNumber(content, template),
+    items: _ItemReader(
+      lines: lines,
+      template: template,
+      today: today,
+      reference: date ?? today,
+    ).read(),
   );
 }
 
-List<String> _normaliseLines(String text) => [
-      for (final raw in text.replaceAll('\r', '\n').split('\n'))
-        if (raw.replaceAll(RegExp(r'\s+'), ' ').trim() case final line
-            when line.isNotEmpty)
-          line,
-    ];
-
-// ---------------------------------------------------------------------------
-// Store
-
-/// Signatures per preset store, most specific first. Each pattern must be
-/// distinctive enough not to fire on ordinary prose: "target" alone appears
-/// in plenty of sentences, "target.com" does not.
-final List<(String, RegExp)> _storeSignatures = [
-  (
-    'Amazon',
-    RegExp(r'amazon\.|\bamazon\b|\b\d{3}-\d{7}-\d{7}\b', caseSensitive: false)
-  ),
-  (
-    'Walmart',
-    RegExp(r'walmart|wal-mart|save money\. ?live better', caseSensitive: false)
-  ),
-  ('Costco', RegExp(r'costco', caseSensitive: false)),
-  ('Best Buy', RegExp(r'best ?buy', caseSensitive: false)),
-  ('Home Depot', RegExp(r'home ?depot', caseSensitive: false)),
-  ("Lowe's", RegExp(r"\blowe'?s\b|lowes\.com", caseSensitive: false)),
-  ('Apple', RegExp(r'apple\.com|\bapple store\b', caseSensitive: false)),
-  (
-    'Target',
-    RegExp(
-      r'target\.com|^target$|expect more\. ?pay less|target circle',
-      caseSensitive: false,
-      multiLine: true,
-    ),
-  ),
-];
-
-String? _detectStore(List<String> lines) {
-  final text = lines.join('\n');
-  // Earliest match wins: the retailer's own name is near the top of a
-  // receipt or email, while a later mention ("sold by Amazon", a product
-  // called "Apple Watch band") is more likely to be incidental.
-  String? best;
-  var bestAt = text.length + 1;
-  for (final (store, pattern) in _storeSignatures) {
-    final match = pattern.firstMatch(text);
-    if (match != null && match.start < bestAt) {
-      best = store;
-      bestAt = match.start;
-    }
+/// Collapses whitespace and runs of blank lines, keeping one empty string
+/// wherever a paragraph break was.
+List<String> _normaliseLines(String text) {
+  final lines = <String>[];
+  for (final raw in text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split(
+        '\n',
+      )) {
+    final line = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (line.isEmpty && (lines.isEmpty || lines.last.isEmpty)) continue;
+    lines.add(line);
   }
-  return best;
+  if (lines.isNotEmpty && lines.last.isEmpty) lines.removeLast();
+  return lines;
 }
 
 // ---------------------------------------------------------------------------
-// Date
+// Dates
 
 const Map<String, int> _months = {
   'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6, //
@@ -167,6 +178,12 @@ final RegExp _isoDate = RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b');
 final RegExp _usNumeric =
     RegExp(r'\b(\d{1,2})[/-](\d{1,2})[/-](\d{2}|\d{4})\b');
 
+/// "November 24" with no year, as order pages print delivery dates.
+final RegExp _monthDay = RegExp(
+  '\\b$_monthName\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?!,?\\s*\\d)',
+  caseSensitive: false,
+);
+
 /// Labels in priority order: the return window usually counts from delivery,
 /// so a printed delivery date beats the order date.
 final List<RegExp> _dateLabels = [
@@ -177,10 +194,11 @@ final List<RegExp> _dateLabels = [
   ),
 ];
 
-/// "Arriving", "estimated" and "expected" dates are promises about the
-/// future, not when the item arrived.
+/// "Arriving", "estimated", "expected" and return-by dates are about the
+/// future, not when the item was bought or arrived.
 final RegExp _futureLabel = RegExp(
-  r'arriv|estimated|expected|by\s*$|return (?:by|window)|ships',
+  r'arriv|estimated|expected|by\s*$|return (?:by|window)|ships|eligible|'
+  r'through|until',
   caseSensitive: false,
 );
 
@@ -192,56 +210,113 @@ CalendarDate? _detectDate(List<String> lines, CalendarDate today) {
       }
       // The date is on the labelled line, or on the line after it when an
       // email lays out "Order placed" above "December 1, 2026".
-      final date = _firstDate(lines[i], today) ??
+      final date = _fullDate(lines[i], today) ??
           (i + 1 < lines.length && !_futureLabel.hasMatch(lines[i + 1])
-              ? _firstDate(lines[i + 1], today)
+              ? _fullDate(lines[i + 1], today)
               : null);
       if (date != null) return date;
     }
   }
   for (final line in lines) {
     if (_futureLabel.hasMatch(line)) continue;
-    final date = _firstDate(line, today);
+    final date = _fullDate(line, today);
     if (date != null) return date;
   }
   return null;
 }
 
-CalendarDate? _firstDate(String line, CalendarDate today) {
-  final candidates = <CalendarDate?>[];
+/// Every date with a year in [line], in the order the formats are tried.
+Iterable<CalendarDate> _datesIn(String line) sync* {
   for (final m in _monthFirst.allMatches(line)) {
-    candidates.add(
-      _exact(
-        int.parse(m.group(3)!),
-        _monthOf(m.group(1)!),
-        int.parse(m.group(2)!),
-      ),
+    final date = _exact(
+      int.parse(m.group(3)!),
+      _monthOf(m.group(1)!),
+      int.parse(m.group(2)!),
     );
+    if (date != null) yield date;
   }
   for (final m in _dayFirst.allMatches(line)) {
-    candidates.add(
-      _exact(
-        int.parse(m.group(3)!),
-        _monthOf(m.group(2)!),
-        int.parse(m.group(1)!),
-      ),
+    final date = _exact(
+      int.parse(m.group(3)!),
+      _monthOf(m.group(2)!),
+      int.parse(m.group(1)!),
     );
+    if (date != null) yield date;
   }
   for (final m in _isoDate.allMatches(line)) {
-    candidates.add(CalendarDate.tryParse(m.group(0)!));
+    final date = CalendarDate.tryParse(m.group(0)!);
+    if (date != null) yield date;
   }
   for (final m in _usNumeric.allMatches(line)) {
     var year = int.parse(m.group(3)!);
     if (year < 100) year += 2000;
-    candidates.add(
-      _exact(year, int.parse(m.group(1)!), int.parse(m.group(2)!)),
-    );
+    final date = _exact(year, int.parse(m.group(1)!), int.parse(m.group(2)!));
+    if (date != null) yield date;
   }
-  for (final date in candidates) {
-    if (date != null && _plausible(date, today)) return date;
+}
+
+/// The first date with a year in [line] that could be a purchase date.
+CalendarDate? _fullDate(String line, CalendarDate today) {
+  for (final date in _datesIn(line)) {
+    if (_plausible(date, today)) return date;
   }
   return null;
 }
+
+/// A date in the past, read from [line] with or without a year: a delivery.
+///
+/// A missing year is the one that puts the date on or just after
+/// [reference] (the order date): an order placed December 28th and
+/// "Delivered January 3" arrived the following year.
+CalendarDate? _pastDate(
+  String line,
+  CalendarDate reference,
+  CalendarDate today,
+) {
+  final full = _fullDate(line, today);
+  if (full != null) return full;
+  final m = _monthDay.firstMatch(line);
+  if (m == null) return null;
+  final month = _monthOf(m.group(1)!);
+  final day = int.parse(m.group(2)!);
+  var date = _exact(reference.year, month, day);
+  if (date == null) return null;
+  if (date.isBefore(reference.addDays(-_yearlessSlackDays))) {
+    date = _exact(reference.year + 1, month, day);
+  }
+  if (date != null && date.isAfter(today)) {
+    date = _exact(date.year - 1, month, day);
+  }
+  return date != null && _plausible(date, today) ? date : null;
+}
+
+/// A date on or after [start], read from [line] with or without a year: a
+/// last day to return. Anything beyond the longest window accepted is a
+/// misread, not a deadline.
+CalendarDate? _futureDate(String line, CalendarDate start) {
+  bool inRange(CalendarDate d) {
+    final days = start.daysUntil(d);
+    return days >= PurchaseLimits.minReturnWindowDays &&
+        days <= PurchaseLimits.maxReturnWindowDays;
+  }
+
+  for (final date in _datesIn(line)) {
+    if (inRange(date)) return date;
+  }
+  final m = _monthDay.firstMatch(line);
+  if (m == null) return null;
+  final month = _monthOf(m.group(1)!);
+  final day = int.parse(m.group(2)!);
+  var date = _exact(start.year, month, day);
+  if (date != null && !date.isAfter(start)) {
+    date = _exact(start.year + 1, month, day);
+  }
+  return date != null && inRange(date) ? date : null;
+}
+
+/// How far before the order date a yearless date may fall and still be read
+/// in the order's year: a receipt's own dates do not precede the order.
+const int _yearlessSlackDays = 7;
 
 int _monthOf(String name) => _months[name.substring(0, 3).toLowerCase()]!;
 
@@ -260,16 +335,18 @@ bool _plausible(CalendarDate date, CalendarDate today) =>
 // ---------------------------------------------------------------------------
 // Order number
 
-final RegExp _amazonOrder = RegExp(r'\b(\d{3}-\d{7}-\d{7})\b');
 final RegExp _labelledOrder = RegExp(
   r'\border\s*(?:#|no\.?|number|id)\s*[:#.]?\s*#?\s*([A-Z0-9][A-Z0-9-]{4,})',
   caseSensitive: false,
 );
 
-String? _detectOrderNumber(List<String> lines) {
-  for (final line in lines) {
-    final amazon = _amazonOrder.firstMatch(line);
-    if (amazon != null) return amazon.group(1);
+String? _detectOrderNumber(List<String> lines, RetailerTemplate? template) {
+  final own = template?.orderNumber;
+  if (own != null) {
+    for (final line in lines) {
+      final match = own.firstMatch(line);
+      if (match != null) return match.group(1);
+    }
   }
   for (final line in lines) {
     final match = _labelledOrder.firstMatch(line);
@@ -282,7 +359,7 @@ String? _detectOrderNumber(List<String> lines) {
 }
 
 // ---------------------------------------------------------------------------
-// Items
+// Items: the shapes every retailer shares
 
 /// A price at the end of a line, optionally followed by the tax flag a till
 /// prints (`N`, `T`, `X`, `F`, `NF`, `A`…).
@@ -290,8 +367,8 @@ final RegExp _trailingPrice = RegExp(
   r'^(.*?)[\s:]+(-?)\$?\s?(\d{1,3}(?:,\d{3})*|\d+)\.(\d{2})(?:\s+[A-Z]{1,2})?$',
 );
 
-/// A line that is nothing but a price: the email layout, where the price
-/// sits on its own line under the item.
+/// A line that is nothing but a price: the email and order-page layout,
+/// where the price sits on its own line under the item.
 final RegExp _priceOnly = RegExp(
   r'^(?:price:?\s*)?\$\s?(\d{1,3}(?:,\d{3})*|\d+)\.(\d{2})$',
   caseSensitive: false,
@@ -302,19 +379,53 @@ final RegExp _notAnItem = RegExp(
   r'sub-?\s?total|\btotal\b|\btax\b|\bvat\b|shipping|delivery|handling|'
   r'discount|savings|\bsaved?\b|coupon|promo|rebate|\bchange\b|\bcash\b|'
   r'\bvisa\b|mastercard|\bamex\b|american express|\bdebit\b|\bcredit\b|'
-  r'balance due|\btip\b|payment|\bpaid\b|refund|gift ?card|tender|\bauth\b|'
+  r'balance|\btip\b|payment|\bpaid\b|refund|gift ?card|tender|\bauth\b|'
   r'\bfee\b|deposit|reward|points|before tax|estimated|grand|amount|'
   r'^items?\s*(?:\(\d+\))?\s*:|\bqty\b|quantity|\bea\b\s*@|@\s*\$?\d|'
   r'^\d+\s*(?:items?|pcs?)\b|order\s*(?:#|no|number)|invoice',
   caseSensitive: false,
 );
 
-/// Lines between an item name and its price in an email layout. Skipped
-/// when looking back for the name.
+/// Lines between an item name and its price that describe the item.
 final RegExp _detailLine = RegExp(
-  r'^(?:qty|quantity|sold by|seller|condition|colou?r|size|style|'
-  r'item\s*(?:#|number)|sku|model|return|eligible|arriv|deliver|ship|'
+  r'^(?:qty|quantity|sold by|sold and shipped by|ships? from|fulfilled by|'
+  r'seller|condition|colou?r|size|style|item\s*(?:#|number)|sku|model|'
   r'gift|price|each|unit price|\$|\d+\s*@)',
+  caseSensitive: false,
+);
+
+/// Delivery chatter every carrier prints: never part of an item name.
+final RegExp _deliveryNoise = RegExp(
+  r'package was|your package|left (?:near|in|at|with)|parcel locker|'
+  r'front door|mailbox|signed for|handed directly|previously expected|'
+  r'sorry for the delay|out for delivery|track(?:ing)? (?:package|number)',
+  caseSensitive: false,
+);
+
+/// A heading saying when the items under it arrived.
+final RegExp _deliveredHeading =
+    RegExp(r'^(?:delivered|arrived)\b', caseSensitive: false);
+
+/// A heading for items bought but not yet delivered.
+final RegExp _pendingHeading = RegExp(
+  r'^(?:now\s+)?(?:arriving|expected|estimated delivery|delivery estimate|'
+  r'on the way|out for delivery|shipped|not yet shipped|preparing (?:for )?'
+  r'shipment|in transit)\b',
+  caseSensitive: false,
+);
+
+/// A heading for items no longer held: nothing to track.
+final RegExp _closedHeading = RegExp(
+  r'^(?:return(?:ed)?\s+(?:complete|received)|refund(?:ed|\s+issued)|'
+  r'cancell?ed)\b',
+  caseSensitive: false,
+);
+
+/// A printed last day to return: "Return or replace items: Eligible through
+/// January 31, 2027", "Return by 01/12/2027", "Returnable until Dec 30".
+final RegExp _returnBy = RegExp(
+  r'\b(?:return|eligible|refund)\w*\b.*?\b(?:through|by|until|till|before|'
+  r'closes(?:\s+on)?)\b',
   caseSensitive: false,
 );
 
@@ -323,40 +434,99 @@ final RegExp _quantityLine =
 final RegExp _ofPrefix =
     RegExp(r'^(\d{1,3})\s*(?:of:|x\b|×)\s*', caseSensitive: false);
 
-/// Codes printed beside an item: UPCs, Target's DPCI, Costco's item number,
-/// Best Buy SKUs. They identify the product to the till, not to a person.
-final RegExp _codes = RegExp(
-  r'\b\d{3}-\d{2}-\d{4}\b|\b\d{6,14}\b|\bsku\s*[:#]?\s*\d+\b',
-  caseSensitive: false,
-);
+/// A line ending a sentence is prose, not the first line of a wrapped name.
+final RegExp _sentenceEnd = RegExp(r'[.!?:]$');
 
-List<ParsedReceiptItem> _detectItems(List<String> lines) {
-  final items = <ParsedReceiptItem>[];
+/// Most lines an item name wraps over: three on an Amazon order page.
+const int _maxNameLines = 3;
 
-  for (var i = 0; i < lines.length; i++) {
-    final line = lines[i];
+/// How far above a bare price the reader looks for its item.
+const int _maxLookBack = 10;
 
-    final priceOnly = _priceOnly.firstMatch(line);
-    if (priceOnly != null) {
-      final found = _nameAbove(lines, i);
-      if (found != null) {
-        items.add(
-          ParsedReceiptItem(
-            name: found.name,
-            quantity: found.quantity,
-            priceCents: _cents(priceOnly.group(1)!, priceOnly.group(2)!),
-          ),
-        );
-      }
-      continue;
+/// The section of an order page an item sits in.
+class _Section {
+  const _Section({this.date, this.pending = false, this.closed = false});
+
+  final CalendarDate? date;
+  final bool pending;
+  final bool closed;
+}
+
+class _ItemReader {
+  _ItemReader({
+    required this.lines,
+    required this.template,
+    required this.today,
+    required this.reference,
+  });
+
+  final List<String> lines;
+  final RetailerTemplate? template;
+  final CalendarDate today;
+
+  /// The receipt's own date, which a yearless date is read against.
+  final CalendarDate reference;
+
+  bool _isNoise(String line) =>
+      _deliveryNoise.hasMatch(line) ||
+      (template?.noise.any((p) => p.hasMatch(line)) ?? false);
+
+  bool _isDetail(String line) =>
+      _detailLine.hasMatch(line) ||
+      (template?.details.any((p) => p.hasMatch(line)) ?? false);
+
+  _Section? _heading(String line) {
+    if (_closedHeading.hasMatch(line)) return const _Section(closed: true);
+    if (_pendingHeading.hasMatch(line)) return const _Section(pending: true);
+    if (_deliveredHeading.hasMatch(line)) {
+      return _Section(date: _pastDate(line, reference, today));
     }
+    return null;
+  }
 
+  CalendarDate? _returnDate(String line, CalendarDate start) =>
+      _returnBy.hasMatch(line) ? _futureDate(line, start) : null;
+
+  List<ParsedReceiptItem> read() {
+    final items = <ParsedReceiptItem>[];
+    var section = const _Section();
+
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      if (line.isEmpty) continue;
+
+      final heading = _heading(line);
+      if (heading != null) {
+        section = heading;
+        continue;
+      }
+
+      ParsedReceiptItem? item;
+      final priceOnly = _priceOnly.firstMatch(line);
+      if (priceOnly != null) {
+        item = _blockAbove(
+          i,
+          _cents(priceOnly.group(1)!, priceOnly.group(2)!),
+          section,
+        );
+      } else {
+        item = _singleLine(i, section);
+      }
+      if (item != null && !section.closed) items.add(item);
+    }
+    return _merge(items);
+  }
+
+  /// A name, details and price on one line: a till slip or an invoice row.
+  ParsedReceiptItem? _singleLine(int at, _Section section) {
+    final line = lines[at];
     final priced = _trailingPrice.firstMatch(line);
     // A negative amount is a discount or a refund, never a thing bought.
     if (priced == null ||
         priced.group(2)!.isNotEmpty ||
-        _notAnItem.hasMatch(line)) {
-      continue;
+        _notAnItem.hasMatch(line) ||
+        _isNoise(line)) {
+      return null;
     }
     var quantity = 1;
     var raw = priced.group(1)!;
@@ -366,52 +536,107 @@ List<ParsedReceiptItem> _detectItems(List<String> lines) {
       raw = raw.substring(of.end);
     }
     final name = _cleanName(raw);
-    if (name == null) continue;
-    items.add(
-      ParsedReceiptItem(
-        name: name,
-        quantity: _quantityBelow(lines, i) ?? quantity,
-        priceCents: _cents(priced.group(3)!, priced.group(4)!),
-      ),
+    if (name == null) return null;
+    final below = _below(at, section);
+    return ParsedReceiptItem(
+      name: name,
+      quantity: below.quantity ?? quantity,
+      priceCents: _cents(priced.group(3)!, priced.group(4)!),
+      startDate: section.date,
+      returnBy: below.returnBy,
+      awaitingDelivery: section.pending,
     );
   }
-  return _merge(items);
-}
 
-/// Looks back from a bare price for the item it belongs to, collecting a
-/// quantity on the way.
-({String name, int quantity})? _nameAbove(List<String> lines, int priceAt) {
-  var quantity = 1;
-  for (var j = priceAt - 1; j >= 0 && j >= priceAt - 4; j--) {
-    final line = lines[j];
-    final qty = _quantityLine.firstMatch(line);
-    if (qty != null) {
-      quantity = int.parse(qty.group(1)!);
-      continue;
+  /// Looks back from a bare price for the item it belongs to: up through
+  /// details (quantity, seller, a return date) to the name, which may wrap
+  /// over several lines, and stops at anything that is not part of it.
+  ParsedReceiptItem? _blockAbove(int priceAt, int cents, _Section section) {
+    final names = <String>[];
+    var quantity = 1;
+    String? returnLine;
+
+    for (var j = priceAt - 1; j >= 0 && j >= priceAt - _maxLookBack; j--) {
+      final line = lines[j];
+      if (line.isEmpty) {
+        // A gap between the name and its details is layout; a gap above the
+        // name is the end of the item.
+        if (names.isNotEmpty) break;
+        continue;
+      }
+      if (_heading(line) != null || _isNoise(line)) break;
+      final qty = _quantityLine.firstMatch(line);
+      final isReturn = _returnBy.hasMatch(line);
+      if (qty != null || isReturn || _isDetail(line)) {
+        // Details sit between a name and its price, never above the name.
+        if (names.isNotEmpty) break;
+        if (qty != null) quantity = int.parse(qty.group(1)!);
+        if (isReturn) returnLine = line;
+        continue;
+      }
+      if (_notAnItem.hasMatch(line) ||
+          _trailingPrice.hasMatch(line) ||
+          _priceOnly.hasMatch(line) ||
+          _fullDate(line, today) != null) {
+        break;
+      }
+      if (names.isNotEmpty && _sentenceEnd.hasMatch(line)) break;
+      names.insert(0, line);
+      if (names.length == _maxNameLines) break;
     }
-    if (_detailLine.hasMatch(line)) continue;
-    if (_notAnItem.hasMatch(line) || _trailingPrice.hasMatch(line)) {
-      return null;
-    }
-    var raw = line;
+    if (names.isEmpty) return null;
+
+    var raw = names.join(' ');
     final of = _ofPrefix.firstMatch(raw);
     if (of != null) {
       quantity = int.parse(of.group(1)!);
       raw = raw.substring(of.end);
     }
     final name = _cleanName(raw);
-    return name == null ? null : (name: name, quantity: quantity);
+    if (name == null) return null;
+
+    final start = section.date ?? reference;
+    final below = _below(priceAt, section);
+    return ParsedReceiptItem(
+      name: name,
+      quantity: below.quantity ?? quantity,
+      priceCents: cents,
+      startDate: section.date,
+      returnBy: (returnLine == null ? null : _returnDate(returnLine, start)) ??
+          below.returnBy,
+      awaitingDelivery: section.pending,
+    );
   }
-  return null;
+
+  /// A quantity or return date printed just under an item's price.
+  ({int? quantity, CalendarDate? returnBy}) _below(int at, _Section section) {
+    int? quantity;
+    CalendarDate? returnBy;
+    for (var j = at + 1; j < lines.length && j <= at + 2; j++) {
+      final line = lines[j];
+      if (line.isEmpty) break;
+      final qty = _quantityLine.firstMatch(line);
+      if (qty != null) {
+        quantity ??= int.parse(qty.group(1)!);
+        continue;
+      }
+      final returnDate = _returnDate(line, section.date ?? reference);
+      if (returnDate != null) {
+        returnBy ??= returnDate;
+        continue;
+      }
+      if (!_isDetail(line)) break;
+    }
+    return (quantity: quantity, returnBy: returnBy);
+  }
 }
 
-int? _quantityBelow(List<String> lines, int at) {
-  for (var j = at + 1; j < lines.length && j <= at + 2; j++) {
-    final qty = _quantityLine.firstMatch(lines[j]);
-    if (qty != null) return int.parse(qty.group(1)!);
-  }
-  return null;
-}
+/// Codes printed beside an item: UPCs, Target's DPCI, Costco's item number,
+/// Best Buy SKUs. They identify the product to the till, not to a person.
+final RegExp _codes = RegExp(
+  r'\b\d{3}-\d{2}-\d{4}\b|\b\d{6,14}\b|\bsku\s*[:#]?\s*\d+\b',
+  caseSensitive: false,
+);
 
 /// Till flags printed between an item and its price: tax codes and benefit
 /// eligibility (Walmart's `F`, Target's `NF`, Costco's `A`/`E`).
@@ -431,7 +656,7 @@ String? _cleanName(String raw) {
   }
   var name = text
       .replaceAll(_codes, ' ')
-      .replaceAll(RegExp(r'[\s*#:|]+$'), '')
+      .replaceAll(RegExp(r'[\s*#:|,]+$'), '')
       .replaceAll(RegExp(r'^[\s*#:|\-]+'), '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
@@ -462,6 +687,9 @@ List<ParsedReceiptItem> _merge(List<ParsedReceiptItem> items) {
             name: seen.name,
             quantity: seen.quantity + item.quantity,
             priceCents: seen.priceCents,
+            startDate: seen.startDate,
+            returnBy: seen.returnBy,
+            awaitingDelivery: seen.awaitingDelivery,
           );
   }
   return merged.values.toList();

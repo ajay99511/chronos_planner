@@ -1,4 +1,6 @@
 import 'package:chronosky/data/receipts/receipt_parser.dart';
+import 'package:chronosky/data/receipts/retailer_templates.dart';
+import 'package:chronosky/data/seeds/store_presets.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,15 +39,18 @@ Order Total: \$233.25
       expect(r.store, 'Amazon');
       expect(r.orderNumber, '112-4567890-1234567');
       expect(r.date, CalendarDate(2026, 11, 28));
+      // Under "Arriving": bought, not yet delivered.
       expect(r.items, const [
         ParsedReceiptItem(
           name: 'Anker Nano Charger 30W USB-C',
           priceCents: 1999,
+          awaitingDelivery: true,
         ),
         ParsedReceiptItem(
           name: 'Logitech MX Master 3S Wireless Mouse',
           quantity: 2,
           priceCents: 19800,
+          awaitingDelivery: true,
         ),
       ]);
       expect(r.preset!.returnWindowDays, 30);
@@ -281,6 +286,122 @@ Walmart.com
 Apple AirTag 4 Pack \$79.00
 ''');
       expect(r.store, 'Walmart');
+    });
+  });
+
+  group('order pages: sections and printed return dates', () {
+    test('pasted without paragraph breaks, delivery chatter is not a name', () {
+      // Select-all and copy from an order page: no blank lines, and the
+      // delivery note sits directly above the item's first line.
+      final r = parse('''
+Order placed November 21, 2026 Order # 111-0000001-0000001
+Delivered November 24
+Package was left in a parcel locker
+Rose Gold Watch, Lavender Dial,
+24mm Round Case
+Sold by: WatchWorldUSA
+Return or replace items: Eligible through January 31, 2027
+\$39.99
+Buy it again
+View your item
+Delivered November 23
+Your package was left near the front door or porch.
+Burgundy Dial Watch
+Sold by: WatchWorldUSA
+\$39.99
+''');
+
+      expect(r.items, [
+        ParsedReceiptItem(
+          name: 'Rose Gold Watch, Lavender Dial, 24mm Round Case',
+          priceCents: 3999,
+          startDate: CalendarDate(2026, 11, 24),
+          returnBy: CalendarDate(2027, 1, 31),
+        ),
+        ParsedReceiptItem(
+          name: 'Burgundy Dial Watch',
+          priceCents: 3999,
+          startDate: CalendarDate(2026, 11, 23),
+        ),
+      ]);
+    });
+
+    test('a yearless delivery after New Year belongs to the next year', () {
+      final r = parseReceipt(
+        '''
+Order placed December 28, 2026
+Delivered January 3
+Desk Lamp
+\$24.00
+''',
+        today: CalendarDate(2027, 1, 10),
+      );
+      expect(r.items.single.startDate, CalendarDate(2027, 1, 3));
+    });
+
+    test('a return date printed under the price is read too', () {
+      final r = parse('''
+target.com
+Order placed November 20, 2026
+Delivered on Nov 22, 2026
+Threshold Throw Blanket
+\$25.00
+Return by 02/20/2027
+''');
+      expect(r.store, 'Target');
+      expect(r.items.single.startDate, CalendarDate(2026, 11, 22));
+      expect(r.items.single.returnBy, CalendarDate(2027, 2, 20));
+    });
+
+    test('a return date beyond the longest window is a misread', () {
+      final r = parse('''
+Delivered November 24, 2026
+Desk Lamp
+Return eligible through January 31, 2029
+\$24.00
+''');
+      expect(r.items.single.returnBy, isNull);
+    });
+
+    test('refunded and cancelled items are left out', () {
+      final r = parse('''
+amazon.com
+Order placed November 10, 2026
+Refund issued
+Phone Case
+\$12.99
+Delivered November 12
+Phone Charger
+\$19.99
+''');
+      expect(names(r), ['Phone Charger']);
+    });
+  });
+
+  group('recognising the retailer', () {
+    test("two of a retailer's layout phrases identify it without its name", () {
+      // An order page screenshot cropped below the logo.
+      final r = parse('''
+Sold by: Some Seller
+Item(s) Subtotal: \$10.00
+''');
+      expect(r.store, 'Amazon');
+    });
+
+    test('one layout phrase alone is a coincidence', () {
+      expect(parse('Sold by: Some Seller').store, isNull);
+    });
+
+    test("every template offers its store's typical window", () {
+      // A template whose store has no preset would be recognised and then
+      // fall back to the generic 30 days, silently.
+      for (final template in retailerTemplates) {
+        expect(
+          storePresetFor(template.store),
+          isNotNull,
+          reason: template.store,
+        );
+      }
     });
   });
 }
