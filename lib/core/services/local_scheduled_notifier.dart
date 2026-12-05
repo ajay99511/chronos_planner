@@ -199,7 +199,14 @@ class LocalScheduledNotifier implements ScheduledNotifier {
       // stops using does not disappear — it stays listed under the app's
       // notification settings forever, and a stale channel with no sound is
       // exactly the thing to blame when a tone seems not to work.
-      for (final id in [_legacyReminderChannelId, _legacyDeadlineChannelId]) {
+      for (final id in [
+        _legacyReminderChannelId,
+        _legacyDeadlineChannelId,
+        for (final suffix in retiredToneChannelSuffixes) ...[
+          'chronos_reminders_${suffix}_$reminderChannelVersion',
+          'chronos_deadlines_${suffix}_$reminderChannelVersion',
+        ],
+      ]) {
         try {
           await android.deleteNotificationChannel(channelId: id);
         } catch (e) {

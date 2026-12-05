@@ -149,3 +149,15 @@ in step.
 Return and warranty deadlines now follow the chosen tone too, on a separate
 per-tone channel (`chronos_deadlines_<tone>_v1`) — see the amendment to
 [0015](0015-purchase-return-and-warranty-reminders.md).
+
+## Amendment (2026-12-04): the music clips are removed
+
+The three clips were removed rather than licensed. Bundled audio the app has
+no right to distribute is useless in a release, and offering music properly
+(licensed, or downloaded from a public catalogue) is a separate feature, not
+a tone. **Chime is the default again.** A stored preference naming a removed
+tone falls back to Chime through `ReminderTone.fromName`, and the removed
+tones' reminder and deadline channels are deleted at start-up
+(`retiredToneChannelSuffixes`). The licence gate stays: the list is empty,
+and both the release guard and `reminder_tone_test.dart` fail if a listed file
+is ever bundled again. Deadlines still follow the chosen tone.

@@ -117,7 +117,7 @@ muted.
 ## Amendment (2026-12-01): deadlines play the chosen reminder tone
 
 Option A's "default sound" is superseded. The product owner wants the chosen
-reminder music for deadlines as well, so the deadline channel is now one per
+reminder sound for deadlines as well, so the deadline channel is now one per
 tone, `chronos_deadlines_<tone>_v1`, installed and torn down alongside the
 reminder channel for the same tone. It is still **separate from the reminder
 channel**, so muting task reminders in Android's settings still cannot mute a

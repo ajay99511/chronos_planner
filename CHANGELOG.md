@@ -31,12 +31,9 @@ observable effect are left to the git history, which is where they belong.
   resulting date ("Last day to return: Fri, Jan 15, 2027") for any custom
   number of days.
 - **More store presets:** Apple (14 days), Home Depot and Lowe's (90 days).
-- **Music reminder tones.** Naruto, Itachi and Pain (electro) join the
-  reminder sounds, ten seconds each with a fade-out; Naruto is the new
-  default. Return and warranty deadlines now use the chosen sound too, still
-  on their own channel. These clips are not licensed for distribution: the
-  Android release build refuses to run until they are licensed, replaced or
-  removed (see `android/app/unlicensed-audio.txt`).
+- **Deadlines use your reminder sound.** Return and warranty reminders now
+  play the sound chosen in Settings, still on their own channel so muting
+  one never mutes the other.
 - **Returns & warranties.** A new Returns tab tracks what you bought against
   its return window and warranty. Adding one takes an item name; the date
   starts at today and the window at 30 days, both editable. The list puts the
