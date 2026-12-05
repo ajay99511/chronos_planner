@@ -7,6 +7,7 @@ import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/data/models/task_model.dart';
 import 'package:chronosky/domain/reminder_lead.dart';
 import 'package:chronosky/ui/strings.dart';
+import 'package:chronosky/ui/widgets/song_picker.dart';
 
 /// Switch and lead-time chooser for one task's reminder.
 ///
@@ -140,7 +141,7 @@ class ReminderControl extends StatelessWidget {
               style: AppTextStyles.bodySmall
                   .copyWith(color: AppColors.textSecondary),
             )
-          else
+          else ...[
             Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
@@ -161,6 +162,15 @@ class ReminderControl extends StatelessWidget {
                   ),
               ],
             ),
+            const SizedBox(height: AppSpacing.md),
+            ReminderStylePicker(
+              style: task.reminderStyle,
+              sound: task.reminderSound,
+              onChanged: (style, sound) => onChanged(
+                task.copyWith(reminderStyle: style, reminderSound: sound),
+              ),
+            ),
+          ],
         ],
       ),
     );

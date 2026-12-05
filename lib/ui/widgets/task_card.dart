@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:chronosky/domain/reminder_style.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/ui/strings.dart';
 import 'package:chronosky/data/models/task_model.dart';
@@ -290,7 +291,12 @@ class _TaskCardState extends State<TaskCard>
                               // a user should not have to go looking for.
                               if (widget.task.reminderEnabled)
                                 _buildPill(
-                                  icon: Icons.notifications_active_rounded,
+                                  // An alarm icon for one that rings, so the
+                                  // two styles read apart at a glance.
+                                  icon: widget.task.reminderStyle ==
+                                          ReminderStyle.ring
+                                      ? Icons.alarm_rounded
+                                      : Icons.notifications_active_rounded,
                                   label: AppStrings.reminderLeadShort(
                                     widget.task.reminderLeadMinutes,
                                   ),

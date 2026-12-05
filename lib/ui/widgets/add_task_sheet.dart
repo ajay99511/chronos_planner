@@ -5,9 +5,11 @@ import 'package:uuid/uuid.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/ui/strings.dart';
+import 'package:chronosky/ui/widgets/song_picker.dart';
 import 'package:chronosky/data/models/task_model.dart';
 import 'package:chronosky/domain/clock_time.dart';
 import 'package:chronosky/domain/reminder_lead.dart';
+import 'package:chronosky/domain/reminder_style.dart';
 import 'package:chronosky/core/services/intelligence_service.dart';
 import 'package:chronosky/providers/analytics_provider.dart';
 import 'package:chronosky/providers/settings_provider.dart';
@@ -54,6 +56,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
   TaskEnergyLevel _selectedEnergy = TaskEnergyLevel.medium;
   bool _reminderEnabled = false;
   int _reminderLead = defaultReminderLeadMinutes;
+  ReminderStyle _reminderStyle = ReminderStyle.notify;
+  String _reminderSound = '';
   String? _formError;
 
   final _intelService = IntelligenceService();
@@ -79,6 +83,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
       _selectedEnergy = t.energyLevel;
       _reminderEnabled = t.reminderEnabled;
       _reminderLead = t.reminderLeadMinutes;
+      _reminderStyle = t.reminderStyle;
+      _reminderSound = t.reminderSound;
     } else {
       // A new task starts from the global default. Read without listening:
       // changing the default mid-edit must not move the chips under the
@@ -708,7 +714,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
             ),
           ],
         ),
-        if (_reminderEnabled)
+        if (_reminderEnabled) ...[
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -727,6 +733,16 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                 ),
             ],
           ),
+          const SizedBox(height: 12),
+          ReminderStylePicker(
+            style: _reminderStyle,
+            sound: _reminderSound,
+            onChanged: (style, sound) => setState(() {
+              _reminderStyle = style;
+              _reminderSound = sound;
+            }),
+          ),
+        ],
       ],
     );
   }
@@ -774,6 +790,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
           completed: _isEditing ? widget.editingTask!.completed : false,
           reminderEnabled: _reminderEnabled,
           reminderLeadMinutes: _reminderLead,
+          reminderStyle: _reminderStyle,
+          reminderSound: _reminderSound,
         );
         if (built is Failure<Task>) {
           setState(() => _formError = built.failure.message);

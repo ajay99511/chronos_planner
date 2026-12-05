@@ -21,7 +21,7 @@ flowchart LR
     focus_mode["Focus mode<br/><small>1 file · 0 tests</small>"]
   end
   subgraph remind["Be reminded"]
-    task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
+    task_reminders["Per-task reminders<br/><small>3 files · 2 tests</small>"]
     purchases["Returns #amp; warranties<br/><small>17 files · 11 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>8 files · 5 tests</small>"]
   end
@@ -60,6 +60,7 @@ flowchart LR
   focus_mode --> schedule
   task_reminders --> schedule
   task_reminders --> notifications
+  task_reminders --> alarm_audio
   purchases --> demo_data
   purchases --> notifications
   notifications --> workspace
@@ -240,7 +241,7 @@ The in-app half of alarm delivery. While the app runs it arms the next enabled a
 Plays alarm and timer sounds, and keeps user-picked sound files reachable by copying them into app storage, content-addressed so one song used by several items is stored once. Reports why a sound cannot play (missing file vs unsupported platform).
 
 - **Where users meet it:** Sound picker in item editor; any ringing alarm or finished timer
-- **Used by:** [`workspace`](#workspace), [`timers`](#timers), [`alarms`](#alarms)
+- **Used by:** [`workspace`](#workspace), [`timers`](#timers), [`alarms`](#alarms), [`task-reminders`](#task-reminders)
 - **Decisions:** [0009](../../docs/decisions/0009-audio-unsupported-on-windows-and-linux.md)
 
 <details><summary>2 source · 1 test files</summary>
@@ -272,18 +273,19 @@ Swaps the app for a compact HUD showing the current task. On Windows, macOS and 
 
 `task-reminders` · Be reminded · feature · **stable**
 
-A scheduled task can notify a chosen lead time before it starts (at start, 5-60 minutes). Off by default; armed from the task panel or the add sheet and shown as a pill on the card. Completed, deleted or started tasks are never reminded about.
+A scheduled task or plan task can remind a chosen lead time before it starts (at start, 5-60 minutes), either as a notification (Notify) or as an alarm that rings a chosen song until stopped (Ring). Off by default; armed from the task panel or the add sheet and shown as a pill on the card. Completed, deleted or started tasks are never reminded about.
 
 - **Where users meet it:** Reminder control on task detail / add-task sheet; pill on task card
-- **Depends on:** [`schedule`](#schedule), [`notifications`](#notifications)
+- **Depends on:** [`schedule`](#schedule), [`notifications`](#notifications), [`alarm-audio`](#alarm-audio)
 - **Used by:** [`schedule`](#schedule)
-- **Decisions:** [0012](../../docs/decisions/0012-task-reminders.md)
+- **Decisions:** [0012](../../docs/decisions/0012-task-reminders.md), [0017](../../docs/decisions/0017-alarms-ring-with-the-os.md)
 - **Risk:** Delivery cannot be proven by unit tests; verify on a device with the app closed.
 
-<details><summary>2 source · 2 test files</summary>
+<details><summary>3 source · 2 test files</summary>
 
 - [`lib/core/services/task_reminders.dart`](../../lib/core/services/task_reminders.dart)
 - [`lib/ui/widgets/reminder_control.dart`](../../lib/ui/widgets/reminder_control.dart)
+- [`lib/ui/widgets/song_picker.dart`](../../lib/ui/widgets/song_picker.dart)
 - 🧪 [`test/core/task_reminders_test.dart`](../../test/core/task_reminders_test.dart)
 - 🧪 [`test/ui/reminder_control_test.dart`](../../test/ui/reminder_control_test.dart)
 
@@ -675,6 +677,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/widgets/receipt_import_sheet.dart`](../../lib/ui/widgets/receipt_import_sheet.dart) | [`purchases`](#purchases) |
 | [`lib/ui/widgets/reminder_control.dart`](../../lib/ui/widgets/reminder_control.dart) | [`task-reminders`](#task-reminders) |
 | [`lib/ui/widgets/settings_sections.dart`](../../lib/ui/widgets/settings_sections.dart) | [`settings`](#settings) |
+| [`lib/ui/widgets/song_picker.dart`](../../lib/ui/widgets/song_picker.dart) | [`task-reminders`](#task-reminders) |
 | [`lib/ui/widgets/task_card.dart`](../../lib/ui/widgets/task_card.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/task_detail_panel.dart`](../../lib/ui/widgets/task_detail_panel.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/work_plan_detail_dialog.dart`](../../lib/ui/widgets/work_plan_detail_dialog.dart) | [`work-plans`](#work-plans) |
