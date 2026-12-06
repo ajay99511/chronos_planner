@@ -17,11 +17,11 @@ flowchart LR
     workspace["Workspace (notes, checklists, items)<br/><small>7 files · 2 tests</small>"]
     timers["Countdown timers<br/><small>1 file · 1 test</small>"]
     alarms["Alarms #amp; the Alarms list<br/><small>4 files · 3 tests</small>"]
-    alarm_audio["Alarm #amp; timer sound<br/><small>2 files · 1 test</small>"]
+    alarm_audio["Alarm #amp; timer sound<br/><small>3 files · 1 test</small>"]
     focus_mode["Focus mode<br/><small>1 file · 0 tests</small>"]
   end
   subgraph remind["Be reminded"]
-    task_reminders["Per-task reminders<br/><small>3 files · 2 tests</small>"]
+    task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
     purchases["Returns #amp; warranties<br/><small>17 files · 11 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>8 files · 5 tests</small>"]
   end
@@ -44,6 +44,7 @@ flowchart LR
   schedule --> analytics
   schedule --> notifications
   schedule --> task_reminders
+  schedule --> alarm_audio
   schedule --> demo_data
   work_plans --> schedule
   work_plans --> demo_data
@@ -121,7 +122,7 @@ Advisory -- these do not fail CI. They show where the architecture is drifting f
 The core time-blocking surface. Always shows the next seven days from today, auto-creating missing days and rolling over at midnight. Tasks carry a time range, category, priority, energy level and cost; the schedule sorts them, flags overlaps, searches the week, and offers a snackbar undo for task deletes. (UndoType.clearDay exists in the provider but nothing produces it -- there is no clear-day action.)
 
 - **Where users meet it:** Schedule tab; add-task sheet; task detail panel
-- **Depends on:** [`work-plans`](#work-plans), [`analytics`](#analytics), [`notifications`](#notifications), [`task-reminders`](#task-reminders), [`demo-data`](#demo-data)
+- **Depends on:** [`work-plans`](#work-plans), [`analytics`](#analytics), [`notifications`](#notifications), [`task-reminders`](#task-reminders), [`alarm-audio`](#alarm-audio), [`demo-data`](#demo-data)
 - **Used by:** [`work-plans`](#work-plans), [`alarms`](#alarms), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`analytics`](#analytics), [`persistence`](#persistence)
 - **Decisions:** [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md)
 
@@ -248,16 +249,17 @@ One list of everything that will go off: regular alarms (once or on chosen weekd
 
 `alarm-audio` · Get it done · feature · **stable**
 
-Plays alarm and timer sounds, and keeps user-picked sound files reachable by copying them into app storage, content-addressed so one song used by several items is stored once. Reports why a sound cannot play (missing file vs unsupported platform).
+Plays alarm and timer sounds, and keeps user-picked sound files reachable by copying them into app storage, content-addressed so one song used by several items is stored once. Reports why a sound cannot play (missing file vs unsupported platform). One song picker (`pickSong`) serves every place a song is chosen.
 
 - **Where users meet it:** Sound picker in item editor; any ringing alarm or finished timer
-- **Used by:** [`workspace`](#workspace), [`timers`](#timers), [`alarms`](#alarms), [`task-reminders`](#task-reminders)
+- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`timers`](#timers), [`alarms`](#alarms), [`task-reminders`](#task-reminders)
 - **Decisions:** [0009](../../docs/decisions/0009-audio-unsupported-on-windows-and-linux.md)
 
-<details><summary>2 source · 1 test files</summary>
+<details><summary>3 source · 1 test files</summary>
 
 - [`lib/core/services/alarm_output.dart`](../../lib/core/services/alarm_output.dart)
 - [`lib/core/services/audio_store.dart`](../../lib/core/services/audio_store.dart)
+- [`lib/ui/widgets/song_picker.dart`](../../lib/ui/widgets/song_picker.dart)
 - 🧪 [`test/core/audio_store_test.dart`](../../test/core/audio_store_test.dart)
 
 </details>
@@ -291,11 +293,10 @@ A scheduled task or plan task can remind a chosen lead time before it starts (at
 - **Decisions:** [0012](../../docs/decisions/0012-task-reminders.md), [0017](../../docs/decisions/0017-alarms-ring-with-the-os.md)
 - **Risk:** Delivery cannot be proven by unit tests; verify on a device with the app closed.
 
-<details><summary>3 source · 2 test files</summary>
+<details><summary>2 source · 2 test files</summary>
 
 - [`lib/core/services/task_reminders.dart`](../../lib/core/services/task_reminders.dart)
 - [`lib/ui/widgets/reminder_control.dart`](../../lib/ui/widgets/reminder_control.dart)
-- [`lib/ui/widgets/song_picker.dart`](../../lib/ui/widgets/song_picker.dart)
 - 🧪 [`test/core/task_reminders_test.dart`](../../test/core/task_reminders_test.dart)
 - 🧪 [`test/ui/reminder_control_test.dart`](../../test/ui/reminder_control_test.dart)
 
@@ -690,7 +691,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/widgets/reminder_control.dart`](../../lib/ui/widgets/reminder_control.dart) | [`task-reminders`](#task-reminders) |
 | [`lib/ui/widgets/repeat_days_picker.dart`](../../lib/ui/widgets/repeat_days_picker.dart) | [`alarms`](#alarms) |
 | [`lib/ui/widgets/settings_sections.dart`](../../lib/ui/widgets/settings_sections.dart) | [`settings`](#settings) |
-| [`lib/ui/widgets/song_picker.dart`](../../lib/ui/widgets/song_picker.dart) | [`task-reminders`](#task-reminders) |
+| [`lib/ui/widgets/song_picker.dart`](../../lib/ui/widgets/song_picker.dart) | [`alarm-audio`](#alarm-audio) |
 | [`lib/ui/widgets/task_card.dart`](../../lib/ui/widgets/task_card.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/task_detail_panel.dart`](../../lib/ui/widgets/task_detail_panel.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/work_plan_detail_dialog.dart`](../../lib/ui/widgets/work_plan_detail_dialog.dart) | [`work-plans`](#work-plans) |

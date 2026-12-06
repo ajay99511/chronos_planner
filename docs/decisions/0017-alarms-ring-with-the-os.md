@@ -48,7 +48,12 @@ over louder notifications; per-task Notify or Ring; repeat days now.
   wanted — **except** an alarm that is ringing, or one that was snoozed
   (its platform time moved away from the original due time stored in its
   payload, and is still ahead). A one-shot alarm is switched off when it
-  rings; that change must not stop the ring.
+  rings; that change must not stop the ring. A snooze *is* stopped once the
+  source that owns its kind says its owner is gone (`NotificationSource.stillExists`,
+  2026-12-05): the alarm deleted, a repeating alarm switched off, or a ringing
+  reminder's task deleted, finished or its reminder turned off. A source that
+  cannot tell — nothing heard yet, or a reminder from before the rolling
+  window — answers null, and null never silences.
 - **Repeat days without platform repeats.** Neither platform repeats here,
   so each occurrence in the next 14 days is armed separately, with the date
   in its identity, and topped up on every sync. A weekday alarm keeps ringing
@@ -75,11 +80,10 @@ over louder notifications; per-task Notify or Ring; repeat days now.
 - An alarm now behaves like the phone's clock app, and a task can too.
 - The startup sound sweep also counts task and plan reminder songs, or it
   would delete them.
-- **Deleting an alarm while it is snoozed** does not cancel the snooze: the
-  snoozed copy rings once more. Accepted; closing it needs the ringer to know
-  every owner id.
 - **No auto-silence.** A ringing alarm rings until stopped, as the user's
-  own song. A cap would need native work in the plugin.
+  own song. `package:alarm` 5.15 has no ring limit, and with the app closed
+  no Dart runs while it rings, so a cap done in the app would only work with
+  it open. A real one needs native work in the plugin.
 - **Unverified here:** all ringing behaviour needs a device — kill the app,
   reboot, Doze, full-screen permission refused, a song file deleted, iOS
   killed. The decisions are unit-tested; the platform calls are not.

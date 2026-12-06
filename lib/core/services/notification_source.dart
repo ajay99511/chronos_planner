@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 
 /// One feature's contribution to the OS notification schedule.
@@ -32,6 +33,15 @@ abstract interface class NotificationSource {
   /// What the OS should hold for this source as of [now], from the most
   /// recent value heard. Pure; empty before anything has been heard.
   List<ScheduledNotification> project(DateTime now);
+
+  /// Whether what armed the alarm carrying [payload] still exists here: true
+  /// or false only for a kind this source speaks for, once it has heard
+  /// something; null otherwise, which never silences anything.
+  ///
+  /// Asked about snoozed alarms, which outlive their place in [project] — a
+  /// one-shot alarm is switched off once it rings, yet its snooze must still
+  /// ring. What must not ring is a snooze whose alarm was then deleted.
+  bool? stillExists(RingerPayload payload);
 }
 
 /// A [NotificationSource] over a repository stream and a pure projection.
@@ -42,8 +52,10 @@ class StreamNotificationSource<T> implements NotificationSource {
     required List<ScheduledNotification> Function(T value, DateTime now)
         project,
     required T initial,
+    bool? Function(T value, RingerPayload payload)? exists,
   })  : _watch = watch,
         _project = project,
+        _exists = exists,
         _latest = initial;
 
   @override
@@ -51,7 +63,12 @@ class StreamNotificationSource<T> implements NotificationSource {
 
   final Stream<T> Function() _watch;
   final List<ScheduledNotification> Function(T value, DateTime now) _project;
+  final bool? Function(T value, RingerPayload payload)? _exists;
   T _latest;
+
+  /// Whether the stream has delivered: before then an empty [_latest] means
+  /// "not loaded", not "deleted".
+  bool _heard = false;
 
   @override
   StreamSubscription<void> listen({
@@ -61,6 +78,7 @@ class StreamNotificationSource<T> implements NotificationSource {
       _watch().listen(
         (value) {
           _latest = value;
+          _heard = true;
           onChange();
         },
         onError: onError,
@@ -68,4 +86,8 @@ class StreamNotificationSource<T> implements NotificationSource {
 
   @override
   List<ScheduledNotification> project(DateTime now) => _project(_latest, now);
+
+  @override
+  bool? stillExists(RingerPayload payload) =>
+      _heard ? _exists?.call(_latest, payload) : null;
 }
