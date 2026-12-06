@@ -168,6 +168,13 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **Deleting a snoozed alarm let it ring once more** at the snooze time. A
+  snooze is now cancelled when its alarm is deleted, when a repeating alarm
+  is switched off, or when a ringing task reminder's task is deleted,
+  finished or has its reminder turned off.
+- **A song picked while creating an item or in the item editor** is now
+  picked and saved the same way as everywhere else, with the same messages
+  when a file cannot be used.
 - **A timer's own sound always read as missing** on the in-app path: it
   opened the stored relative path directly instead of resolving it.
 - **A picked alarm sound stopped working after a while.** The file picker

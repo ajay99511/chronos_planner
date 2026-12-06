@@ -62,7 +62,10 @@ class PackageAlarmRinger implements AlarmRinger {
   }
 
   @override
-  Future<void> sync(List<ScheduledNotification> items) async {
+  Future<void> sync(
+    List<ScheduledNotification> items, {
+    OrphanCheck? isOrphaned,
+  }) async {
     if (!isSupported) return;
     await initialise();
 
@@ -83,6 +86,7 @@ class PackageAlarmRinger implements AlarmRinger {
       wanted: items,
       ringingIds: ringingIds,
       now: DateTime.now(),
+      isOrphaned: isOrphaned,
     );
 
     for (final id in plan.stop) {

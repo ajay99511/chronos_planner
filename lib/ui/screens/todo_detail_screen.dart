@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'dart:io';
 
-import 'package:chronosky/core/services/audio_store.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:chronosky/core/services/alarm_output.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
+import 'package:chronosky/ui/widgets/song_picker.dart';
 import 'package:chronosky/providers/todo_provider.dart';
 import 'package:chronosky/data/models/todo_item_model.dart' as domain;
 import 'package:chronosky/ui/screens/timer_view.dart';
@@ -95,45 +93,12 @@ class _TodoDetailScreenState extends State<TodoDetailScreen> {
   }
 
   Future<void> _pickAudioFile() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final store = context.read<AudioStore>();
-
-    final FilePickerResult? result;
-    try {
-      result = await FilePicker.platform
-          .pickFiles(type: FileType.audio, allowMultiple: false);
-    } catch (e) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not open the file picker.')),
-      );
-      return;
-    }
-    if (result == null || result.files.isEmpty) return;
-
-    final sourcePath = result.files.single.path;
-    if (sourcePath == null) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('That file could not be read.')),
-      );
-      return;
-    }
-
-    // Copied into app storage, not remembered by path: see AudioStore. The
-    // previous version stored file_picker's cache path and swallowed every
-    // failure into a debugPrint, so a sound that could not be saved looked
-    // exactly like one that had been.
-    try {
-      final stored = await store.save(File(sourcePath));
-      if (!mounted) return;
-      setState(() {
-        _audioFilePath = stored;
-        _audioFileName = result!.files.single.name;
-      });
-    } on AudioStoreException catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(audioStoreFailureMessage(e.reason))),
-      );
-    }
+    final song = await pickSong(context);
+    if (song == null || !mounted) return;
+    setState(() {
+      _audioFilePath = song.stored;
+      _audioFileName = song.name;
+    });
   }
 
   void _addChecklistItem() {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/notification_source.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,5 +76,55 @@ void main() {
     addTearDown(sub.cancel);
     await pumpEventQueue();
     expect(errors.single, isA<StateError>());
+  });
+
+  test('knows nothing about owners until the stream has delivered', () async {
+    final controller = StreamController<List<String>>();
+    addTearDown(controller.close);
+    final source = StreamNotificationSource<List<String>>(
+      name: 'test',
+      watch: () => controller.stream,
+      project: (_, __) => const [],
+      initial: const [],
+      exists: (ids, payload) => ids.contains(payload.ownerId),
+    );
+    final payload = RingerPayload(
+      kind: ScheduledNotificationKind.alarm,
+      ownerId: 'a',
+      originalFireAt: DateTime(2027),
+    );
+    expect(
+      source.stillExists(payload),
+      isNull,
+      reason: 'an empty initial value is "not loaded", not "deleted"',
+    );
+
+    final sub = source.listen(onChange: () {}, onError: (_) {});
+    addTearDown(sub.cancel);
+    controller.add(const []);
+    await pumpEventQueue();
+    expect(source.stillExists(payload), isFalse);
+    controller.add(const ['a']);
+    await pumpEventQueue();
+    expect(source.stillExists(payload), isTrue);
+  });
+
+  test('a source without an existence check never answers', () {
+    final source = StreamNotificationSource<int>(
+      name: 'test',
+      watch: () => Stream.value(1),
+      project: (_, __) => const [],
+      initial: 0,
+    );
+    expect(
+      source.stillExists(
+        RingerPayload(
+          kind: ScheduledNotificationKind.alarm,
+          ownerId: 'a',
+          originalFireAt: DateTime(2027),
+        ),
+      ),
+      isNull,
+    );
   });
 }

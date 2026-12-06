@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:file_picker/file_picker.dart';
-
-import 'dart:io';
 
 import 'package:chronosky/domain/repeat_days.dart';
 import 'package:chronosky/core/services/alarm_output.dart';
-import 'package:chronosky/core/services/audio_store.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
+import 'package:chronosky/ui/widgets/song_picker.dart';
 import 'package:chronosky/providers/todo_provider.dart';
 import 'package:chronosky/data/models/todo_item_model.dart' as domain;
 import 'package:chronosky/ui/widgets/repeat_days_picker.dart';
@@ -74,47 +71,12 @@ class _NewItemSheetState extends State<NewItemSheet> {
   }
 
   Future<void> _pickAudioFile() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final store = context.read<AudioStore>();
-
-    final FilePickerResult? result;
-    try {
-      result = await FilePicker.platform.pickFiles(
-        type: FileType.audio,
-        allowMultiple: false,
-      );
-    } catch (e) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not open the file picker.')),
-      );
-      return;
-    }
-    if (result == null || result.files.isEmpty) return;
-
-    final sourcePath = result.files.single.path;
-    if (sourcePath == null) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('That file could not be read.')),
-      );
-      return;
-    }
-
-    // Copied into app storage rather than remembered by path. `file_picker`
-    // hands back a path into the app's *cache*, which Android empties
-    // whenever it wants space — so storing the path alone gives a sound that
-    // works today and is silently gone next week.
-    try {
-      final stored = await store.save(File(sourcePath));
-      if (!mounted) return;
-      setState(() {
-        _audioFilePath = stored;
-        _audioFileName = result!.files.single.name;
-      });
-    } on AudioStoreException catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(audioStoreFailureMessage(e.reason))),
-      );
-    }
+    final song = await pickSong(context);
+    if (song == null || !mounted) return;
+    setState(() {
+      _audioFilePath = song.stored;
+      _audioFileName = song.name;
+    });
   }
 
   void _addChecklistItem() {

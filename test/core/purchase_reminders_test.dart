@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:chronosky/core/services/logger.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/notification_source.dart';
 import 'package:chronosky/core/services/purchase_reminders.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
@@ -331,6 +332,9 @@ class _AlarmSource implements NotificationSource {
 
   @override
   String get name => 'alarm';
+
+  @override
+  bool? stillExists(RingerPayload payload) => null;
 
   @override
   StreamSubscription<void> listen({

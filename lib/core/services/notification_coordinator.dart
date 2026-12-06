@@ -285,7 +285,9 @@ class NotificationCoordinator extends ChangeNotifier {
       final (:notified, :rung) = _split(DateTime.now());
       await _notifier.sync(notified, reminderTone: _reminderTone);
       if (_disposed) return;
-      if (_ringer.isSupported) await _ringer.sync(rung);
+      if (_ringer.isSupported) {
+        await _ringer.sync(rung, isOrphaned: _isOrphaned);
+      }
       if (_disposed) return;
       final permitted = await _notifier.hasPermission();
       if (_disposed) return;
@@ -297,6 +299,24 @@ class NotificationCoordinator extends ChangeNotifier {
       _logger.error('Could not sync the OS notification schedule', e,
           stackTrace,);
     }
+  }
+
+  /// Whether a source that speaks for [payload]'s kind says its owner is
+  /// gone. Any source answering true wins over one answering false, so two
+  /// sources sharing a kind cannot silence each other's alarms.
+  bool _isOrphaned(RingerPayload payload) {
+    var gone = false;
+    for (final source in _sources) {
+      switch (source.stillExists(payload)) {
+        case true:
+          return false;
+        case false:
+          gone = true;
+        case null:
+          break;
+      }
+    }
+    return gone;
   }
 
   /// Recomputes the schedule against the current clock, and re-reads every

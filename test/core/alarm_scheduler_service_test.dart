@@ -62,7 +62,10 @@ class _FakeRinger implements AlarmRinger {
   Future<void> initialise() async {}
 
   @override
-  Future<void> sync(List<ScheduledNotification> items) async {}
+  Future<void> sync(
+    List<ScheduledNotification> items, {
+    OrphanCheck? isOrphaned,
+  }) async {}
 
   @override
   Stream<List<RingingAlarm>> get ringing => ringingController.stream;

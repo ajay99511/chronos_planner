@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/notification_source.dart';
 import 'package:chronosky/data/models/todo_item_model.dart';
 import 'package:chronosky/data/repositories/todo_repository.dart';
@@ -293,7 +294,21 @@ NotificationSource alarmNotificationSource(TodoRepository repo) =>
       watch: () => repo.watchByType(TodoItemType.alarm),
       project: alarmNotifications,
       initial: const [],
+      exists: alarmStillExists,
     );
+
+/// Whether the alarm behind a ringing alarm's [payload] still wants it.
+///
+/// A one-shot alarm is switched off once it rings, and its snooze must still
+/// ring, so for one it is enough that it exists. A repeating alarm stays on
+/// between rings, so switching one off is the user saying stop.
+bool? alarmStillExists(List<TodoItem> alarms, RingerPayload payload) {
+  if (payload.kind != ScheduledNotificationKind.alarm) return null;
+  for (final alarm in alarms) {
+    if (alarm.id == payload.ownerId) return !alarm.repeats || alarm.enabled;
+  }
+  return false;
+}
 
 /// Running timers: each rings when it reaches zero, app open or not.
 ///
