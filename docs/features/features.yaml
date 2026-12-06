@@ -51,7 +51,7 @@ features:
       snackbar undo for task deletes. (UndoType.clearDay exists in the
       provider but nothing produces it -- there is no clear-day action.)
     entry: Schedule tab; add-task sheet; task detail panel
-    depends_on: [work-plans, analytics, notifications, task-reminders, demo-data]
+    depends_on: [work-plans, analytics, notifications, task-reminders, alarm-audio, demo-data]
     files:
       - lib/ui/screens/schedule_view.dart
       - lib/ui/widgets/task_card.dart
@@ -177,11 +177,13 @@ features:
       Plays alarm and timer sounds, and keeps user-picked sound files
       reachable by copying them into app storage, content-addressed so one
       song used by several items is stored once. Reports why a sound cannot
-      play (missing file vs unsupported platform).
+      play (missing file vs unsupported platform). One song picker
+      (`pickSong`) serves every place a song is chosen.
     entry: Sound picker in item editor; any ringing alarm or finished timer
     files:
       - lib/core/services/alarm_output.dart
       - lib/core/services/audio_store.dart
+      - lib/ui/widgets/song_picker.dart
     tests:
       - test/core/audio_store_test.dart
     adrs: [9]
@@ -214,7 +216,6 @@ features:
     files:
       - lib/core/services/task_reminders.dart
       - lib/ui/widgets/reminder_control.dart
-      - lib/ui/widgets/song_picker.dart
     tests:
       - test/core/task_reminders_test.dart
       - test/ui/reminder_control_test.dart

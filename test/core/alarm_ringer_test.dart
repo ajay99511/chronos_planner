@@ -1,5 +1,6 @@
 import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
+import 'package:chronosky/data/models/todo_item_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// What the ringer arms, keeps and stops. The platform calls are thin; these
@@ -114,6 +115,32 @@ void main() {
       expect(plan.stop, isEmpty);
     });
 
+    test('a snoozed alarm whose owner is gone is stopped', () {
+      final rang = item('a', at: now.subtract(const Duration(minutes: 3)));
+      final snoozed = armedAs(rang, at: now.add(const Duration(minutes: 7)));
+      List<int> stopWhen(bool gone) => planRingerSync(
+            armed: [snoozed],
+            wanted: const [],
+            ringingIds: const {},
+            now: now,
+            isOrphaned: (p) => p.ownerId == 'a' && gone,
+          ).stop;
+      expect(stopWhen(true), [rang.notificationId]);
+      expect(stopWhen(false), isEmpty);
+    });
+
+    test('a ringing alarm is never stopped, even when its owner is gone', () {
+      final ringing = item('a', at: now.subtract(const Duration(seconds: 5)));
+      final plan = planRingerSync(
+        armed: [armedAs(ringing)],
+        wanted: const [],
+        ringingIds: {ringing.notificationId},
+        now: now,
+        isOrphaned: (_) => true,
+      );
+      expect(plan.stop, isEmpty);
+    });
+
     test('an alarm that has only just fallen due is left to ring', () {
       // The one-shot alarm is switched off, or the timer's moment passes, a
       // beat before the platform starts the sound. Stopping it then would
@@ -173,5 +200,47 @@ void main() {
     expect(item('t', kind: ScheduledNotificationKind.timer).snoozable, false);
     expect(item('a').snoozable, true);
     expect(item('r', kind: ScheduledNotificationKind.reminder).snoozable, true);
+  });
+
+  group('alarmStillExists', () {
+    TodoItem alarm({int repeatDays = 0, bool enabled = false}) => TodoItem(
+          id: 'a',
+          title: 'Wake up',
+          createdAt: DateTime(2026),
+          itemType: TodoItemType.alarm,
+          scheduledAt: now,
+          repeatDays: repeatDays,
+          enabled: enabled,
+        );
+    final snoozed = RingerPayload(
+      kind: ScheduledNotificationKind.alarm,
+      ownerId: 'a',
+      originalFireAt: now,
+    );
+
+    test('a one-shot alarm, switched off by ringing, keeps its snooze', () {
+      expect(alarmStillExists([alarm()], snoozed), isTrue);
+    });
+
+    test('a deleted alarm orphans its snooze', () {
+      expect(alarmStillExists(const [], snoozed), isFalse);
+    });
+
+    test('switching a repeating alarm off orphans its snooze', () {
+      expect(alarmStillExists([alarm(repeatDays: 0x1f)], snoozed), isFalse);
+      expect(
+        alarmStillExists([alarm(repeatDays: 0x1f, enabled: true)], snoozed),
+        isTrue,
+      );
+    });
+
+    test('other kinds are not this source\'s to answer', () {
+      final timer = RingerPayload(
+        kind: ScheduledNotificationKind.timer,
+        ownerId: 'a',
+        originalFireAt: now,
+      );
+      expect(alarmStillExists(const [], timer), isNull);
+    });
   });
 }

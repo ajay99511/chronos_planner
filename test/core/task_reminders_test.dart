@@ -1,3 +1,4 @@
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/task_reminders.dart';
 import 'package:chronosky/data/models/day_plan_model.dart';
@@ -232,6 +233,58 @@ void main() {
     test('the default is one of the offered choices', () {
       // Otherwise the chooser opens on a value it cannot display as selected.
       expect(reminderLeadChoices, contains(defaultReminderLeadMinutes));
+    });
+  });
+
+  group('reminderStillExists', () {
+    RingerPayload payload({
+      String owner = 't1',
+      DateTime? firedAt,
+      ScheduledNotificationKind kind = ScheduledNotificationKind.reminder,
+    }) =>
+        RingerPayload(
+          kind: kind,
+          ownerId: owner,
+          originalFireAt: firedAt ?? today.add(const Duration(hours: 13)),
+        );
+
+    test('a task still on the schedule with its reminder on keeps it', () {
+      expect(reminderStillExists([day([task()])], payload()), isTrue);
+    });
+
+    test('switching the reminder off or finishing the task orphans it', () {
+      expect(
+        reminderStillExists([day([task(reminderEnabled: false)])], payload()),
+        isFalse,
+      );
+      expect(
+        reminderStillExists([day([task(completed: true)])], payload()),
+        isFalse,
+      );
+    });
+
+    test('a task deleted from inside the window orphans it', () {
+      expect(reminderStillExists([day(const [])], payload()), isFalse);
+    });
+
+    test('a reminder from before the window is not judged', () {
+      // A snooze running past midnight, once the window has moved on.
+      final yesterday = today.subtract(const Duration(hours: 1));
+      expect(
+        reminderStillExists([day(const [])], payload(firedAt: yesterday)),
+        isNull,
+      );
+      expect(reminderStillExists(const [], payload()), isNull);
+    });
+
+    test('other kinds are not this source\'s to answer', () {
+      expect(
+        reminderStillExists(
+          [day(const [])],
+          payload(kind: ScheduledNotificationKind.alarm),
+        ),
+        isNull,
+      );
     });
   });
 }

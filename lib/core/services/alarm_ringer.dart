@@ -32,8 +32,12 @@ abstract interface class AlarmRinger {
   ///
   /// Like `ScheduledNotifier.sync`, exactly one object may call this. Unlike
   /// it, an alarm that is ringing or snoozed is left alone even when [items]
-  /// no longer contains it — see [planRingerSync].
-  Future<void> sync(List<ScheduledNotification> items);
+  /// no longer contains it — see [planRingerSync] — unless [isOrphaned] says
+  /// what armed it is gone, such as an alarm deleted while snoozed.
+  Future<void> sync(
+    List<ScheduledNotification> items, {
+    OrphanCheck? isOrphaned,
+  });
 
   /// What is ringing right now, for the in-app alarm screen.
   Stream<List<RingingAlarm>> get ringing;
@@ -197,6 +201,11 @@ String armedSignature({
 /// ring, even if nothing wants it any more. See [planRingerSync].
 const Duration dueGrace = Duration(minutes: 2);
 
+/// Whether the alarm armed with this payload has lost what armed it: the
+/// alarm deleted, the task removed or its reminder switched off. False when
+/// that cannot be told, so an alarm is only ever silenced on evidence.
+typedef OrphanCheck = bool Function(RingerPayload payload);
+
 /// What [AlarmRinger.sync] has to do.
 @immutable
 class RingerSyncPlan {
@@ -222,11 +231,16 @@ class RingerSyncPlan {
 ///   would silence an alarm the user is in the middle of dealing with — the
 ///   last because a one-shot alarm is switched off, and a timer's moment
 ///   passes, in the second before the platform starts the sound.
+///
+/// A snooze is the exception to the exception: once [isOrphaned] says what
+/// armed it is gone, it is stopped, so deleting a snoozed alarm means it
+/// does not ring again ten minutes later.
 RingerSyncPlan planRingerSync({
   required List<ArmedAlarm> armed,
   required List<ScheduledNotification> wanted,
   required Set<int> ringingIds,
   required DateTime now,
+  OrphanCheck? isOrphaned,
 }) {
   final byId = {for (final item in wanted) item.notificationId: item};
   final stop = <int>[];
@@ -249,7 +263,7 @@ RingerSyncPlan planRingerSync({
     final snoozed = payload != null &&
         alarm.dateTime != payload.originalFireAt &&
         alarm.dateTime.isAfter(now);
-    if (snoozed) continue;
+    if (snoozed && !(isOrphaned?.call(payload) ?? false)) continue;
     stop.add(alarm.id);
   }
 
@@ -274,7 +288,10 @@ class NoOpAlarmRinger implements AlarmRinger {
   Future<void> initialise() async {}
 
   @override
-  Future<void> sync(List<ScheduledNotification> items) async {}
+  Future<void> sync(
+    List<ScheduledNotification> items, {
+    OrphanCheck? isOrphaned,
+  }) async {}
 
   @override
   Stream<List<RingingAlarm>> get ringing => const Stream.empty();

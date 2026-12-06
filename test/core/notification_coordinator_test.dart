@@ -19,6 +19,7 @@ import '../helpers/mocks.dart';
 /// Records what was handed to the OS scheduler.
 class _FakeNotifier implements ScheduledNotifier {
   int syncCount = 0;
+  OrphanCheck? lastOrphanCheck;
   int cancelAllCount = 0;
   int requestCount = 0;
   List<ScheduledNotification> lastSynced = const [];
@@ -72,14 +73,19 @@ class _FakeRinger implements AlarmRinger {
   final bool isSupported;
   List<ScheduledNotification> lastSynced = const [];
   int syncCount = 0;
+  OrphanCheck? lastOrphanCheck;
 
   @override
   Future<void> initialise() async {}
 
   @override
-  Future<void> sync(List<ScheduledNotification> items) async {
+  Future<void> sync(
+    List<ScheduledNotification> items, {
+    OrphanCheck? isOrphaned,
+  }) async {
     syncCount++;
     lastSynced = items;
+    lastOrphanCheck = isOrphaned;
   }
 
   @override
@@ -664,6 +670,36 @@ void main() {
       );
       expect(ringer.lastSynced.last.soundPath, 'sounds/song.mp3');
       expect(notifier.lastSynced.map((n) => n.ownerId), ['nudge']);
+    });
+
+    test('a snooze is orphaned only once its owner is known to be gone',
+        () async {
+      final ringer = _FakeRinger();
+      final subject = coordinator(withRinger: ringer);
+      addTearDown(subject.dispose);
+      final day = tomorrow();
+      RingerPayload snoozed(ScheduledNotificationKind kind, String owner) =>
+          RingerPayload(kind: kind, ownerId: owner, originalFireAt: day);
+
+      alarmStream.add([alarm(at: day.add(const Duration(hours: 7)))]);
+      await pumpEventQueue();
+      final check = ringer.lastOrphanCheck!;
+      expect(check(snoozed(ScheduledNotificationKind.alarm, 'alarm-1')), false);
+      expect(check(snoozed(ScheduledNotificationKind.alarm, 'deleted')), true);
+      expect(
+        check(snoozed(ScheduledNotificationKind.reminder, 'task-1')),
+        false,
+        reason: 'the schedule has not been heard yet, so nothing is known',
+      );
+
+      scheduleStream.add([dayPlanFixture(date: day, tasks: const [])]);
+      await pumpEventQueue();
+      expect(
+        ringer.lastOrphanCheck!(
+          snoozed(ScheduledNotificationKind.reminder, 'task-1'),
+        ),
+        true,
+      );
     });
 
     test('where nothing can ring, everything is a notification', () async {

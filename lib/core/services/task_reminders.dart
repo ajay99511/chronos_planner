@@ -1,3 +1,4 @@
+import 'package:chronosky/core/services/alarm_ringer.dart';
 import 'package:chronosky/core/services/notification_source.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/data/models/day_plan_model.dart';
@@ -92,4 +93,33 @@ NotificationSource taskReminderSource(
       watch: () => repo.watchUpcomingDays(horizonDays),
       project: reminderNotifications,
       initial: const [],
+      exists: reminderStillExists,
     );
+
+/// Whether the task behind a ringing reminder's [payload] still wants it:
+/// true while it is in [days] with its reminder on and not done.
+///
+/// A task missing from [days] counts as deleted only when its reminder fell
+/// inside the window [days] covers. One from before it — a snooze running
+/// across midnight, after the window moved on — cannot be told from a
+/// deleted one, so it is left to ring rather than silenced on a guess.
+bool? reminderStillExists(List<DayPlan> days, RingerPayload payload) {
+  if (payload.kind != ScheduledNotificationKind.reminder) return null;
+  for (final day in days) {
+    for (final task in day.tasks) {
+      if (task.id == payload.ownerId) {
+        return task.reminderEnabled && !task.completed;
+      }
+    }
+  }
+  if (days.isEmpty) return null;
+  final windowStart = days
+      .map((d) => d.date)
+      .reduce((a, b) => a.isBefore(b) ? a : b);
+  final firedOn = DateTime(
+    payload.originalFireAt.year,
+    payload.originalFireAt.month,
+    payload.originalFireAt.day,
+  );
+  return firedOn.isBefore(windowStart) ? null : false;
+}
