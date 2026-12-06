@@ -1,4 +1,10 @@
-# Comprehensive Code Quality & Architectural Audit: DayVault
+# Comprehensive Code Quality & Architectural Audit: Chronos Planner
+
+> **Status note (2026-12-05).** This audit describes the tree as of **2026-08-24** (45 hand-written
+> files in `lib/`). Some findings have since been overtaken. A CI pipeline now exists (`.github/workflows/ci.yaml`,
+> H-6), and alarms ring through the OS with the app closed (ADR 0010 / 0017, M-5). Per-finding
+> remediation status isn't tracked yet. Until a §0 remediation table is added (as in DayVault's
+> audit), read each finding as "as audited", not as current.
 
 > **Repository:** `C:\Users\ajaye\My_Products\chronos_planner` (pubspec name: `chronosky`)
 > **Benchmarked against:** `C:\agents\agentresearchs\plans\engineering-skills\skills\engineering-standards`
@@ -12,7 +18,7 @@
 
 ## 1. Executive Summary & Quality Scorecard
 
-DayVault is a **local-first Flutter desktop/mobile planner** built on Drift/SQLite with Provider state
+Chronos Planner is a **local-first Flutter desktop/mobile planner** built on Drift/SQLite with Provider state
 management. It is meaningfully better-engineered than a typical hobby Flutter app: it has a real
 layered structure (`core` / `data` / `providers` / `ui`), a sealed `Result<T>` error type instead of
 naked exceptions, repository interfaces separated from Drift implementations, optimistic UI updates

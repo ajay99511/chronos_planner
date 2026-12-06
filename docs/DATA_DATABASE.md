@@ -20,7 +20,9 @@ Singleton Drift database connection manager. Central hub for all DAOs and schema
 ### AppDatabase Class
 
 #### Schema Version
-- **Current**: `schemaVersion = 4`
+- **Current**: `schemaVersion = 14` (as of 2026-12). The authoritative value and the
+  full v1→v14 migration log are in the doc header of `lib/data/local/app_database.dart`.
+  The history below stops at v4 and is kept only for background.
 - **Migration Strategy**: Incremental upgrades
 
 #### Migration History

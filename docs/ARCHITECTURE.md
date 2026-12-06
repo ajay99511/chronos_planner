@@ -68,8 +68,11 @@ lists and feature dependencies, because hand-maintained lists go stale:
 ## Persistence
 
 - **Drift over SQLite** ([ADR 0002](decisions/0002-local-persistence-drift-sqlite.md)),
-  schema version **12**. Tables: `Tasks`, `DayPlans`, `PlanTemplates`,
-  `TemplateActiveDays`, `TemplateTasks`, `Preferences`, `TodoItems`.
+  schema version **14** at the time of writing. Tables: `Tasks`, `DayPlans`,
+  `PlanTemplates`, `TemplateActiveDays`, `TemplateTasks`, `Preferences`,
+  `TodoItems`, `Purchases`. The authoritative version and the per-version
+  migration log are in the doc header of `lib/data/local/app_database.dart`.
+  Check there rather than trusting this number.
 - **Invariants are enforced twice**: in the models and as SQL `CHECK`
   constraints ([ADR 0004](decisions/0004-invariants-in-both-app-and-schema.md)).
 - **Migrations never delete rows they cannot convert.** They quarantine them
