@@ -17,6 +17,7 @@ import 'package:chronosky/core/services/receipt_capture.dart';
 import 'package:chronosky/core/services/notification_coordinator.dart';
 import 'package:chronosky/core/services/package_alarm_ringer.dart';
 import 'package:chronosky/core/services/purchase_reminders.dart';
+import 'package:chronosky/core/services/purchase_schedule_deadlines.dart';
 import 'package:chronosky/core/services/scheduled_notification.dart';
 import 'package:chronosky/core/services/task_reminders.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
@@ -35,6 +36,7 @@ import 'package:chronosky/providers/schedule_state_provider.dart';
 import 'package:chronosky/providers/analytics_provider.dart';
 import 'package:chronosky/providers/purchase_provider.dart';
 import 'package:chronosky/providers/settings_provider.dart';
+import 'package:chronosky/ui/widgets/deadline_chips.dart';
 import 'package:chronosky/providers/todo_provider.dart';
 import 'package:chronosky/ui/screens/home_screen.dart';
 
@@ -316,6 +318,16 @@ class MyApp extends StatelessWidget {
             return settings;
           },
           lazy: false,
+        ),
+        // Return and warranty deadlines on the schedule. Bridged here so that
+        // `schedule` never imports `purchases` (plan 0001, D4): the schedule
+        // knows only ScheduleDeadlines. Rebuilt when the purchases or the
+        // sample-content switch change, the same filter the Returns tab uses.
+        ProxyProvider2<PurchaseProvider, SettingsProvider, ScheduleDeadlines>(
+          update: (_, purchases, settings, __) => PurchaseScheduleDeadlines(
+            purchases.purchases,
+            includeDemo: settings.demoVisible,
+          ),
         ),
         ChangeNotifierProvider(
           create: (_) => AlarmSchedulerService(

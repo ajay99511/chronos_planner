@@ -57,6 +57,7 @@ features:
       - lib/ui/widgets/task_card.dart
       - lib/ui/widgets/task_detail_panel.dart
       - lib/ui/widgets/add_task_sheet.dart
+      - lib/ui/widgets/deadline_chips.dart
       - lib/providers/schedule_state_provider.dart
       - lib/data/models/task_model.dart
       - lib/data/models/day_plan_model.dart
@@ -71,6 +72,7 @@ features:
       - test/data/repositories/watch_upcoming_days_db_test.dart
       - test/providers/schedule_state_provider_test.dart
       - test/ui/add_task_sheet_test.dart
+      - test/ui/deadline_chips_test.dart
     adrs: [4]
 
   - id: work-plans
@@ -243,11 +245,13 @@ features:
       order email or page; per-retailer templates over one shared engine; a
       review screen shows the detected store, dates, each item's printed
       return date and the typical window, and nothing is saved until
-      confirmed.
-    entry: Returns tab
-    depends_on: [demo-data, notifications]
+      confirmed. Live deadlines also show as read-only chips on their day in
+      the schedule, through the schedule's ScheduleDeadlines seam.
+    entry: Returns tab; deadline chips on the schedule
+    depends_on: [demo-data, notifications, schedule]
     files:
       - lib/core/services/purchase_reminders.dart
+      - lib/core/services/purchase_schedule_deadlines.dart
       - lib/core/services/receipt_capture.dart
       - lib/core/services/device_receipt_capture.dart
       - lib/data/models/purchase_model.dart
@@ -266,6 +270,7 @@ features:
       - lib/ui/widgets/receipt_import_sheet.dart
     tests:
       - test/core/purchase_reminders_test.dart
+      - test/core/purchase_schedule_deadlines_test.dart
       - test/data/models/purchase_model_test.dart
       - test/data/seeds/demo_purchases_test.dart
       - test/data/repositories/local_purchase_repository_test.dart

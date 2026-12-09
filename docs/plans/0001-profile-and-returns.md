@@ -233,6 +233,15 @@ flowchart LR
 ### S5 (optional): Schedule deadline chips
 As in D4. Accept: `check` reports no new cycle involving `schedule`.
 
+**Done 2026-12-08.** `schedule` owns the `ScheduleDeadlines` seam and the
+read-only `DeadlineChips` (`lib/ui/widgets/deadline_chips.dart`);
+`purchases` implements it (`purchase_schedule_deadlines.dart`, so
+`purchases` → `schedule`, never the reverse); `main.dart` bridges the two
+with a `ProxyProvider2` over the purchases and the sample-content switch.
+`check` reports no new cycle. Chips show the last return day while a
+purchase is open and the warranty end unless it was returned — the Returns
+tab's rules.
+
 **Every slice:** `dart run build_runner build --delete-conflicting-outputs` (if the schema or DAOs changed), `flutter analyze`, `flutter test`, `dart run tool/feature_map.dart check`, plus `render` with the diff committed.
 
 ---

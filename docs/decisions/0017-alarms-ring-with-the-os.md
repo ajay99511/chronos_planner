@@ -70,6 +70,21 @@ over louder notifications; per-task Notify or Ring; repeat days now.
   in-process (no double sound), mirrors the ringer's ringing alarm for the
   alarm screen with Stop and Snooze, and switches off passed one-shot alarms
   without calling them missed — the OS rang them.
+- **A native ring screen (amended 2026-12-08).** The full-screen intent
+  opens `AlarmActivity`, a plain Android activity declared for the plugin's
+  `RING` action, not the Flutter app. Before this it opened `MainActivity`,
+  which is not allowed over the keyguard: on a locked phone the alarm rang
+  but its Stop and Snooze were behind the lock screen, and the Flutter
+  engine was booted for nothing. `AlarmActivity` shows over the lock screen
+  without unlocking (it only stops or snoozes, so a PIN-locked phone stays
+  locked), lives in its own task so Stop returns to whatever was
+  interrupted, and sends the same broadcasts as the notification's buttons.
+  It costs nothing until an alarm rings and draws only framework views;
+  measured on an API 36 emulator with the app killed: the screen opened in
+  its own process with no Flutter engine started. On an unlocked phone in
+  use, Android shows a heads-up with Stop and Snooze instead, as it does
+  for the system clock; that heads-up stayed up until acted on. Its small
+  icon is `ic_stat_alarm`, kept from resource shrinking by `res/raw/keep.xml`.
 - **Schema v14**, additive and defaulted: `reminder_style`
   (`notify`/`ring`) and `reminder_sound` on `tasks` and `template_tasks`;
   `repeat_days`, `timer_ends_at`, `timer_remaining_seconds` on `todo_items`.
