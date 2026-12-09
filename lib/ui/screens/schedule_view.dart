@@ -12,6 +12,7 @@ import 'package:chronosky/data/models/day_plan_model.dart';
 import 'package:chronosky/data/models/task_model.dart';
 import 'package:chronosky/data/models/plan_template_model.dart';
 import 'package:chronosky/ui/widgets/add_task_sheet.dart';
+import 'package:chronosky/ui/widgets/deadline_chips.dart';
 import 'package:chronosky/ui/widgets/glass_container.dart';
 import 'package:chronosky/ui/widgets/notification_permission_banner.dart';
 import 'package:chronosky/ui/widgets/task_card.dart';
@@ -361,6 +362,15 @@ class _ScheduleViewState extends State<ScheduleView> {
             const SizedBox(height: AppSpacing.sm),
             const NotificationPermissionBanner(
               message: 'Notifications are off — reminders will not arrive.',
+            ),
+            // Return and warranty deadlines on this day, read-only; nothing
+            // when there are none.
+            Selector<ScheduleStateProvider, DateTime>(
+              selector: (_, p) => p.selectedDay.date,
+              builder: (context, date, __) => DeadlineChips(
+                date: date,
+                centered: _ScheduleHeader.isCompact(context),
+              ),
             ),
             const SizedBox(height: 24),
             Expanded(
@@ -901,6 +911,16 @@ class _ScheduleHeader extends StatelessWidget {
   final VoidCallback onAddTask;
   final VoidCallback onSaveTemplate;
 
+  /// Below this content width the title stacks over the toolbar, and the
+  /// header, sized by the toolbar, sits centred on the page.
+  static const double compactWidth = 520;
+
+  /// Whether the header is in its stacked, centred layout at this width.
+  static bool isCompact(BuildContext context) =>
+      MediaQuery.sizeOf(context).width -
+          AppResponsive.horizontalPadding(context).horizontal <
+      compactWidth;
+
   @override
   Widget build(BuildContext context) {
     // Watched rather than selected: the toolbar reflects sortOrder and
@@ -911,7 +931,7 @@ class _ScheduleHeader extends StatelessWidget {
       padding: AppResponsive.horizontalPadding(context),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isCompact = constraints.maxWidth < 520;
+          final isCompact = constraints.maxWidth < compactWidth;
           final titleBlock = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

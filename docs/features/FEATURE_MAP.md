@@ -10,7 +10,7 @@ What the app does, where each capability lives, and how capabilities depend on e
 ```mermaid
 flowchart LR
   subgraph plan["Plan the week"]
-    schedule["Rolling-week schedule<br/><small>9 files · 8 tests</small>"]
+    schedule["Rolling-week schedule<br/><small>10 files · 9 tests</small>"]
     work_plans["WorkPlans (templates)<br/><small>7 files · 4 tests</small>"]
   end
   subgraph act["Get it done"]
@@ -22,7 +22,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Returns #amp; warranties<br/><small>17 files · 11 tests</small>"]
+    purchases["Returns #amp; warranties<br/><small>18 files · 12 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>8 files · 5 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -68,6 +68,7 @@ flowchart LR
   task_reminders --> alarm_audio
   purchases --> demo_data
   purchases --> notifications
+  purchases --> schedule
   notifications --> workspace
   analytics --> schedule
   settings --> workspace
@@ -123,10 +124,10 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 
 - **Where users meet it:** Schedule tab; add-task sheet; task detail panel
 - **Depends on:** [`work-plans`](#work-plans), [`analytics`](#analytics), [`notifications`](#notifications), [`task-reminders`](#task-reminders), [`alarm-audio`](#alarm-audio), [`demo-data`](#demo-data)
-- **Used by:** [`work-plans`](#work-plans), [`alarms`](#alarms), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`analytics`](#analytics), [`persistence`](#persistence)
+- **Used by:** [`work-plans`](#work-plans), [`alarms`](#alarms), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`analytics`](#analytics), [`persistence`](#persistence)
 - **Decisions:** [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md)
 
-<details><summary>9 source · 8 test files</summary>
+<details><summary>10 source · 9 test files</summary>
 
 - [`lib/data/models/day_plan_model.dart`](../../lib/data/models/day_plan_model.dart)
 - [`lib/data/models/task_model.dart`](../../lib/data/models/task_model.dart)
@@ -135,6 +136,7 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 - [`lib/providers/schedule_state_provider.dart`](../../lib/providers/schedule_state_provider.dart) _(shared)_
 - [`lib/ui/screens/schedule_view.dart`](../../lib/ui/screens/schedule_view.dart)
 - [`lib/ui/widgets/add_task_sheet.dart`](../../lib/ui/widgets/add_task_sheet.dart)
+- [`lib/ui/widgets/deadline_chips.dart`](../../lib/ui/widgets/deadline_chips.dart)
 - [`lib/ui/widgets/task_card.dart`](../../lib/ui/widgets/task_card.dart)
 - [`lib/ui/widgets/task_detail_panel.dart`](../../lib/ui/widgets/task_detail_panel.dart)
 - 🧪 [`test/data/models/equality_test.dart`](../../test/data/models/equality_test.dart)
@@ -145,6 +147,7 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 - 🧪 [`test/data/repositories/watch_upcoming_days_db_test.dart`](../../test/data/repositories/watch_upcoming_days_db_test.dart)
 - 🧪 [`test/providers/schedule_state_provider_test.dart`](../../test/providers/schedule_state_provider_test.dart)
 - 🧪 [`test/ui/add_task_sheet_test.dart`](../../test/ui/add_task_sheet_test.dart)
+- 🧪 [`test/ui/deadline_chips_test.dart`](../../test/ui/deadline_chips_test.dart)
 
 </details>
 
@@ -307,17 +310,18 @@ A scheduled task or plan task can remind a chosen lead time before it starts (at
 
 `purchases` · Be reminded · feature · **stable**
 
-Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify. Add from a receipt: scan a paper receipt or pick a photo (on-device OCR, Android and iOS), import a PDF (scanned or image-only PDFs are OCR'd too), or paste an order email or page; per-retailer templates over one shared engine; a review screen shows the detected store, dates, each item's printed return date and the typical window, and nothing is saved until confirmed.
+Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify. Add from a receipt: scan a paper receipt or pick a photo (on-device OCR, Android and iOS), import a PDF (scanned or image-only PDFs are OCR'd too), or paste an order email or page; per-retailer templates over one shared engine; a review screen shows the detected store, dates, each item's printed return date and the typical window, and nothing is saved until confirmed. Live deadlines also show as read-only chips on their day in the schedule, through the schedule's ScheduleDeadlines seam.
 
-- **Where users meet it:** Returns tab
-- **Depends on:** [`demo-data`](#demo-data), [`notifications`](#notifications)
+- **Where users meet it:** Returns tab; deadline chips on the schedule
+- **Depends on:** [`demo-data`](#demo-data), [`notifications`](#notifications), [`schedule`](#schedule)
 - **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md)
 - **Risk:** Table, column and status names ship to devices (schema v13); renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
-<details><summary>17 source · 11 test · 2 asset files</summary>
+<details><summary>18 source · 12 test · 2 asset files</summary>
 
 - [`lib/core/services/device_receipt_capture.dart`](../../lib/core/services/device_receipt_capture.dart)
 - [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart)
+- [`lib/core/services/purchase_schedule_deadlines.dart`](../../lib/core/services/purchase_schedule_deadlines.dart)
 - [`lib/core/services/receipt_capture.dart`](../../lib/core/services/receipt_capture.dart)
 - [`lib/data/models/purchase_model.dart`](../../lib/data/models/purchase_model.dart)
 - [`lib/data/receipts/ocr_layout.dart`](../../lib/data/receipts/ocr_layout.dart)
@@ -334,6 +338,7 @@ Track what you bought against its return window and warranty. Add an item with j
 - [`lib/ui/widgets/purchase_sheet.dart`](../../lib/ui/widgets/purchase_sheet.dart)
 - [`lib/ui/widgets/receipt_import_sheet.dart`](../../lib/ui/widgets/receipt_import_sheet.dart)
 - 🧪 [`test/core/purchase_reminders_test.dart`](../../test/core/purchase_reminders_test.dart)
+- 🧪 [`test/core/purchase_schedule_deadlines_test.dart`](../../test/core/purchase_schedule_deadlines_test.dart)
 - 🧪 [`test/data/models/purchase_model_test.dart`](../../test/data/models/purchase_model_test.dart)
 - 🧪 [`test/data/receipts/amazon_order_page_test.dart`](../../test/data/receipts/amazon_order_page_test.dart)
 - 🧪 [`test/data/receipts/ocr_layout_test.dart`](../../test/data/receipts/ocr_layout_test.dart)
@@ -611,6 +616,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/core/services/notification_source.dart`](../../lib/core/services/notification_source.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/package_alarm_ringer.dart`](../../lib/core/services/package_alarm_ringer.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart) | [`purchases`](#purchases) |
+| [`lib/core/services/purchase_schedule_deadlines.dart`](../../lib/core/services/purchase_schedule_deadlines.dart) | [`purchases`](#purchases) |
 | [`lib/core/services/receipt_capture.dart`](../../lib/core/services/receipt_capture.dart) | [`purchases`](#purchases) |
 | [`lib/core/services/scheduled_notification.dart`](../../lib/core/services/scheduled_notification.dart) | [`notifications`](#notifications) |
 | [`lib/core/services/scheduled_notifier.dart`](../../lib/core/services/scheduled_notifier.dart) | [`notifications`](#notifications) |
@@ -680,6 +686,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/strings.dart`](../../lib/ui/strings.dart) | [`design-system`](#design-system) |
 | [`lib/ui/widgets/add_task_sheet.dart`](../../lib/ui/widgets/add_task_sheet.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/alarms_panel.dart`](../../lib/ui/widgets/alarms_panel.dart) | [`alarms`](#alarms) |
+| [`lib/ui/widgets/deadline_chips.dart`](../../lib/ui/widgets/deadline_chips.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/focus_hud.dart`](../../lib/ui/widgets/focus_hud.dart) | [`focus-mode`](#focus-mode) |
 | [`lib/ui/widgets/glass_container.dart`](../../lib/ui/widgets/glass_container.dart) | [`design-system`](#design-system) |
 | [`lib/ui/widgets/insights_summary_card.dart`](../../lib/ui/widgets/insights_summary_card.dart) | [`analytics`](#analytics) |

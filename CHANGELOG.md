@@ -18,6 +18,11 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Return and warranty deadlines on the schedule.** A day that is the last
+  day to return something, or the day a warranty ends, shows it as a chip
+  under the day's title, so it is in view while that day is planned. Only
+  live deadlines show — the same ones the Returns tab counts down — and
+  sample purchases follow the sample-content switch.
 - **Alarms ring like a real alarm clock.** Alarms, running timers and any
   task reminder set to ring now play their song on loop at alarm volume,
   over the lock screen, with Stop and Snooze (10 minutes), even with
