@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/feature_map_check.sh\"",
+            "timeout": 120,
+            "statusMessage": "Checking the feature map..."
+          }
+        ]
+      }
+    ]
+  }
+}
