@@ -48,6 +48,14 @@ Use it before opening a PR. The output goes straight into the template's
 | `declared depends_on "B" is not used` | A coupling was removed | Delete it from `depends_on` (the map gets simpler) |
 | `… is out of date` | Manifest or structure changed | `dart run tool/feature_map.dart render` and commit both outputs |
 
+**For agents.** `AGENTS.md` (which `CLAUDE.md` imports) carries this table as
+a rule, and in Claude Code a project Stop hook
+(`.claude/settings.json` → `.claude/hooks/feature_map_check.sh`) runs `check`
+whenever an agent tries to finish a turn that touched `lib/`, `test/` or
+`features.yaml`, and hands the errors back instead of letting it stop. It
+blocks once per stop, so something the agent cannot fix surfaces in CI rather
+than looping. CI stays the final gate for everyone.
+
 The "undeclared dependency" error is the important one. It makes a new
 cross-feature coupling a **visible, reviewable line in the PR**, not a
 side effect nobody chose.
