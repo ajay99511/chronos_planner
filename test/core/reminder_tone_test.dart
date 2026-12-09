@@ -194,6 +194,8 @@ void main() {
           .listSync()
           .whereType<File>()
           .map((f) => p.basename(f.path))
+          // keep.xml lists resources to spare from shrinking; not a sound.
+          .where((name) => p.extension(name) != '.xml')
           .toSet();
 
       expect(present.difference(named), isEmpty);

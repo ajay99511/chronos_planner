@@ -145,6 +145,9 @@ class PackageAlarmRinger implements AlarmRinger {
         body: item.body,
         stopButton: 'Stop',
         androidSnoozeButton: item.snoozable ? 'Snooze' : null,
+        // android/app/src/main/res/drawable/ic_stat_alarm.xml; the launcher
+        // icon is not monochrome, so Android drew it as a blank square.
+        icon: 'ic_stat_alarm',
       ),
       androidSnoozeDuration: item.snoozable ? snoozeDuration : null,
       // Swiping Chronos out of recents must not silence a ringing alarm.

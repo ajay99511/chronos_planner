@@ -168,6 +168,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **A ringing alarm on a locked phone had to be stopped from inside the
+  app.** It now shows its own screen over the lock screen, with the time,
+  the alarm's name, Stop and Snooze, without unlocking or opening Chronos,
+  and closes when the alarm is resolved. While the phone is in use it shows
+  a banner with Stop and Snooze instead. The notification also has a proper
+  alarm icon instead of a blank square.
 - **Deleting a snoozed alarm let it ring once more** at the snooze time. A
   snooze is now cancelled when its alarm is deleted, when a repeating alarm
   is switched off, or when a ringing task reminder's task is deleted,

@@ -71,6 +71,30 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- The screen a ringing alarm shows over the lock screen (ADR 0017).
+             package:alarm opens the activity that handles its RING action
+             from the full-screen intent and from a tap on the alarm
+             notification; without one it opened MainActivity, which cannot
+             show over the keyguard and booted the Flutter engine to do it.
+
+             Native and in its own task (taskAffinity, singleInstance,
+             excludeFromRecents), so Stop returns the user to whatever the
+             alarm interrupted. Not exported: the plugin reaches it through a
+             PendingIntent carrying this app's identity, so nothing else can. -->
+        <activity
+            android:name=".AlarmActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="io.github.ajay99511.chronos_planner.alarm"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/AlarmScreenTheme">
+            <intent-filter>
+                <action android:name="com.gdelataillade.alarm.action.RING" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <!-- flutter_local_notifications ships only POST_NOTIFICATIONS and
              VIBRATE in its own manifest; since v16 the host app must declare
              the receivers that do the delivering. Without them zonedSchedule
