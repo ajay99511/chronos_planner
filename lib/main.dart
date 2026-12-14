@@ -104,6 +104,7 @@ Future<AppDependencies> composeDependencies({
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppTheme.registerFontLicenses();
 
   // Initialize Logger
   final logger = createLogger(debugMode: kDebugMode);

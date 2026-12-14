@@ -102,11 +102,15 @@ class _TodoListViewState extends State<TodoListView> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                NeoButton(
-                  width: 48,
-                  height: 48,
-                  onPressed: _openNewItemSheet,
-                  child: const Icon(Icons.add_rounded, color: Colors.white),
+                Tooltip(
+                  message: 'New item',
+                  child: NeoButton(
+                    width: 48,
+                    height: 48,
+                    semanticLabel: 'New item',
+                    onPressed: _openNewItemSheet,
+                    child: const Icon(Icons.add_rounded, color: Colors.white),
+                  ),
                 ),
               ],
             ),
@@ -124,11 +128,12 @@ class _TodoListViewState extends State<TodoListView> {
               style: const TextStyle(fontSize: 14, color: Colors.white),
               decoration: InputDecoration(
                 hintText: 'Search notes, timers, and lists…',
-                hintStyle: const TextStyle(color: Colors.white30, fontSize: 13),
+                hintStyle: const TextStyle(
+                    color: AppColors.textTertiary, fontSize: 13,),
                 prefixIcon: const Icon(
                   Icons.search_rounded,
                   size: 18,
-                  color: Colors.white38,
+                  color: AppColors.textTertiary,
                 ),
                 suffixIcon: _query.isEmpty
                     ? null
@@ -136,7 +141,7 @@ class _TodoListViewState extends State<TodoListView> {
                         icon: const Icon(
                           Icons.close_rounded,
                           size: 18,
-                          color: Colors.white38,
+                          color: AppColors.textTertiary,
                         ),
                         tooltip: 'Clear search',
                         onPressed: () {
@@ -230,6 +235,9 @@ class _TodoListViewState extends State<TodoListView> {
                   focusColor: Colors.white.withValues(alpha: 0.08),
                   child: AnimatedContainer(
                     duration: AppAnimDurations.fast,
+                    // 48dp minimum: at 39 the tabs were the smallest targets
+                    // on the screen and below Android's tap-target guideline.
+                    constraints: const BoxConstraints(minHeight: 48),
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     decoration: BoxDecoration(
                       color: isSelected
@@ -403,7 +411,7 @@ class _TodoListViewState extends State<TodoListView> {
         children: [
           Icon(icon, size: 48, color: Colors.white10),
           const SizedBox(height: 16),
-          Text(text, style: const TextStyle(color: Colors.white30)),
+          Text(text, style: const TextStyle(color: AppColors.textTertiary)),
         ],
       ),
     );
@@ -456,8 +464,9 @@ class _NoteCard extends StatelessWidget {
             note.updatedAt.isAfter(note.createdAt)
                 ? 'Edited ${_relativeTime(note.updatedAt)}'
                 : 'Created ${_relativeTime(note.createdAt)}',
-            style: AppTextStyles.label
-                .copyWith(fontSize: 9, color: Colors.white24),
+            style: AppTextStyles.label.copyWith(
+                fontSize: AppTextStyles.minFontSize,
+                color: AppColors.textTertiary,),
           ),
         ],
       ),
@@ -501,7 +510,8 @@ class _TimerCard extends StatelessWidget {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => TimerView(timer: timer)),
               ),
-              child: const Text('START', style: TextStyle(fontSize: 10)),
+              child: const Text('START',
+                  style: TextStyle(fontSize: AppTextStyles.minFontSize),),
             ),
           ],
         ),
@@ -544,7 +554,8 @@ class _ListCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white24),
+            const Icon(Icons.chevron_right_rounded,
+                color: AppColors.textTertiary,),
           ],
         ),
       ),

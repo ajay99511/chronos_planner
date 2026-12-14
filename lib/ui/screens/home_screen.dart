@@ -25,11 +25,9 @@ class ChronosHome extends StatefulWidget {
   State<ChronosHome> createState() => _ChronosHomeState();
 }
 
-class _ChronosHomeState extends State<ChronosHome>
-    with WidgetsBindingObserver {
+class _ChronosHomeState extends State<ChronosHome> with WidgetsBindingObserver {
   int _currentIndex = 0;
   bool _isFocusMode = false;
-
 
   @override
   void initState() {
@@ -90,7 +88,8 @@ class _ChronosHomeState extends State<ChronosHome>
       _isFocusMode = !_isFocusMode;
     });
 
-    if (!kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
+    if (!kIsWeb &&
+        (Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
       if (_isFocusMode) {
         await windowManager.setAlwaysOnTop(true);
         await windowManager.setSize(const Size(320, 200));
@@ -460,7 +459,8 @@ class _DesktopSidebar extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Text(
               'Chronos v1.0',
-              style: AppTextStyles.bodySmall.copyWith(color: Colors.white24),
+              style: AppTextStyles.bodySmall
+                  .copyWith(color: AppColors.textTertiary),
             ),
           ),
         ],

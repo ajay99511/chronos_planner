@@ -36,7 +36,7 @@ flowchart LR
     app_shell["App shell #amp; composition<br/><small>3 files · 3 tests</small>"]
     persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
     core["Core utilities<br/><small>2 files · 2 tests</small>"]
-    design_system["Design system #amp; accessibility<br/><small>5 files · 4 tests</small>"]
+    design_system["Design system #amp; accessibility<br/><small>5 files · 6 tests</small>"]
     domain["Domain vocabulary<br/><small>6 files · 4 tests</small>"]
     dev_tooling["Developer tooling<br/><small>0 files · 1 test</small>"]
   end
@@ -537,21 +537,31 @@ Result type for fallible operations and the logger / error sink.
 
 `design-system` · Foundation · foundation · **stable**
 
-Theme, motion (respects reduce-motion), glass and neo components, the user-facing string table (i18n seam), text-scale cap and responsive breakpoints.
+Theme, motion (respects reduce-motion), glass and neo components, the user-facing string table (i18n seam), text-scale cap and responsive breakpoints. Inter is bundled (no network font fetch); text holds to WCAG AA via AppColors.textTertiary and an 11px floor, and every tab is tested against Flutter's tap-target, contrast and labelling guidelines.
 
-- **Decisions:** [0007](../../docs/decisions/0007-i18n-seam-without-localisation.md)
+- **Decisions:** [0007](../../docs/decisions/0007-i18n-seam-without-localisation.md), [0018](../../docs/decisions/0018-bundled-font-and-text-contrast-floor.md)
 
-<details><summary>5 source · 4 test files</summary>
+<details><summary>5 source · 6 test · 8 asset files</summary>
 
 - [`lib/core/theme/app_theme.dart`](../../lib/core/theme/app_theme.dart)
 - [`lib/ui/motion.dart`](../../lib/ui/motion.dart)
 - [`lib/ui/strings.dart`](../../lib/ui/strings.dart)
 - [`lib/ui/widgets/glass_container.dart`](../../lib/ui/widgets/glass_container.dart)
 - [`lib/ui/widgets/neo_button.dart`](../../lib/ui/widgets/neo_button.dart)
+- 🧪 [`test/ui/accessibility_all_screens_test.dart`](../../test/ui/accessibility_all_screens_test.dart)
 - 🧪 [`test/ui/accessibility_test.dart`](../../test/ui/accessibility_test.dart)
+- 🧪 [`test/ui/min_font_size_test.dart`](../../test/ui/min_font_size_test.dart)
 - 🧪 [`test/ui/responsive_layout_test.dart`](../../test/ui/responsive_layout_test.dart)
 - 🧪 [`test/ui/strings_test.dart`](../../test/ui/strings_test.dart)
 - 🧪 [`test/ui/text_scale_clamp_test.dart`](../../test/ui/text_scale_clamp_test.dart)
+- 📦 [`assets/fonts/Inter-Black.ttf`](../../assets/fonts/Inter-Black.ttf)
+- 📦 [`assets/fonts/Inter-Bold.ttf`](../../assets/fonts/Inter-Bold.ttf)
+- 📦 [`assets/fonts/Inter-ExtraBold.ttf`](../../assets/fonts/Inter-ExtraBold.ttf)
+- 📦 [`assets/fonts/Inter-ExtraLight.ttf`](../../assets/fonts/Inter-ExtraLight.ttf)
+- 📦 [`assets/fonts/Inter-Medium.ttf`](../../assets/fonts/Inter-Medium.ttf)
+- 📦 [`assets/fonts/Inter-Regular.ttf`](../../assets/fonts/Inter-Regular.ttf)
+- 📦 [`assets/fonts/Inter-SemiBold.ttf`](../../assets/fonts/Inter-SemiBold.ttf)
+- 📦 [`assets/fonts/OFL.txt`](../../assets/fonts/OFL.txt)
 
 </details>
 

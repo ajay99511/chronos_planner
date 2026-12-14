@@ -246,8 +246,9 @@ class _AnalyticsViewState extends State<AnalyticsView>
                       if (index % 6 == 0)
                         Text(
                           '${index}h',
-                          style:
-                              const TextStyle(fontSize: 8, color: Colors.grey),
+                          style: const TextStyle(
+                              fontSize: AppTextStyles.minFontSize,
+                              color: Colors.grey,),
                         )
                       else
                         const SizedBox(height: 10),
@@ -425,7 +426,8 @@ class _DistributionBar extends StatelessWidget {
             children: [
               Text(
                 type.name.toUpperCase(),
-                style: AppTextStyles.label.copyWith(fontSize: 10),
+                style: AppTextStyles.label
+                    .copyWith(fontSize: AppTextStyles.minFontSize),
               ),
               Text(
                 '${hours.toStringAsFixed(1)}h (${(percentage * 100).toInt()}%)',

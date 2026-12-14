@@ -267,12 +267,14 @@ class _TaskCardState extends State<TaskCard>
                             children: [
                               _buildPill(
                                 icon: Icons.access_time_rounded,
-                                label: '${widget.task.startTime} - ${widget.task.endTime}',
+                                label:
+                                    '${widget.task.startTime} - ${widget.task.endTime}',
                                 color: AppColors.neonCyan,
                               ),
                               _buildPill(
                                 icon: _getEnergyIcon(widget.task.energyLevel),
-                                label: widget.task.energyLevel.name.toUpperCase(),
+                                label:
+                                    widget.task.energyLevel.name.toUpperCase(),
                                 color: _getEnergyColor(widget.task.energyLevel),
                               ),
                               _buildPill(
@@ -283,7 +285,8 @@ class _TaskCardState extends State<TaskCard>
                               if (widget.task.estimatedCost > 0)
                                 _buildPill(
                                   icon: Icons.attach_money_rounded,
-                                  label: widget.task.estimatedCost.toStringAsFixed(0),
+                                  label: widget.task.estimatedCost
+                                      .toStringAsFixed(0),
                                   color: AppColors.health,
                                 ),
                               // Visible without opening the task: whether a
@@ -309,7 +312,8 @@ class _TaskCardState extends State<TaskCard>
                             Text(
                               widget.task.description,
                               style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textSecondary.withValues(alpha: 0.8),
+                                color: AppColors.textSecondary
+                                    .withValues(alpha: 0.8),
                                 fontSize: 13,
                                 height: 1.4,
                               ),
@@ -347,7 +351,7 @@ class _TaskCardState extends State<TaskCard>
             ? Icons.check_circle_rounded
             : Icons.radio_button_unchecked_rounded,
         size: 22,
-        color: completed ? AppColors.health : Colors.white38,
+        color: completed ? AppColors.health : AppColors.textTertiary,
       ),
     );
   }
@@ -379,21 +383,26 @@ class _TaskCardState extends State<TaskCard>
               widget.task.completed
                   ? Icons.check_box_rounded
                   : Icons.check_box_outline_blank_rounded,
-              color: widget.task.completed ? AppColors.health : Colors.white24,
+              color: widget.task.completed
+                  ? AppColors.health
+                  : AppColors.textTertiary,
             ),
           ),
           title: Text(
             widget.task.title,
             style: TextStyle(
-              decoration: widget.task.completed ? TextDecoration.lineThrough : null,
-              color: widget.task.completed ? Colors.white30 : Colors.white,
+              decoration:
+                  widget.task.completed ? TextDecoration.lineThrough : null,
+              color:
+                  widget.task.completed ? AppColors.textTertiary : Colors.white,
             ),
           ),
           subtitle: Text(
             '${widget.task.startTime} - ${widget.task.endTime} • ${widget.task.type.name}',
             style: AppTextStyles.bodySmall,
           ),
-          trailing: Icon(_getTypeIcon(widget.task.type), color: color.withValues(alpha: 0.5), size: 18),
+          trailing: Icon(_getTypeIcon(widget.task.type),
+              color: color.withValues(alpha: 0.5), size: 18,),
         ),
       ),
     );
@@ -419,18 +428,24 @@ class _TaskCardState extends State<TaskCard>
               widget.task.title,
               style: TextStyle(
                 fontSize: 14,
-                decoration: widget.task.completed ? TextDecoration.lineThrough : null,
-                color: widget.task.completed ? Colors.white24 : Colors.white,
+                decoration:
+                    widget.task.completed ? TextDecoration.lineThrough : null,
+                color: widget.task.completed
+                    ? AppColors.textTertiary
+                    : Colors.white,
               ),
             ),
           ),
-          Text(widget.task.startTime, style: AppTextStyles.label.copyWith(fontSize: 10)),
+          Text(widget.task.startTime,
+              style: AppTextStyles.label
+                  .copyWith(fontSize: AppTextStyles.minFontSize),),
         ],
       ),
     );
   }
 
-  Widget _buildPill({required IconData icon, required String label, required Color color}) {
+  Widget _buildPill(
+      {required IconData icon, required String label, required Color color,}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -479,7 +494,8 @@ class _TaskCardState extends State<TaskCard>
   }
 
   void _showContextMenu(BuildContext context, Offset position) {
-    final RenderBox overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final RenderBox overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox;
     showMenu<String>(
       context: context,
       position: RelativeRect.fromRect(
@@ -493,7 +509,9 @@ class _TaskCardState extends State<TaskCard>
           const PopupMenuItem(value: 'edit', child: Text('Edit')),
         if (widget.onDuplicate != null)
           const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
-        const PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.redAccent))),
+        const PopupMenuItem(
+            value: 'delete',
+            child: Text('Delete', style: TextStyle(color: Colors.redAccent)),),
       ],
     ).then((value) {
       if (value == 'edit') widget.onEdit?.call();

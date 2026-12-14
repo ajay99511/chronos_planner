@@ -604,8 +604,7 @@ class _TaskListData {
       listEquals(tasks, other.tasks);
 
   @override
-  int get hashCode =>
-      Object.hash(dayLabel, viewMode, Object.hashAll(tasks));
+  int get hashCode => Object.hash(dayLabel, viewMode, Object.hashAll(tasks));
 }
 
 /// The five things a task card can do, grouped so [_TaskListArea] does not
@@ -716,10 +715,10 @@ class _DaySelectorStrip extends StatelessWidget {
           // 5.5 cards visible, so the strip reads as scrollable rather than
           // looking like it holds exactly as many days as there are.
           final gutter = AppResponsive.pagePadding(context) * 2;
-          final narrowItemWidth = (constraints.maxWidth - gutter - (8 * 4)) / 5.5;
-          final itemWidth = isWide
-              ? 70.0
-              : narrowItemWidth.clamp(44.0, 70.0).toDouble();
+          final narrowItemWidth =
+              (constraints.maxWidth - gutter - (8 * 4)) / 5.5;
+          final itemWidth =
+              isWide ? 70.0 : narrowItemWidth.clamp(44.0, 70.0).toDouble();
           final lastIndex = weekPlan.length - 1;
 
           if (isWide) {
@@ -834,7 +833,7 @@ class _DayCard extends StatelessWidget {
                 Text(
                   day.dayOfWeek.substring(0, 3).toUpperCase(),
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: AppTextStyles.minFontSize,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.5,
                     color: isSelected
@@ -1316,7 +1315,7 @@ class _WeekSearchDialogState extends State<_WeekSearchDialog> {
                         padding: EdgeInsets.all(AppSpacing.lg),
                         child: Text(
                           'Type to search across all 7 days',
-                          style: TextStyle(color: Colors.white38),
+                          style: TextStyle(color: AppColors.textTertiary),
                         ),
                       )
                     : matches.isEmpty
@@ -1324,7 +1323,7 @@ class _WeekSearchDialogState extends State<_WeekSearchDialog> {
                             padding: EdgeInsets.all(AppSpacing.lg),
                             child: Text(
                               'No matching tasks',
-                              style: TextStyle(color: Colors.white38),
+                              style: TextStyle(color: AppColors.textTertiary),
                             ),
                           )
                         : ListView.builder(
@@ -1342,7 +1341,7 @@ class _WeekSearchDialogState extends State<_WeekSearchDialog> {
                                   size: 18,
                                   color: task.completed
                                       ? AppColors.neonBlue
-                                      : Colors.white38,
+                                      : AppColors.textTertiary,
                                 ),
                                 title: Text(
                                   task.title,
@@ -1353,7 +1352,7 @@ class _WeekSearchDialogState extends State<_WeekSearchDialog> {
                                 subtitle: Text(
                                   '${day.dayOfWeek} · ${task.startTime}–${task.endTime}',
                                   style: const TextStyle(
-                                    color: Colors.white38,
+                                    color: AppColors.textTertiary,
                                     fontSize: 12,
                                   ),
                                 ),

@@ -204,8 +204,7 @@ class _TodoDetailScreenState extends State<TodoDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (_current != null &&
-                itemType == domain.TodoItemType.note) ...[
+            if (_current != null && itemType == domain.TodoItemType.note) ...[
               _buildCompletionToggle(),
               const SizedBox(height: 24),
             ],
@@ -271,7 +270,7 @@ class _TodoDetailScreenState extends State<TodoDetailScreen> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: _completed ? AppColors.neonBlue : Colors.white38,
+                color: _completed ? AppColors.neonBlue : AppColors.textTertiary,
                 width: 2,
               ),
               color: _completed ? AppColors.neonBlue : Colors.transparent,
@@ -284,7 +283,7 @@ class _TodoDetailScreenState extends State<TodoDetailScreen> {
           Text(
             _completed ? 'COMPLETED' : 'PENDING',
             style: TextStyle(
-              color: _completed ? AppColors.neonBlue : Colors.white38,
+              color: _completed ? AppColors.neonBlue : AppColors.textTertiary,
               fontWeight: FontWeight.bold,
               fontSize: 12,
             ),
@@ -303,9 +302,9 @@ class _TodoDetailScreenState extends State<TodoDetailScreen> {
           const Text(
             'DURATION (MINUTES)',
             style: TextStyle(
-              fontSize: 10,
+              fontSize: AppTextStyles.minFontSize,
               fontWeight: FontWeight.bold,
-              color: Colors.white38,
+              color: AppColors.textTertiary,
             ),
           ),
           TextField(
@@ -376,9 +375,9 @@ class _TodoDetailScreenState extends State<TodoDetailScreen> {
         const Text(
           'CHECKLIST',
           style: TextStyle(
-            fontSize: 10,
+            fontSize: AppTextStyles.minFontSize,
             fontWeight: FontWeight.bold,
-            color: Colors.white38,
+            color: AppColors.textTertiary,
           ),
         ),
         const SizedBox(height: 16),
@@ -429,7 +428,7 @@ class _TodoDetailScreenState extends State<TodoDetailScreen> {
               item.text,
               style: TextStyle(
                 decoration: item.done ? TextDecoration.lineThrough : null,
-                color: item.done ? Colors.white38 : Colors.white,
+                color: item.done ? AppColors.textTertiary : Colors.white,
               ),
             ),
           ),

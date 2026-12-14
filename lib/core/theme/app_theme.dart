@@ -1,11 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
 /// Design system for Chronos Planner.
 ///
 /// Centralized source of truth for all visual styling:
 /// - Color palette (backgrounds, accents, task types)
-/// - Typography scale (Inter font via Google Fonts)
+/// - Typography scale (Inter, bundled under assets/fonts)
 /// - Spacing system (4px base unit)
 /// - Border radius scale
 /// - Shadow presets
@@ -45,6 +46,17 @@ class AppColors {
   static const Color accentText = Color(0xFF818CF8);
   static const Color textPrimary = Color(0xFFF8FAFC);
   static const Color textSecondary = Color(0xFF94A3B8);
+
+  /// The quietest text the app draws: hints, timestamps, done items, idle
+  /// icons and control outlines.
+  ///
+  /// Replaces the framework's `white24`, `white30` and `white38`, which measured 2.2,
+  /// 2.7 and 3.5:1 on [surface] — below WCAG AA (4.5:1) for text and, for
+  /// the first two, below the 3:1 that control outlines need. This is 6.1:1
+  /// on [background] and 5.0:1 on [surface]: still visibly a step below
+  /// [textSecondary], but readable. Truly disabled controls are exempt from
+  /// contrast rules and may stay dimmer.
+  static const Color textTertiary = Color(0xFF8B98AD);
   static const Color glassBorder = Color(0x1AFFFFFF);
   static const Color glassFill = Color(0x0DFFFFFF);
 
@@ -77,55 +89,82 @@ class AppColors {
 // TYPOGRAPHY
 // ─────────────────────────────────────────────────
 class AppTextStyles {
-  static TextStyle get heading1 => GoogleFonts.inter(
+  /// The smallest font size the app draws, before the user's text scale.
+  ///
+  /// Material 3's smallest style (labelSmall) is 11. Text at 8–10 was
+  /// scattered through the sheets and cards; on a phone held at arm's length
+  /// that is unreadable for many people even when contrast is fine.
+  /// `test/ui/min_font_size_test.dart` holds lib/ to this floor.
+  static const double minFontSize = 11;
+
+  /// Inter, declared under `fonts:` in pubspec.yaml with one file per
+  /// weight the app draws.
+  ///
+  /// Bundled rather than fetched: release builds hold no INTERNET permission
+  /// (nothing in Chronos goes online), so the google_fonts download this
+  /// replaced always failed on a real phone and shipped APKs drew Roboto.
+  /// Widget tests do not load bundled fonts, so they keep drawing the
+  /// deterministic test font that contrast and layout assertions rely on.
+  static const String fontFamily = 'Inter';
+
+  static TextStyle get heading1 => const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
         fontSize: 32,
         fontWeight: FontWeight.bold,
         color: AppColors.textPrimary,
         letterSpacing: 0,
       );
 
-  static TextStyle get heading2 => GoogleFonts.inter(
+  static TextStyle get heading2 => const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
         fontSize: 28,
         fontWeight: FontWeight.bold,
         color: AppColors.textPrimary,
         letterSpacing: 0,
       );
 
-  static TextStyle get heading3 => GoogleFonts.inter(
+  static TextStyle get heading3 => const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
         fontSize: 20,
         fontWeight: FontWeight.bold,
         color: AppColors.textPrimary,
       );
 
-  static TextStyle get subtitle => GoogleFonts.inter(
+  static TextStyle get subtitle => const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
         fontSize: 14,
         fontWeight: FontWeight.w500,
         color: AppColors.textSecondary,
       );
 
-  static TextStyle get body => GoogleFonts.inter(
+  static TextStyle get body => const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
         fontSize: 14,
         color: AppColors.textPrimary,
       );
 
-  static TextStyle get bodySmall => GoogleFonts.inter(
+  static TextStyle get bodySmall => const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
         fontSize: 12,
         color: AppColors.textSecondary,
       );
 
-  static TextStyle get label => GoogleFonts.inter(
-        fontSize: 10,
+  static TextStyle get label => const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
+        fontSize: minFontSize,
         fontWeight: FontWeight.w800,
         letterSpacing: 1.5,
         color: AppColors.textSecondary,
       );
 
-  static TextStyle get chip => GoogleFonts.inter(
+  static TextStyle get chip => const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
         fontSize: 12,
         fontWeight: FontWeight.bold,
       );
 
-  static TextStyle get button => GoogleFonts.inter(
+  static TextStyle get button => const TextStyle(
+        fontFamily: AppTextStyles.fontFamily,
         fontSize: 16,
         fontWeight: FontWeight.bold,
         color: Colors.white,
@@ -336,11 +375,23 @@ class AppGradients {
 class AppTheme {
   const AppTheme._();
 
+  /// Registers the bundled Inter font's licence (SIL OFL 1.1).
+  ///
+  /// The OFL lets Inter ship inside the app on condition that its licence
+  /// travels with it; this puts it on the "Licenses" page next to the
+  /// packages'. Call once, before the first frame.
+  static void registerFontLicenses() {
+    LicenseRegistry.addLicense(() async* {
+      final license = await rootBundle.loadString('assets/fonts/OFL.txt');
+      yield LicenseEntryWithLineBreaks(const ['Inter'], license);
+    });
+  }
+
   static ThemeData get dark => ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AppColors.background,
-        textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
+        fontFamily: AppTextStyles.fontFamily,
         colorScheme: const ColorScheme.dark(
           primary: AppColors.neonBlue,
           secondary: AppColors.neonPurple,

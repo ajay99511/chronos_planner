@@ -16,7 +16,6 @@ dependencies:
   provider: ^6.1.1
   shared_preferences: ^2.2.2
   intl: ^0.20.2
-  google_fonts: ^8.0.1
   uuid: ^4.3.3
   drift: ^2.31.0
   sqlite3_flutter_libs: ^0.5.0
@@ -59,6 +58,29 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Inter (SIL OFL 1.1; the licence is registered at startup from OFL.txt).
+  # Bundled because release builds hold no INTERNET permission: the
+  # google_fonts download this replaced never worked on a phone, so shipped
+  # APKs drew Roboto. One file per weight lib/ uses; min_font_size_test.dart
+  # fails if a new weight appears without its file.
+  assets:
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-ExtraLight.ttf
+          weight: 200
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Inter-Black.ttf
+          weight: 900
 
 flutter_launcher_icons:
   android: "launcher_icon"

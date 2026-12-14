@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
+import 'package:chronosky/ui/motion.dart';
 
 /// A premium futuristic button with neon glow and gradient effects.
 class NeoButton extends StatefulWidget {
@@ -11,6 +12,11 @@ class NeoButton extends StatefulWidget {
   final double height;
   final bool isSecondary;
 
+  /// What a screen reader announces. Required in practice whenever [child]
+  /// is only an icon: without it the button is a nameless tap target.
+  /// A text child names itself, so this can stay null there.
+  final String? semanticLabel;
+
   const NeoButton({
     super.key,
     this.onPressed,
@@ -20,6 +26,7 @@ class NeoButton extends StatefulWidget {
     this.width,
     this.height = 48,
     this.isSecondary = false,
+    this.semanticLabel,
   });
 
   @override
@@ -49,59 +56,69 @@ class _NeoButtonState extends State<NeoButton>
     final colors = widget.gradientColors ?? defaultGradient;
     final glow = widget.glowColor ?? colors.first;
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTapDown: _onTapDown,
-        onTapUp: _onTapUp,
-        onTapCancel: () => setState(() => _scale = 1.0),
-        onTap: widget.onPressed,
-        child: AnimatedScale(
-          scale: _scale,
-          duration: AppAnimDurations.fast,
-          curve: Curves.easeOutCubic,
-          child: AnimatedContainer(
-            duration: AppAnimDurations.normal,
-            width: widget.width,
-            height: widget.height,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: enabled ? colors : [Colors.grey.shade800, Colors.grey.shade900],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              boxShadow: (enabled && _isHovered)
-                  ? [
-                      BoxShadow(
-                        color: glow.withValues(alpha: 0.4),
-                        blurRadius: 16,
-                        spreadRadius: 2,
-                      ),
-                    ]
-                  : [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-              border: Border.all(
-                color: widget.isSecondary
-                    ? Colors.white.withValues(alpha: 0.1)
-                    : Colors.white.withValues(alpha: 0.2),
-                width: 1,
-              ),
-            ),
-            child: Center(
-              child: DefaultTextStyle.merge(
-                style: AppTextStyles.body.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.1,
+    // A bare GestureDetector is invisible to assistive technology: no button
+    // role, no enabled state, no name. Semantics supplies all three, and
+    // TalkBack's double-tap reaches onPressed through the onTap action.
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.semanticLabel,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: GestureDetector(
+          onTapDown: _onTapDown,
+          onTapUp: _onTapUp,
+          onTapCancel: () => setState(() => _scale = 1.0),
+          onTap: widget.onPressed,
+          child: AnimatedScale(
+            scale: _scale,
+            duration: context.motion(AppAnimDurations.fast),
+            curve: Curves.easeOutCubic,
+            child: AnimatedContainer(
+              duration: context.motion(AppAnimDurations.normal),
+              width: widget.width,
+              height: widget.height,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: enabled
+                      ? colors
+                      : [Colors.grey.shade800, Colors.grey.shade900],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                child: widget.child,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                boxShadow: (enabled && _isHovered)
+                    ? [
+                        BoxShadow(
+                          color: glow.withValues(alpha: 0.4),
+                          blurRadius: 16,
+                          spreadRadius: 2,
+                        ),
+                      ]
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                border: Border.all(
+                  color: widget.isSecondary
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.white.withValues(alpha: 0.2),
+                  width: 1,
+                ),
+              ),
+              child: Center(
+                child: DefaultTextStyle.merge(
+                  style: AppTextStyles.body.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.1,
+                  ),
+                  child: widget.child,
+                ),
               ),
             ),
           ),

@@ -462,7 +462,9 @@ features:
     summary: >
       Theme, motion (respects reduce-motion), glass and neo components, the
       user-facing string table (i18n seam), text-scale cap and responsive
-      breakpoints.
+      breakpoints. Inter is bundled (no network font fetch); text holds to
+      WCAG AA via AppColors.textTertiary and an 11px floor, and every tab is
+      tested against Flutter's tap-target, contrast and labelling guidelines.
     files:
       - lib/core/theme/app_theme.dart
       - lib/ui/motion.dart
@@ -471,10 +473,14 @@ features:
       - lib/ui/widgets/neo_button.dart
     tests:
       - test/ui/accessibility_test.dart
+      - test/ui/accessibility_all_screens_test.dart
+      - test/ui/min_font_size_test.dart
       - test/ui/responsive_layout_test.dart
       - test/ui/text_scale_clamp_test.dart
       - test/ui/strings_test.dart
-    adrs: [7]
+    assets:
+      - assets/fonts/**
+    adrs: [7, 18]
 
   - id: domain
     name: Domain vocabulary

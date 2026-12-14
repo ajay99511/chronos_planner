@@ -89,9 +89,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
       // A new task starts from the global default. Read without listening:
       // changing the default mid-edit must not move the chips under the
       // user's finger, and an existing task keeps its own stored value.
-      _reminderLead =
-          Provider.of<SettingsProvider>(context, listen: false)
-              .defaultLeadMinutes;
+      _reminderLead = Provider.of<SettingsProvider>(context, listen: false)
+          .defaultLeadMinutes;
     }
   }
 
@@ -251,7 +250,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
           style: const TextStyle(color: Colors.white, fontSize: 18),
           decoration: const InputDecoration(
             hintText: 'What needs to be done?',
-            hintStyle: TextStyle(color: Colors.white24),
+            hintStyle: TextStyle(color: AppColors.textTertiary),
             border: InputBorder.none,
           ),
         ),
@@ -278,7 +277,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
         const Text(
           'SCHEDULE',
           style: TextStyle(
-            fontSize: 10,
+            fontSize: AppTextStyles.minFontSize,
             color: Colors.grey,
             fontWeight: FontWeight.bold,
           ),
@@ -419,7 +418,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                     child: Text(
                       labels[i],
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: AppTextStyles.minFontSize,
                         fontWeight: FontWeight.bold,
                         color: isSelected ? Colors.white : Colors.grey,
                       ),
@@ -534,7 +533,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
           const Text(
             'EST. COST',
             style: TextStyle(
-              fontSize: 9,
+              fontSize: AppTextStyles.minFontSize,
               color: Colors.grey,
               fontWeight: FontWeight.bold,
             ),
@@ -553,7 +552,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
               ),
               decoration: const InputDecoration(
                 hintText: '0.00',
-                hintStyle: TextStyle(color: Colors.white24),
+                hintStyle: TextStyle(color: AppColors.textTertiary),
                 border: InputBorder.none,
                 isDense: true,
               ),
@@ -571,7 +570,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
         const Text(
           'CATEGORY',
           style: TextStyle(
-            fontSize: 10,
+            fontSize: AppTextStyles.minFontSize,
             color: Colors.grey,
             fontWeight: FontWeight.bold,
           ),
@@ -584,7 +583,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                 (type) => ChoiceChip(
                   label: Text(
                     type.name.toUpperCase(),
-                    style: const TextStyle(fontSize: 10),
+                    style: const TextStyle(fontSize: AppTextStyles.minFontSize),
                   ),
                   selected: _selectedType == type,
                   onSelected: (_) => setState(() => _selectedType = type),
@@ -604,7 +603,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
         const Text(
           'PRIORITY',
           style: TextStyle(
-            fontSize: 10,
+            fontSize: AppTextStyles.minFontSize,
             color: Colors.grey,
             fontWeight: FontWeight.bold,
           ),
@@ -617,7 +616,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                 (p) => ChoiceChip(
                   label: Text(
                     p.name.toUpperCase(),
-                    style: const TextStyle(fontSize: 10),
+                    style: const TextStyle(fontSize: AppTextStyles.minFontSize),
                   ),
                   selected: _selectedPriority == p,
                   onSelected: (_) => setState(() => _selectedPriority = p),
@@ -642,7 +641,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
             const Text(
               'ENERGY LEVEL',
               style: TextStyle(
-                fontSize: 10,
+                fontSize: AppTextStyles.minFontSize,
                 color: Colors.grey,
                 fontWeight: FontWeight.bold,
               ),
@@ -651,7 +650,9 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
               onPressed: _suggestOptimalTime,
               child: const Text(
                 'Suggest Optimal Time',
-                style: TextStyle(fontSize: 10, color: AppColors.neonCyan),
+                style: TextStyle(
+                    fontSize: AppTextStyles.minFontSize,
+                    color: AppColors.neonCyan,),
               ),
             ),
           ],
@@ -663,7 +664,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                 (e) => ChoiceChip(
                   label: Text(
                     e.name.toUpperCase(),
-                    style: const TextStyle(fontSize: 10),
+                    style: const TextStyle(fontSize: AppTextStyles.minFontSize),
                   ),
                   selected: _selectedEnergy == e,
                   onSelected: (_) => setState(() => _selectedEnergy = e),
@@ -693,7 +694,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
               child: Text(
                 'REMIND ME',
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: AppTextStyles.minFontSize,
                   color: Colors.grey,
                   fontWeight: FontWeight.bold,
                 ),
@@ -723,7 +724,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                 ChoiceChip(
                   label: Text(
                     AppStrings.reminderLeadLabel(minutes),
-                    style: const TextStyle(fontSize: 10),
+                    style: const TextStyle(fontSize: AppTextStyles.minFontSize),
                   ),
                   selected: _reminderLead == minutes,
                   onSelected: (selected) {
@@ -938,7 +939,7 @@ class _PickerRow extends StatelessWidget {
                 Text(
                   label,
                   style: const TextStyle(
-                    fontSize: 9,
+                    fontSize: AppTextStyles.minFontSize,
                     color: Colors.grey,
                     fontWeight: FontWeight.bold,
                   ),

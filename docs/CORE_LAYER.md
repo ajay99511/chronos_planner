@@ -60,7 +60,7 @@ Analytics and recommendation engine for productivity insights. Calculates effici
 Centralized design system: colors, typography, spacing, shadows, animations. Single source of truth for visual consistency.
 
 ### Dependencies
-- **Imports**: `flutter/material.dart`, `google_fonts`
+- **Imports**: `flutter/material.dart`, `flutter/services.dart` (Inter is bundled under `assets/fonts`, ADR 0018)
 - **Dependents**: Entire UI layer (all screens, widgets)
 
 ### Key Classes

@@ -216,8 +216,14 @@ class _PurchasesViewState extends State<PurchasesView>
         if (demoVisible || !p.isDemo) p,
     ];
     final sorted = sortPurchases(visible, today);
-    final active = [for (final p in sorted) if (p.isActive(today)) p];
-    final closed = [for (final p in sorted) if (!p.isActive(today)) p];
+    final active = [
+      for (final p in sorted)
+        if (p.isActive(today)) p,
+    ];
+    final closed = [
+      for (final p in sorted)
+        if (!p.isActive(today)) p,
+    ];
     final shown = _filter == PurchaseFilter.active ? active : closed;
 
     return Scaffold(
@@ -381,7 +387,11 @@ class _FilterChip extends StatelessWidget {
       onSelected: (_) => onSelected(),
       selectedColor: AppColors.neonBlue.withValues(alpha: 0.35),
       backgroundColor: AppColors.surface,
-      labelStyle: AppTextStyles.chip,
+      // Explicit colour: AppTextStyles.chip carries none, and the chip's
+      // default selected label colour measured 1.9:1 on this fill.
+      labelStyle: AppTextStyles.chip.copyWith(
+        color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+      ),
       side: const BorderSide(color: Colors.white10),
     );
   }
@@ -424,8 +434,8 @@ class _EmptyState extends StatelessWidget {
         Text(
           body,
           textAlign: TextAlign.center,
-          style: AppTextStyles.bodySmall
-              .copyWith(color: AppColors.textSecondary),
+          style:
+              AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
         ),
       ],
     );

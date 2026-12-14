@@ -139,7 +139,7 @@ class WorkPlansView extends StatelessWidget {
                         children: [
                           Expanded(
                             child: NeoButton(
-                              height: 36,
+                              height: 48,
                               isSecondary: true,
                               onPressed: () {
                                 showDialog(
@@ -150,14 +150,15 @@ class WorkPlansView extends StatelessWidget {
                               },
                               child: const Text(
                                 'OPEN',
-                                style: TextStyle(fontSize: 10),
+                                style: TextStyle(
+                                    fontSize: AppTextStyles.minFontSize,),
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: NeoButton(
-                              height: 36,
+                              height: 48,
                               onPressed: () {
                                 // Index 0 is always today (the rolling week
                                 // starts at today); the default would apply to
@@ -172,7 +173,8 @@ class WorkPlansView extends StatelessWidget {
                               },
                               child: const Text(
                                 'APPLY',
-                                style: TextStyle(fontSize: 10),
+                                style: TextStyle(
+                                    fontSize: AppTextStyles.minFontSize,),
                               ),
                             ),
                           ),

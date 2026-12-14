@@ -400,7 +400,7 @@ class TaskDetailPanel extends StatelessWidget {
                     'Overdue',
                     style: AppTextStyles.chip.copyWith(
                       color: Colors.redAccent,
-                      fontSize: 9,
+                      fontSize: AppTextStyles.minFontSize,
                     ),
                   ),
                 ),
@@ -644,7 +644,8 @@ class TaskDetailPanel extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             sublabel,
-            style: AppTextStyles.bodySmall.copyWith(fontSize: 10),
+            style: AppTextStyles.bodySmall
+                .copyWith(fontSize: AppTextStyles.minFontSize),
           ),
         ],
       ),

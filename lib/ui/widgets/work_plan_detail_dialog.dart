@@ -200,7 +200,7 @@ class _WorkPlanDetailDialogState extends State<WorkPlanDetailDialog> {
           const Text(
             'SELECT DAYS FOR PLAN',
             style: TextStyle(
-              fontSize: 10,
+              fontSize: AppTextStyles.minFontSize,
               fontWeight: FontWeight.bold,
               color: Colors.grey,
             ),
@@ -229,7 +229,7 @@ class _WorkPlanDetailDialogState extends State<WorkPlanDetailDialog> {
                     child: Text(
                       _dayLabels[i],
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: AppTextStyles.minFontSize,
                         color: isSelected ? Colors.white : Colors.grey,
                       ),
                     ),
@@ -256,7 +256,7 @@ class _WorkPlanDetailDialogState extends State<WorkPlanDetailDialog> {
                     : null,
                 child: const Text(
                   'APPLY THIS WEEK',
-                  style: TextStyle(fontSize: 10),
+                  style: TextStyle(fontSize: AppTextStyles.minFontSize),
                 ),
               );
               final everyWeek = NeoButton(
@@ -271,7 +271,7 @@ class _WorkPlanDetailDialogState extends State<WorkPlanDetailDialog> {
                     : null,
                 child: const Text(
                   'REPEAT WEEKLY',
-                  style: TextStyle(fontSize: 10),
+                  style: TextStyle(fontSize: AppTextStyles.minFontSize),
                 ),
               );
               if (stack) {
@@ -300,7 +300,8 @@ class _WorkPlanDetailDialogState extends State<WorkPlanDetailDialog> {
             },
             child: const Text(
               'DELETE PLAN',
-              style: TextStyle(color: Colors.redAccent, fontSize: 10),
+              style: TextStyle(
+                  color: Colors.redAccent, fontSize: AppTextStyles.minFontSize,),
             ),
           ),
         ],

@@ -1,10 +1,6 @@
-import 'package:chronosky/data/models/purchase_model.dart';
 import 'package:chronosky/data/models/todo_item_model.dart';
 import 'package:chronosky/data/receipts/receipt_parser.dart';
 import 'package:chronosky/domain/calendar_date.dart';
-import 'package:chronosky/providers/analytics_provider.dart';
-import 'package:chronosky/providers/purchase_provider.dart';
-import 'package:chronosky/providers/todo_provider.dart';
 import 'package:chronosky/ui/screens/home_screen.dart';
 import 'package:chronosky/ui/screens/insights_screen.dart';
 import 'package:chronosky/ui/screens/profile_view.dart';
@@ -19,12 +15,10 @@ import 'package:chronosky/ui/widgets/purchase_sheet.dart';
 import 'package:chronosky/ui/widgets/receipt_import_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 
-import '../helpers/fake_purchase_repository.dart';
 import '../helpers/mocks.dart';
+import '../helpers/populated_screen.dart';
 import '../helpers/responsive_matrix.dart';
-import '../helpers/widget_harness.dart';
 
 /// Every screen must lay out without overflowing, at every size and text
 /// scale the app claims to support.
@@ -68,7 +62,7 @@ void main() {
     'Insights': () => const InsightsScreen(),
     'Tasks': () => const TodoListView(),
     'Profile': () => const ProfileView(),
-    'Edit purchase sheet': () => PurchaseSheet(editing: _longPurchase()),
+    'Edit purchase sheet': () => PurchaseSheet(editing: longPurchaseFixture()),
     // Long names, a duplicate flag, a price and the missing-date warning: the
     // widest the review gets.
     'Receipt review': () => ReceiptReviewScreen(
@@ -77,7 +71,7 @@ void main() {
             orderNumber: 'WM12345678',
             items: [
               ParsedReceiptItem(
-                name: _longPurchase().itemName,
+                name: longPurchaseFixture().itemName,
                 quantity: 12,
                 priceCents: 129999,
                 startDate: CalendarDate(2026, 11, 24),
@@ -124,7 +118,7 @@ void main() {
           final label = '${size.width.toInt()}x${size.height.toInt()} '
               'at text scale $scale';
           testWidgets('lays out without overflow at $label', (tester) async {
-            await _pumpScreen(
+            await pumpPopulatedScreen(
               tester,
               build: entry.value,
               size: size,
@@ -142,82 +136,3 @@ void main() {
     });
   }
 }
-
-/// Mounts [build] under the app's providers at a given size and text scale.
-///
-/// The schedule is seeded with one task that has a reminder armed, because an
-/// empty screen is the easy case: the pills on a task card and the reminder
-/// badge are what actually run out of room.
-Future<void> _pumpScreen(
-  WidgetTester tester, {
-  required Widget Function() build,
-  required Size size,
-  required double textScale,
-}) async {
-  final todoRepo = MockTodoRepository();
-  final prefRepo = MockPreferenceRepository();
-  final templateRepo = MockTemplateRepository();
-  final scheduleRepo = MockScheduleRepository();
-  stubTodoRepoEmpty(todoRepo);
-  stubScheduleRepoSuccess(
-    scheduleRepo,
-    days: sevenEmptyDays(
-      tasksOnFirstDay: [
-        taskFixture(
-          title: 'Deep work block',
-          reminderEnabled: true,
-          reminderLeadMinutes: 30,
-        ),
-      ],
-    ),
-  );
-  stubTemplateAndPrefsSuccess(templateRepo, prefRepo);
-
-  final provider = scheduleProviderWith(
-    scheduleRepo: scheduleRepo,
-    templateRepo: templateRepo,
-    prefRepo: prefRepo,
-  );
-  final todo = TodoProvider(todoRepo, prefRepo: prefRepo);
-  // A long name, a long store and an urgent deadline: the row's worst case.
-  final purchases = PurchaseProvider(
-    FakePurchaseRepository([
-      _longPurchase(),
-      purchaseFixture(id: 'p-2', itemName: 'Kettle', store: ''),
-    ]),
-  );
-  addTearDown(provider.dispose);
-  addTearDown(todo.dispose);
-  addTearDown(purchases.dispose);
-
-  await pumpWithProviders(
-    tester,
-    ChangeNotifierProvider<TodoProvider>.value(
-      value: todo,
-      child: Builder(
-        // The real app clamps the text scale once in `MyApp.builder`; this
-        // mirrors it so the matrix measures what ships rather than a scale
-        // the app would never pass through.
-        builder: (context) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
-          child: build(),
-        ),
-      ),
-    ),
-    scheduleProvider: provider,
-    analyticsProvider: AnalyticsProvider(provider),
-    purchaseProvider: purchases,
-    surfaceSize: size,
-  );
-  await tester.pumpAndSettle();
-}
-
-/// A purchase whose every text field is at the long end, due tomorrow.
-Purchase _longPurchase() => purchaseFixture(
-      id: 'p-long',
-      itemName: 'Noise-cancelling over-ear wireless headphones, midnight blue',
-      store: 'An Extremely Long Department Store Name Inc.',
-      startDate: CalendarDate.today().addDays(-29),
-      warrantyMonths: 24,
-    );

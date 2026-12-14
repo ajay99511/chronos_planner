@@ -104,7 +104,7 @@ class _DayToggle extends StatelessWidget {
             shape: BoxShape.circle,
             color: selected ? AppColors.neonBlue : Colors.transparent,
             border: Border.all(
-              color: selected ? AppColors.neonBlue : Colors.white24,
+              color: selected ? AppColors.neonBlue : AppColors.textTertiary,
             ),
           ),
           child: FittedBox(

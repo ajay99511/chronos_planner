@@ -173,6 +173,18 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **The app now shows its own typeface.** Release builds could never download
+  the Inter font, so the installed app showed the phone's default font
+  instead. Inter now ships inside the app and works offline from the first
+  launch. The app grows by about 3 MB.
+- **Easier to read.** Hints, timestamps, completed tasks, unchecked circles
+  and other quiet text were too faint to read comfortably; they now meet
+  WCAG AA contrast. No text is smaller than 11pt (some was 8pt).
+- **Easier to tap and to use with TalkBack.** The WorkPlans Open/Apply
+  buttons and the Workspace tabs are now full-size tap targets. The
+  Workspace + button, every gradient button and a checklist item's remove
+  button are announced by screen readers. The selected filter on Returns
+  is readable.
 - **A ringing alarm on a locked phone had to be stopped from inside the
   app.** It now shows its own screen over the lock screen, with the time,
   the alarm's name, Stop and Snooze, without unlocking or opening Chronos,

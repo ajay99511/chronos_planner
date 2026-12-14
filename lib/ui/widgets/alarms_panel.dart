@@ -252,7 +252,8 @@ class _AlarmsPanelState extends State<AlarmsPanel> {
           padding: EdgeInsets.fromLTRB(pad, AppSpacing.xs, pad, AppSpacing.sm),
           child: Row(
             children: [
-              const Icon(Icons.sort_rounded, size: 16, color: Colors.white38),
+              const Icon(Icons.sort_rounded,
+                  size: 16, color: AppColors.textTertiary,),
               const SizedBox(width: 8),
               Flexible(
                 child: PopupMenuButton<AlarmSort>(
@@ -284,7 +285,7 @@ class _AlarmsPanelState extends State<AlarmsPanel> {
                       ),
                       const Icon(
                         Icons.arrow_drop_down_rounded,
-                        color: Colors.white38,
+                        color: AppColors.textTertiary,
                       ),
                     ],
                   ),
@@ -353,7 +354,7 @@ class _EmptyState extends StatelessWidget {
             Icon(
               searching ? Icons.search_off_rounded : Icons.alarm_off_rounded,
               size: 48,
-              color: Colors.white24,
+              color: AppColors.textTertiary,
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -433,7 +434,7 @@ class _AlarmEntryCard extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            Icon(_icon, color: active ? _accent : Colors.white24),
+            Icon(_icon, color: active ? _accent : AppColors.textTertiary),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -445,7 +446,7 @@ class _AlarmEntryCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: active ? Colors.white : Colors.white38,
+                      color: active ? Colors.white : AppColors.textTertiary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -496,7 +497,7 @@ class _AlarmEntryCard extends StatelessWidget {
                 icon: const Icon(
                   Icons.delete_outline_rounded,
                   size: 20,
-                  color: Colors.white38,
+                  color: AppColors.textTertiary,
                 ),
                 tooltip: 'Delete alarm',
                 onPressed: onDelete,

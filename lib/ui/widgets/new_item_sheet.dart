@@ -142,7 +142,11 @@ class _NewItemSheetState extends State<NewItemSheet> {
           return;
         }
         final scheduledAt = DateTime(
-          date.year, date.month, date.day, time.hour, time.minute,
+          date.year,
+          date.month,
+          date.day,
+          time.hour,
+          time.minute,
         );
         if (!repeats && !scheduledAt.isAfter(DateTime.now())) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -270,8 +274,8 @@ class _NewItemSheetState extends State<NewItemSheet> {
                       .copyWith(color: AppColors.textSecondary),
                   decoration: InputDecoration(
                     hintText: _tabHintTitle,
-                    hintStyle:
-                        AppTextStyles.heading3.copyWith(color: Colors.white24),
+                    hintStyle: AppTextStyles.heading3
+                        .copyWith(color: AppColors.textTertiary),
                     border: InputBorder.none,
                   ),
                   autofocus: true,
@@ -284,8 +288,8 @@ class _NewItemSheetState extends State<NewItemSheet> {
                     style: AppTextStyles.body.copyWith(height: 1.5),
                     decoration: InputDecoration(
                       hintText: 'Write your note here...',
-                      hintStyle:
-                          AppTextStyles.body.copyWith(color: Colors.white24),
+                      hintStyle: AppTextStyles.body
+                          .copyWith(color: AppColors.textTertiary),
                       border: InputBorder.none,
                     ),
                     maxLines: 5,
@@ -297,8 +301,8 @@ class _NewItemSheetState extends State<NewItemSheet> {
                     style: AppTextStyles.body.copyWith(height: 1.5),
                     decoration: InputDecoration(
                       hintText: 'Add description or context...',
-                      hintStyle:
-                          AppTextStyles.body.copyWith(color: Colors.white24),
+                      hintStyle: AppTextStyles.body
+                          .copyWith(color: AppColors.textTertiary),
                       border: InputBorder.none,
                     ),
                     maxLines: 3,
@@ -572,8 +576,8 @@ class _NewItemSheetState extends State<NewItemSheet> {
                 const SizedBox(width: 8),
                 Text(
                   'Select Local Audio',
-                  style: AppTextStyles.body
-                      .copyWith(fontWeight: FontWeight.w600),
+                  style:
+                      AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -624,12 +628,16 @@ class _NewItemSheetState extends State<NewItemSheet> {
               Expanded(
                 child: Text(entry.value, style: AppTextStyles.body),
               ),
-              GestureDetector(
-                onTap: () => _removeChecklistItem(entry.key),
-                child: const Icon(
+              // An IconButton, not a bare GestureDetector on a 16px icon: that
+              // was a target a fingertip misses and a screen reader cannot
+              // name. IconButton gives a 48dp target and a label.
+              IconButton(
+                onPressed: () => _removeChecklistItem(entry.key),
+                tooltip: 'Remove "${entry.value}"',
+                icon: const Icon(
                   Icons.close,
                   size: 16,
-                  color: Colors.white38,
+                  color: AppColors.textTertiary,
                 ),
               ),
             ],
@@ -651,7 +659,8 @@ class _NewItemSheetState extends State<NewItemSheet> {
                 style: AppTextStyles.body,
                 decoration: InputDecoration(
                   hintText: 'Add new item...',
-                  hintStyle: AppTextStyles.body.copyWith(color: Colors.white24),
+                  hintStyle: AppTextStyles.body
+                      .copyWith(color: AppColors.textTertiary),
                   border: InputBorder.none,
                 ),
                 onSubmitted: (_) => _addChecklistItem(),

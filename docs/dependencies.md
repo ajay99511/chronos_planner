@@ -12,7 +12,6 @@ This document tracks all direct dependencies in the `chronosky` application.
 | `provider` | ^6.1.1 | State management | 2026-05-29 |
 | `shared_preferences` | ^2.2.2 | Preferences storage (pending removal) | 2026-05-29 |
 | `intl` | ^0.20.2 | Date/number formatting | 2026-05-29 |
-| `google_fonts` | ^8.0.1 | Typography | 2026-05-29 |
 | `uuid` | ^4.3.3 | ID generation | 2026-05-29 |
 | `drift` | ^2.31.0 | Local reactive database | 2026-05-29 |
 | `sqlite3_flutter_libs` | ^0.5.0 | SQLite binaries | 2026-05-29 |
