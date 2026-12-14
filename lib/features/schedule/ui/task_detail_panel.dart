@@ -44,50 +44,6 @@ class TaskDetailPanel extends StatelessWidget {
     this.isCompleted = false,
   });
 
-  String _getEnergyLabel(TaskEnergyLevel level) {
-    switch (level) {
-      case TaskEnergyLevel.low:
-        return 'Low Energy';
-      case TaskEnergyLevel.medium:
-        return 'Medium Energy';
-      case TaskEnergyLevel.high:
-        return 'High Energy';
-    }
-  }
-
-  String _getPriorityLabel(TaskPriority priority) {
-    switch (priority) {
-      case TaskPriority.low:
-        return 'Low Priority';
-      case TaskPriority.medium:
-        return 'Medium Priority';
-      case TaskPriority.high:
-        return 'High Priority';
-    }
-  }
-
-  IconData _getEnergyIcon(TaskEnergyLevel level) {
-    switch (level) {
-      case TaskEnergyLevel.low:
-        return Icons.battery_charging_full_rounded;
-      case TaskEnergyLevel.medium:
-        return Icons.bolt_rounded;
-      case TaskEnergyLevel.high:
-        return Icons.flash_on_rounded;
-    }
-  }
-
-  IconData _getPriorityIcon(TaskPriority priority) {
-    switch (priority) {
-      case TaskPriority.low:
-        return Icons.keyboard_arrow_down_rounded;
-      case TaskPriority.medium:
-        return Icons.remove_rounded;
-      case TaskPriority.high:
-        return Icons.keyboard_arrow_up_rounded;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final typeColor = task.type.color;
@@ -510,18 +466,18 @@ class TaskDetailPanel extends StatelessWidget {
           builder: (context, constraints) {
             final stack = constraints.maxWidth < 340;
             final energy = _buildMetadataCard(
-              icon: _getEnergyIcon(task.energyLevel),
-              iconColor: _getEnergyColor(task.energyLevel),
-              label: _getEnergyLabel(task.energyLevel),
+              icon: task.energyLevel.icon,
+              iconColor: task.energyLevel.color,
+              label: task.energyLevel.longLabel,
               sublabel: 'Required energy',
-              typeColor: _getEnergyColor(task.energyLevel),
+              typeColor: task.energyLevel.color,
             );
             final priority = _buildMetadataCard(
-              icon: _getPriorityIcon(task.priority),
-              iconColor: _getPriorityColor(task.priority),
-              label: _getPriorityLabel(task.priority),
+              icon: task.priority.icon,
+              iconColor: task.priority.color,
+              label: task.priority.longLabel,
               sublabel: 'Importance level',
-              typeColor: _getPriorityColor(task.priority),
+              typeColor: task.priority.color,
             );
             if (stack) {
               return Column(
@@ -751,28 +707,6 @@ class TaskDetailPanel extends StatelessWidget {
 
     if (hours > 0) return '${hours}h ${minutes}m';
     return '${minutes}m';
-  }
-
-  Color _getEnergyColor(TaskEnergyLevel level) {
-    switch (level) {
-      case TaskEnergyLevel.low:
-        return AppColors.health;
-      case TaskEnergyLevel.medium:
-        return AppColors.leisure;
-      case TaskEnergyLevel.high:
-        return AppColors.neonPurple;
-    }
-  }
-
-  Color _getPriorityColor(TaskPriority priority) {
-    switch (priority) {
-      case TaskPriority.low:
-        return AppColors.health;
-      case TaskPriority.medium:
-        return AppColors.leisure;
-      case TaskPriority.high:
-        return Colors.redAccent;
-    }
   }
 }
 

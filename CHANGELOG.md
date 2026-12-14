@@ -22,7 +22,8 @@ observable effect are left to the git history, which is where they belong.
   emoji — 💼 Work (electric blue), 🏡 Personal (violet to pink), 💪 Health
   (emerald to lime), 🌴 Leisure (amber to orange) — on task cards, the task
   panel, the category picker and Insights, whose bars now fill in with a
-  glow. Each card carries a soft wash of its colour.
+  glow. Each card carries a soft wash of its colour. In the new-task form,
+  priority and energy chips are coloured too, with 🔋 ⚡ 🔥 for energy.
 - **Finish your day, get confetti.** Ticking off the last task of a day
   sets off a burst of confetti and a "Day complete!" message, which
   TalkBack announces. With reduce motion on, you get the message without
@@ -193,7 +194,8 @@ observable effect are left to the git history, which is where they belong.
   buttons and the Workspace tabs are now full-size tap targets. The
   Workspace + button, every gradient button and a checklist item's remove
   button are announced by screen readers. The selected filter on Returns
-  is readable.
+  is readable. In the new-task form, the close button is announced and the
+  Exact date / Weekdays switch is a full-size, announced button.
 - **A ringing alarm on a locked phone had to be stopped from inside the
   app.** It now shows its own screen over the lock screen, with the time,
   the alarm's name, Stop and Snooze, without unlocking or opening Chronos,

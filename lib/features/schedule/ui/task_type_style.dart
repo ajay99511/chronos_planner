@@ -97,3 +97,56 @@ class TaskTypeBadge extends StatelessWidget {
     );
   }
 }
+
+/// How an energy level looks, on the card, the panel and the picker.
+extension TaskEnergyStyle on TaskEnergyLevel {
+  Color get color => switch (this) {
+        TaskEnergyLevel.low => AppColors.health,
+        TaskEnergyLevel.medium => AppColors.leisure,
+        TaskEnergyLevel.high => AppColors.neonPurple,
+      };
+
+  IconData get icon => switch (this) {
+        TaskEnergyLevel.low => Icons.battery_charging_full_rounded,
+        TaskEnergyLevel.medium => Icons.bolt_rounded,
+        TaskEnergyLevel.high => Icons.flash_on_rounded,
+      };
+
+  /// Decorative, like [TaskTypeStyle.emoji].
+  String get emoji => switch (this) {
+        TaskEnergyLevel.low => '🔋',
+        TaskEnergyLevel.medium => '⚡',
+        TaskEnergyLevel.high => '🔥',
+      };
+
+  String get label => switch (this) {
+        TaskEnergyLevel.low => 'Low',
+        TaskEnergyLevel.medium => 'Medium',
+        TaskEnergyLevel.high => 'High',
+      };
+
+  String get longLabel => '$label Energy';
+}
+
+/// How a priority looks, on the panel and the picker.
+extension TaskPriorityStyle on TaskPriority {
+  Color get color => switch (this) {
+        TaskPriority.low => AppColors.health,
+        TaskPriority.medium => AppColors.leisure,
+        TaskPriority.high => Colors.redAccent,
+      };
+
+  IconData get icon => switch (this) {
+        TaskPriority.low => Icons.keyboard_arrow_down_rounded,
+        TaskPriority.medium => Icons.remove_rounded,
+        TaskPriority.high => Icons.keyboard_arrow_up_rounded,
+      };
+
+  String get label => switch (this) {
+        TaskPriority.low => 'Low',
+        TaskPriority.medium => 'Medium',
+        TaskPriority.high => 'High',
+      };
+
+  String get longLabel => '$label Priority';
+}

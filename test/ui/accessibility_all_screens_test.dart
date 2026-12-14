@@ -1,5 +1,6 @@
 import 'package:chronosky/app/home_screen.dart';
 import 'package:chronosky/app/feature_tabs.dart';
+import 'package:chronosky/features/schedule/ui/add_task_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +22,11 @@ void main() {
   final screens = <String, Widget Function()>{
     'App shell': () => const ChronosHome(),
     for (final tab in appFeatureTabs) tab.label: () => tab.screen,
+    // The most-used form in the app: every task starts here.
+    'Add task sheet': () => AddTaskSheet(
+          onAdd: (_, __) {},
+          onUpdate: (_) {},
+        ),
   };
 
   final guidelines = <String, AccessibilityGuideline>{

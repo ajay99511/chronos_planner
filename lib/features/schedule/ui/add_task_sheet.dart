@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
-import 'package:chronosky/features/schedule/ui/task_type_style.dart';
+import 'package:chronosky/features/schedule/ui/task_form_fields.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/design_system/strings.dart';
@@ -177,11 +177,21 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
               const SizedBox(height: 16),
               _buildCostField(),
               const SizedBox(height: 16),
-              _buildCategorySelector(),
+              CategoryPicker(
+                selected: _selectedType,
+                onSelected: (t) => setState(() => _selectedType = t),
+              ),
               const SizedBox(height: 16),
-              _buildPrioritySelector(),
+              PriorityPicker(
+                selected: _selectedPriority,
+                onSelected: (p) => setState(() => _selectedPriority = p),
+              ),
               const SizedBox(height: 16),
-              _buildEnergySelector(),
+              EnergyPicker(
+                selected: _selectedEnergy,
+                onSelected: (e) => setState(() => _selectedEnergy = e),
+                onSuggestTime: _suggestOptimalTime,
+              ),
               const SizedBox(height: 16),
               _buildReminderSelector(),
               if (_formError != null) ...[
@@ -236,7 +246,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
         ),
         IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close, color: Colors.grey),
+          tooltip: 'Close',
+          icon: const Icon(Icons.close, color: AppColors.textSecondary),
         ),
       ],
     );
@@ -287,13 +298,13 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
         LayoutBuilder(
           builder: (context, constraints) {
             final stack = constraints.maxWidth < 360;
-            final exact = _DateModeButton(
+            final exact = DateModeButton(
               label: 'Exact date',
               icon: Icons.event_rounded,
               selected: _dateMode == _TaskDateMode.exactDate,
               onTap: () => setState(() => _dateMode = _TaskDateMode.exactDate),
             );
-            final weekdays = _DateModeButton(
+            final weekdays = DateModeButton(
               label: 'Weekdays',
               icon: Icons.date_range_rounded,
               selected: _dateMode == _TaskDateMode.weekdays,
@@ -342,7 +353,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
           });
         }
       },
-      child: _PickerRow(
+      child: PickerRow(
         icon: Icons.calendar_today_rounded,
         label: 'DATE',
         value: DateFormat('EEE, MMM d').format(_selectedDate),
@@ -372,19 +383,19 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _QuickDayButton(
+              QuickDayButton(
                 label: 'Weekdays',
                 onTap: () => setState(
                   () => _selectedWeekdays = {0, 1, 2, 3, 4},
                 ),
               ),
-              _QuickDayButton(
+              QuickDayButton(
                 label: 'Every day',
                 onTap: () => setState(
                   () => _selectedWeekdays = {0, 1, 2, 3, 4, 5, 6},
                 ),
               ),
-              _QuickDayButton(
+              QuickDayButton(
                 label: 'Clear',
                 onTap: () => setState(_selectedWeekdays.clear),
               ),
@@ -454,7 +465,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
             final stack = constraints.maxWidth < 340;
             final start = InkWell(
               onTap: () => _pickTime(true),
-              child: _PickerRow(
+              child: PickerRow(
                 icon: Icons.access_time_rounded,
                 label: 'START',
                 value: _startTime,
@@ -462,7 +473,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
             );
             final end = InkWell(
               onTap: () => _pickTime(false),
-              child: _PickerRow(
+              child: PickerRow(
                 icon: Icons.access_time_filled_rounded,
                 label: 'END',
                 value: _endTime,
@@ -561,137 +572,6 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildCategorySelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'CATEGORY',
-          style: TextStyle(
-            fontSize: AppTextStyles.minFontSize,
-            color: Colors.grey,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: TaskType.values
-              .map(
-                // Each category in its own colour, so picking one previews
-                // how its card will look. The fill is a dark blend of the
-                // colour (not the colour itself) so the white label keeps
-                // AA contrast on every category.
-                (type) => ChoiceChip(
-                  avatar: ExcludeSemantics(child: Text(type.emoji)),
-                  label: Text(
-                    type.label.toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: AppTextStyles.minFontSize,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  selected: _selectedType == type,
-                  onSelected: (_) => setState(() => _selectedType = type),
-                  showCheckmark: false,
-                  backgroundColor: AppColors.surface,
-                  selectedColor: Color.alphaBlend(
-                    type.color.withValues(alpha: 0.4),
-                    AppColors.surface,
-                  ),
-                  side: BorderSide(
-                    color: _selectedType == type ? type.color : Colors.white10,
-                  ),
-                ),
-              )
-              .toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPrioritySelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'PRIORITY',
-          style: TextStyle(
-            fontSize: AppTextStyles.minFontSize,
-            color: Colors.grey,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: TaskPriority.values
-              .map(
-                (p) => ChoiceChip(
-                  label: Text(
-                    p.name.toUpperCase(),
-                    style: const TextStyle(fontSize: AppTextStyles.minFontSize),
-                  ),
-                  selected: _selectedPriority == p,
-                  onSelected: (_) => setState(() => _selectedPriority = p),
-                ),
-              )
-              .toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildEnergySelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.xs,
-          children: [
-            const Text(
-              'ENERGY LEVEL',
-              style: TextStyle(
-                fontSize: AppTextStyles.minFontSize,
-                color: Colors.grey,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            TextButton(
-              onPressed: _suggestOptimalTime,
-              child: const Text(
-                'Suggest Optimal Time',
-                style: TextStyle(
-                  fontSize: AppTextStyles.minFontSize,
-                  color: AppColors.neonCyan,
-                ),
-              ),
-            ),
-          ],
-        ),
-        Wrap(
-          spacing: 8,
-          children: TaskEnergyLevel.values
-              .map(
-                (e) => ChoiceChip(
-                  label: Text(
-                    e.name.toUpperCase(),
-                    style: const TextStyle(fontSize: AppTextStyles.minFontSize),
-                  ),
-                  selected: _selectedEnergy == e,
-                  onSelected: (_) => setState(() => _selectedEnergy = e),
-                ),
-              )
-              .toList(),
-        ),
-      ],
     );
   }
 
@@ -844,138 +724,6 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
       child: Text(
         widget.submitLabel ?? (_isEditing ? 'SAVE CHANGES' : 'CREATE TASK'),
         style: const TextStyle(fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-}
-
-class _DateModeButton extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _DateModeButton({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppColors.neonBlue.withValues(alpha: 0.22)
-              : Colors.white.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? AppColors.neonBlue : Colors.white10,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? Colors.white : AppColors.textSecondary,
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: selected ? Colors.white : AppColors.textSecondary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickDayButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _QuickDayButton({
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.neonCyan,
-        side: BorderSide(color: AppColors.neonCyan.withValues(alpha: 0.35)),
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      ),
-      child: Text(label, style: const TextStyle(fontSize: 11)),
-    );
-  }
-}
-
-class _PickerRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  const _PickerRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: AppColors.neonBlue, size: 18),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: AppTextStyles.minFontSize,
-                    color: Colors.grey,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

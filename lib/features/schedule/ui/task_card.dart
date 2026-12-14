@@ -57,28 +57,6 @@ class _TaskCardState extends State<TaskCard>
     super.dispose();
   }
 
-  IconData _getEnergyIcon(TaskEnergyLevel e) {
-    switch (e) {
-      case TaskEnergyLevel.low:
-        return Icons.battery_charging_full_rounded;
-      case TaskEnergyLevel.medium:
-        return Icons.bolt_rounded;
-      case TaskEnergyLevel.high:
-        return Icons.flash_on_rounded;
-    }
-  }
-
-  Color _getEnergyColor(TaskEnergyLevel e) {
-    switch (e) {
-      case TaskEnergyLevel.low:
-        return AppColors.health;
-      case TaskEnergyLevel.medium:
-        return AppColors.leisure;
-      case TaskEnergyLevel.high:
-        return AppColors.neonPurple;
-    }
-  }
-
   /// What a screen reader announces for this card.
   ///
   /// Assembled from the fields a sighted user reads off the card, in the same
@@ -262,10 +240,10 @@ class _TaskCardState extends State<TaskCard>
                                 color: AppColors.neonCyan,
                               ),
                               _buildPill(
-                                icon: _getEnergyIcon(widget.task.energyLevel),
+                                icon: widget.task.energyLevel.icon,
                                 label:
                                     widget.task.energyLevel.name.toUpperCase(),
-                                color: _getEnergyColor(widget.task.energyLevel),
+                                color: widget.task.energyLevel.color,
                               ),
                               _buildPill(
                                 icon: widget.task.type.icon,

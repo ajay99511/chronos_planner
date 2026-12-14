@@ -10,7 +10,7 @@ What the app does, where each capability lives, and how capabilities depend on e
 ```mermaid
 flowchart LR
   subgraph plan["Plan the week"]
-    schedule["Rolling-week schedule<br/><small>18 files · 11 tests</small>"]
+    schedule["Rolling-week schedule<br/><small>19 files · 11 tests</small>"]
     work_plans["WorkPlans (templates)<br/><small>7 files · 4 tests</small>"]
   end
   subgraph act["Get it done"]
@@ -127,7 +127,7 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 - **Used by:** [`work-plans`](#work-plans), [`alarms`](#alarms), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`analytics`](#analytics), [`persistence`](#persistence)
 - **Decisions:** [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md)
 
-<details><summary>18 source · 11 test files</summary>
+<details><summary>19 source · 11 test files</summary>
 
 - [`lib/features/schedule/data/day_plan_model.dart`](../../lib/features/schedule/data/day_plan_model.dart)
 - [`lib/features/schedule/data/local_schedule_repository.dart`](../../lib/features/schedule/data/local_schedule_repository.dart)
@@ -145,6 +145,7 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 - [`lib/features/schedule/ui/schedule_view.dart`](../../lib/features/schedule/ui/schedule_view.dart)
 - [`lib/features/schedule/ui/task_card.dart`](../../lib/features/schedule/ui/task_card.dart)
 - [`lib/features/schedule/ui/task_detail_panel.dart`](../../lib/features/schedule/ui/task_detail_panel.dart)
+- [`lib/features/schedule/ui/task_form_fields.dart`](../../lib/features/schedule/ui/task_form_fields.dart)
 - [`lib/features/schedule/ui/task_type_style.dart`](../../lib/features/schedule/ui/task_type_style.dart)
 - [`lib/features/schedule/ui/week_search_dialog.dart`](../../lib/features/schedule/ui/week_search_dialog.dart)
 - 🧪 [`test/data/models/equality_test.dart`](../../test/data/models/equality_test.dart)
@@ -694,6 +695,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/schedule/ui/schedule_view.dart`](../../lib/features/schedule/ui/schedule_view.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/task_card.dart`](../../lib/features/schedule/ui/task_card.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/task_detail_panel.dart`](../../lib/features/schedule/ui/task_detail_panel.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/task_form_fields.dart`](../../lib/features/schedule/ui/task_form_fields.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/task_type_style.dart`](../../lib/features/schedule/ui/task_type_style.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/week_search_dialog.dart`](../../lib/features/schedule/ui/week_search_dialog.dart) | [`schedule`](#schedule) |
 | [`lib/features/settings/state/settings_provider.dart`](../../lib/features/settings/state/settings_provider.dart) | [`demo-data`](#demo-data) [`settings`](#settings) |
