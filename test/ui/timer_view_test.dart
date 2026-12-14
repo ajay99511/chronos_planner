@@ -1,7 +1,7 @@
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/data/models/todo_item_model.dart';
-import 'package:chronosky/providers/todo_provider.dart';
-import 'package:chronosky/ui/screens/timer_view.dart';
+import 'package:chronosky/features/workspace/data/todo_item_model.dart';
+import 'package:chronosky/features/workspace/state/todo_provider.dart';
+import 'package:chronosky/features/timers/ui/timer_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

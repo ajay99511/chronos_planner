@@ -1,7 +1,7 @@
-import 'package:chronosky/core/services/purchase_schedule_deadlines.dart';
-import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/features/purchases/services/purchase_schedule_deadlines.dart';
+import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/domain/calendar_date.dart';
-import 'package:chronosky/ui/widgets/deadline_chips.dart';
+import 'package:chronosky/features/schedule/ui/deadline_chips.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Which return and warranty deadlines the schedule shows, and on which day.

@@ -335,7 +335,7 @@ chronos_planner/
 
 If you need to add/modify database tables:
 
-1. **Edit `lib/data/local/tables.dart`**
+1. **Edit `lib/persistence/local/tables.dart`**
    ```dart
    class Tasks extends Table {
      // Add new column
@@ -365,10 +365,10 @@ If you need to add/modify database tables:
 
 ### Adding a New Screen
 
-1. **Create screen file** in `lib/ui/screens/`
+1. **Create screen file** in `lib/features/<feature>/ui/`
    ```dart
    import 'package:flutter/material.dart';
-   import '../../core/theme/app_theme.dart';
+   import 'package:chronosky/design_system/app_theme.dart';
 
    class MyNewScreen extends StatelessWidget {
      const MyNewScreen({super.key});

@@ -1,7 +1,7 @@
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/data/local/app_database.dart';
-import 'package:chronosky/data/models/purchase_model.dart';
-import 'package:chronosky/data/repositories/local/local_purchase_repository.dart';
+import 'package:chronosky/persistence/local/app_database.dart';
+import 'package:chronosky/features/purchases/data/purchase_model.dart';
+import 'package:chronosky/features/purchases/data/local_purchase_repository.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';

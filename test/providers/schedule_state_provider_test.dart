@@ -1,15 +1,15 @@
 import 'dart:async';
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/core/services/logger.dart';
-import 'package:chronosky/data/models/day_plan_model.dart';
-import 'package:chronosky/data/seeds/default_plan_templates.dart';
-import 'package:chronosky/data/models/task_model.dart';
-import 'package:chronosky/data/models/plan_template_model.dart';
-import 'package:chronosky/data/repositories/schedule_repository.dart';
-import 'package:chronosky/data/repositories/template_repository.dart';
-import 'package:chronosky/data/repositories/preference_repository.dart';
-import 'package:chronosky/providers/schedule_state_provider.dart';
-import 'package:chronosky/providers/settings_provider.dart';
+import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/features/schedule/data/day_plan_model.dart';
+import 'package:chronosky/features/work_plans/data/default_plan_templates.dart';
+import 'package:chronosky/features/schedule/data/task_model.dart';
+import 'package:chronosky/features/work_plans/data/plan_template_model.dart';
+import 'package:chronosky/features/schedule/data/schedule_repository.dart';
+import 'package:chronosky/features/work_plans/data/template_repository.dart';
+import 'package:chronosky/persistence/preference_repository.dart';
+import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
+import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

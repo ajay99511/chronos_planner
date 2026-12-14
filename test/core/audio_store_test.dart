@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:chronosky/core/services/audio_store.dart';
-import 'package:chronosky/core/services/logger.dart';
+import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
+import 'package:chronosky/core/logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 

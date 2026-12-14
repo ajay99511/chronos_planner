@@ -1,4 +1,4 @@
-import 'package:chronosky/providers/analytics_provider.dart';
+import 'package:chronosky/features/analytics/state/analytics_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The peak-hour label is shared by the Insights screen and the Profile

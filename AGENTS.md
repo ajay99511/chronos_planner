@@ -14,6 +14,15 @@ flutter test
 dart run build_runner build --delete-conflicting-outputs   # only if tables/DAOs changed; commit the .g.dart diff
 ```
 
+## Where code goes
+
+`lib/` is grouped by business feature (see `docs/ARCHITECTURE.md`):
+`lib/features/<feature>/{ui,state,services,data}/`, plus `app/` (shell),
+`design_system/`, `persistence/`, `domain/` and `core/`. Put a new file in
+the folder of the feature it serves, in the inner folder for its layer. Do
+not recreate the old layer folders (`lib/ui/`, `lib/providers/`,
+`lib/data/`).
+
 ## Keep the feature map current
 
 `docs/features/features.yaml` maps every file to a business feature and
@@ -24,7 +33,8 @@ check when you try to finish, and hands the errors back if it fails.
 
 | You did this | Do this in `features.yaml` |
 |---|---|
-| Added a file under `lib/` or a `*_test.dart` | Add it to the owning feature's `files` / `tests` |
+| Added a file inside a feature folder | Nothing: the folder's `lib/features/<feature>/**` glob claims it |
+| Added a file elsewhere under `lib/`, or a `*_test.dart` | Add it to the owning feature's `files` / `tests` |
 | Renamed or deleted a file | Update or remove its path |
 | Imported another feature's file | Add that feature to `depends_on` **only if the coupling is intended**; otherwise move the file to the feature it belongs to, or remove the import |
 | Removed the last import of a feature | Remove it from `depends_on` |

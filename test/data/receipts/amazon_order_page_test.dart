@@ -1,5 +1,5 @@
-import 'package:chronosky/data/receipts/ocr_layout.dart';
-import 'package:chronosky/data/receipts/receipt_parser.dart';
+import 'package:chronosky/features/purchases/receipts/ocr_layout.dart';
+import 'package:chronosky/features/purchases/receipts/receipt_parser.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:flutter_test/flutter_test.dart';
 

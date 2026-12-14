@@ -1,7 +1,7 @@
-import 'package:chronosky/data/models/day_plan_model.dart';
-import 'package:chronosky/data/models/plan_template_model.dart';
-import 'package:chronosky/data/models/task_model.dart';
-import 'package:chronosky/data/models/todo_item_model.dart';
+import 'package:chronosky/features/schedule/data/day_plan_model.dart';
+import 'package:chronosky/features/work_plans/data/plan_template_model.dart';
+import 'package:chronosky/features/schedule/data/task_model.dart';
+import 'package:chronosky/features/workspace/data/todo_item_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// `operator ==` compares collection fields structurally with [listEquals],

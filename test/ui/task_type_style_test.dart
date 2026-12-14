@@ -1,5 +1,5 @@
-import 'package:chronosky/data/models/task_model.dart';
-import 'package:chronosky/ui/widgets/task_type_style.dart';
+import 'package:chronosky/features/schedule/data/task_model.dart';
+import 'package:chronosky/features/schedule/ui/task_type_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

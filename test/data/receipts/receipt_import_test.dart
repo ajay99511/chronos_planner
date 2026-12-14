@@ -1,4 +1,4 @@
-import 'package:chronosky/data/receipts/receipt_import.dart';
+import 'package:chronosky/features/purchases/receipts/receipt_import.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:flutter_test/flutter_test.dart';
 

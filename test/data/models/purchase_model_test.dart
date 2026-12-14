@@ -1,5 +1,5 @@
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:flutter_test/flutter_test.dart';
 

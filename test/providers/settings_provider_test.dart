@@ -1,8 +1,8 @@
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/core/services/logger.dart';
-import 'package:chronosky/data/models/todo_item_model.dart';
+import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/features/workspace/data/todo_item_model.dart';
 import 'package:chronosky/domain/reminder_lead.dart';
-import 'package:chronosky/providers/settings_provider.dart';
+import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

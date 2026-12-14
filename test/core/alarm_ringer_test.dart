@@ -1,6 +1,6 @@
-import 'package:chronosky/core/services/alarm_ringer.dart';
-import 'package:chronosky/core/services/scheduled_notification.dart';
-import 'package:chronosky/data/models/todo_item_model.dart';
+import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
+import 'package:chronosky/features/workspace/data/todo_item_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// What the ringer arms, keeps and stops. The platform calls are thin; these

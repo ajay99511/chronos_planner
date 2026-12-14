@@ -1,5 +1,5 @@
-import 'package:chronosky/data/local/app_database.dart';
-import 'package:chronosky/data/local/migration_helper.dart';
+import 'package:chronosky/persistence/local/app_database.dart';
+import 'package:chronosky/persistence/local/migration_helper.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

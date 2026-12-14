@@ -1,4 +1,4 @@
-import 'package:chronosky/ui/strings.dart';
+import 'package:chronosky/design_system/strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// These messages exist because they carry grammar. A count spliced into a

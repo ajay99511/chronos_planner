@@ -1,6 +1,6 @@
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/data/models/plan_template_model.dart';
-import 'package:chronosky/data/models/task_model.dart';
+import 'package:chronosky/features/work_plans/data/plan_template_model.dart';
+import 'package:chronosky/features/schedule/data/task_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The model invariants were previously enforced with `assert`, which the AOT

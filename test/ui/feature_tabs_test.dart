@@ -1,4 +1,4 @@
-import 'package:chronosky/ui/navigation/feature_tabs.dart';
+import 'package:chronosky/app/feature_tabs.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Pins the registry's invariants.

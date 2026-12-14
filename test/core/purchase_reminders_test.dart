@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import 'package:chronosky/core/services/logger.dart';
-import 'package:chronosky/core/services/notification_coordinator.dart';
-import 'package:chronosky/core/services/alarm_ringer.dart';
-import 'package:chronosky/core/services/notification_source.dart';
-import 'package:chronosky/core/services/purchase_reminders.dart';
-import 'package:chronosky/core/services/scheduled_notification.dart';
-import 'package:chronosky/core/services/scheduled_notifier.dart';
-import 'package:chronosky/data/models/purchase_model.dart';
-import 'package:chronosky/data/models/todo_item_model.dart';
+import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
+import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
+import 'package:chronosky/features/notifications/services/notification_source.dart';
+import 'package:chronosky/features/purchases/services/purchase_reminders.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notifier.dart';
+import 'package:chronosky/features/purchases/data/purchase_model.dart';
+import 'package:chronosky/features/workspace/data/todo_item_model.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/domain/clock_time.dart';
 import 'package:chronosky/domain/reminder_tone.dart';

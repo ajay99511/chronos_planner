@@ -1,5 +1,5 @@
-import 'package:chronosky/ui/screens/home_screen.dart';
-import 'package:chronosky/ui/navigation/feature_tabs.dart';
+import 'package:chronosky/app/home_screen.dart';
+import 'package:chronosky/app/feature_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

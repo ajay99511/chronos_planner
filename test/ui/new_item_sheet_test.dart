@@ -1,17 +1,17 @@
 import 'dart:async';
 
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/core/services/alarm_output.dart';
-import 'package:chronosky/core/services/logger.dart';
-import 'package:chronosky/core/services/notification_coordinator.dart';
-import 'package:chronosky/core/services/task_reminders.dart';
-import 'package:chronosky/core/services/scheduled_notification.dart';
-import 'package:chronosky/core/services/scheduled_notifier.dart';
+import 'package:chronosky/features/alarm_audio/services/alarm_output.dart';
+import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
+import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notifier.dart';
 import 'package:chronosky/domain/reminder_tone.dart';
-import 'package:chronosky/core/theme/app_theme.dart';
-import 'package:chronosky/data/models/todo_item_model.dart';
-import 'package:chronosky/providers/todo_provider.dart';
-import 'package:chronosky/ui/widgets/new_item_sheet.dart';
+import 'package:chronosky/design_system/app_theme.dart';
+import 'package:chronosky/features/workspace/data/todo_item_model.dart';
+import 'package:chronosky/features/workspace/state/todo_provider.dart';
+import 'package:chronosky/features/workspace/ui/new_item_sheet.dart';
 import 'package:chronosky/domain/repeat_days.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,7 +1,7 @@
-import 'package:chronosky/core/services/logger.dart';
-import 'package:chronosky/data/local/app_database.dart';
+import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/persistence/local/app_database.dart';
 import 'package:chronosky/main.dart';
-import 'package:chronosky/providers/schedule_state_provider.dart';
+import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

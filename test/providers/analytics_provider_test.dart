@@ -1,9 +1,9 @@
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/core/services/intelligence_service.dart';
-import 'package:chronosky/core/services/logger.dart';
-import 'package:chronosky/data/models/task_model.dart';
-import 'package:chronosky/providers/analytics_provider.dart';
-import 'package:chronosky/providers/schedule_state_provider.dart';
+import 'package:chronosky/features/analytics/services/intelligence_service.dart';
+import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/features/schedule/data/task_model.dart';
+import 'package:chronosky/features/analytics/state/analytics_provider.dart';
+import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

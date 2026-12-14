@@ -1,4 +1,4 @@
-import 'package:chronosky/data/receipts/ocr_layout.dart';
+import 'package:chronosky/features/purchases/receipts/ocr_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// OCR returns a receipt's names and prices as separate column blocks; the

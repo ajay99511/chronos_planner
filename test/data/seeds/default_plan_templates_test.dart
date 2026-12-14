@@ -1,6 +1,6 @@
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/data/seeds/default_plan_templates.dart';
-import 'package:chronosky/data/models/plan_template_model.dart';
+import 'package:chronosky/features/work_plans/data/default_plan_templates.dart';
+import 'package:chronosky/features/work_plans/data/plan_template_model.dart';
 import 'package:chronosky/domain/clock_time.dart';
 import 'package:flutter_test/flutter_test.dart';
 

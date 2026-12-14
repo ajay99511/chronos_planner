@@ -1,10 +1,10 @@
 # Data Layer - Database & DAOs Documentation
 
 ## Files
-- `lib/data/local/app_database.dart`
-- `lib/data/local/tables.dart`
-- `lib/data/local/daos/*.dart`
-- `lib/data/local/migration_helper.dart`
+- `lib/persistence/local/app_database.dart`
+- `lib/persistence/local/tables.dart`
+- `lib/persistence/local/daos/*.dart`
+- `lib/persistence/local/migration_helper.dart`
 
 ---
 
@@ -21,7 +21,7 @@ Singleton Drift database connection manager. Central hub for all DAOs and schema
 
 #### Schema Version
 - **Current**: `schemaVersion = 14` (as of 2026-12). The authoritative value and the
-  full v1→v14 migration log are in the doc header of `lib/data/local/app_database.dart`.
+  full v1→v14 migration log are in the doc header of `lib/persistence/local/app_database.dart`.
   The history below stops at v4 and is kept only for background.
 - **Migration Strategy**: Incremental upgrades
 

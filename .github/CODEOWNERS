@@ -27,11 +27,15 @@ lib/                    @ajay99511
 
 # Schema and migrations. A wrong migration destroys a user's data, and unlike
 # a bad widget it cannot be fixed by the next release -- the rows are gone.
-lib/data/local/         @ajay99511
+lib/persistence/local/  @ajay99511
 
 # Alarm and notification platform code. Everything here fails *silently*: an
 # alarm that does not arrive looks identical to one that was never set.
-lib/core/services/      @ajay99511
+lib/features/notifications/   @ajay99511
+lib/features/alarms/services/ @ajay99511
+lib/features/alarm_audio/     @ajay99511
+lib/features/task_reminders/services/ @ajay99511
+lib/features/purchases/services/      @ajay99511
 
 # Android build and manifest. Holds the release signing config, the declared
 # permissions, and the applicationId -- which is permanent once published.

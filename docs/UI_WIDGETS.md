@@ -1,11 +1,11 @@
 # UI Layer - Widgets Documentation
 
 ## Files
-- `lib/ui/widgets/task_card.dart`
-- `lib/ui/widgets/add_task_sheet.dart`
-- `lib/ui/widgets/glass_container.dart`
-- `lib/ui/widgets/focus_hud.dart`
-- `lib/ui/widgets/work_plan_detail_dialog.dart`
+- `lib/features/schedule/ui/task_card.dart`
+- `lib/features/schedule/ui/add_task_sheet.dart`
+- `lib/design_system/glass_container.dart`
+- `lib/features/focus_mode/ui/focus_hud.dart`
+- `lib/features/work_plans/ui/work_plan_detail_dialog.dart`
 
 ---
 

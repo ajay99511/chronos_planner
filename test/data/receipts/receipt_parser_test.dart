@@ -1,6 +1,6 @@
-import 'package:chronosky/data/receipts/receipt_parser.dart';
-import 'package:chronosky/data/receipts/retailer_templates.dart';
-import 'package:chronosky/data/seeds/store_presets.dart';
+import 'package:chronosky/features/purchases/receipts/receipt_parser.dart';
+import 'package:chronosky/features/purchases/receipts/retailer_templates.dart';
+import 'package:chronosky/features/purchases/data/store_presets.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:flutter_test/flutter_test.dart';
 

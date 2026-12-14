@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:chronosky/core/theme/app_theme.dart';
+import 'package:chronosky/design_system/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Source-level guards for readability that widget tests cannot see.

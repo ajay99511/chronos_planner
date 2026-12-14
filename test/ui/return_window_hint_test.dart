@@ -1,5 +1,5 @@
 import 'package:chronosky/domain/calendar_date.dart';
-import 'package:chronosky/ui/widgets/purchase_sheet.dart';
+import 'package:chronosky/features/purchases/ui/purchase_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The line under the return-window field: a custom number of days has to be

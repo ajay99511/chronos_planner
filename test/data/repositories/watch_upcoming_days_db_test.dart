@@ -1,9 +1,9 @@
-import 'package:chronosky/core/services/scheduled_notification.dart';
-import 'package:chronosky/core/services/task_reminders.dart';
-import 'package:chronosky/data/local/app_database.dart';
-import 'package:chronosky/data/models/day_plan_model.dart' as domain;
-import 'package:chronosky/data/models/task_model.dart' as domain;
-import 'package:chronosky/data/repositories/local/local_schedule_repository.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
+import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
+import 'package:chronosky/persistence/local/app_database.dart';
+import 'package:chronosky/features/schedule/data/day_plan_model.dart' as domain;
+import 'package:chronosky/features/schedule/data/task_model.dart' as domain;
+import 'package:chronosky/features/schedule/data/local_schedule_repository.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

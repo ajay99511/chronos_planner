@@ -1,5 +1,5 @@
-import 'package:chronosky/core/services/local_scheduled_notifier.dart';
-import 'package:chronosky/core/services/scheduled_notification.dart';
+import 'package:chronosky/features/notifications/services/local_scheduled_notifier.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
 import 'package:chronosky/domain/reminder_tone.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/data/models/purchase_model.dart';
-import 'package:chronosky/data/repositories/purchase_repository.dart';
+import 'package:chronosky/features/purchases/data/purchase_model.dart';
+import 'package:chronosky/features/purchases/data/purchase_repository.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 
 /// An in-memory [PurchaseRepository] that behaves like the real one: it

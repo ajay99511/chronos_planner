@@ -56,18 +56,7 @@ features:
     entry: Schedule tab; add-task sheet; task detail panel
     depends_on: [work-plans, analytics, notifications, task-reminders, alarm-audio, demo-data]
     files:
-      - lib/ui/screens/schedule_view.dart
-      - lib/ui/widgets/task_card.dart
-      - lib/ui/widgets/task_detail_panel.dart
-      - lib/ui/widgets/add_task_sheet.dart
-      - lib/ui/widgets/deadline_chips.dart
-      - lib/ui/widgets/task_type_style.dart
-      - lib/ui/widgets/day_complete_celebration.dart
-      - lib/providers/schedule_state_provider.dart
-      - lib/data/models/task_model.dart
-      - lib/data/models/day_plan_model.dart
-      - lib/data/repositories/schedule_repository.dart
-      - lib/data/repositories/local/local_schedule_repository.dart
+      - lib/features/schedule/**
     tests:
       - test/data/models/task_model_test.dart
       - test/data/models/task_validation_test.dart
@@ -93,13 +82,8 @@ features:
     entry: WorkPlans tab; plan detail dialog
     depends_on: [schedule, demo-data]
     files:
-      - lib/ui/screens/work_plans_view.dart
-      - lib/ui/widgets/work_plan_detail_dialog.dart
-      - lib/providers/schedule_state_provider.dart
-      - lib/data/models/plan_template_model.dart
-      - lib/data/repositories/template_repository.dart
-      - lib/data/repositories/local/local_template_repository.dart
-      - lib/data/seeds/default_plan_templates.dart
+      - lib/features/work_plans/**
+      - lib/features/schedule/state/schedule_state_provider.dart
     tests:
       - test/data/models/plan_template_model_test.dart
       - test/data/repositories/local_template_repository_test.dart
@@ -117,13 +101,7 @@ features:
     entry: Tasks tab; new-item sheet; item detail screen
     depends_on: [alarm-audio, timers, alarms, notifications, demo-data]
     files:
-      - lib/ui/screens/todo_list_view.dart
-      - lib/ui/screens/todo_detail_screen.dart
-      - lib/ui/widgets/new_item_sheet.dart
-      - lib/providers/todo_provider.dart
-      - lib/data/models/todo_item_model.dart
-      - lib/data/repositories/todo_repository.dart
-      - lib/data/repositories/local/local_todo_repository.dart
+      - lib/features/workspace/**
     tests:
       - test/providers/todo_provider_test.dart
       - test/ui/new_item_sheet_test.dart
@@ -140,7 +118,7 @@ features:
     entry: Tasks tab -> timer item -> start
     depends_on: [workspace, alarm-audio, alarms]
     files:
-      - lib/ui/screens/timer_view.dart
+      - lib/features/timers/**
     tests:
       - test/ui/timer_view_test.dart
     adrs: [17]
@@ -163,10 +141,7 @@ features:
     entry: Tasks tab -> Alarms; ringing screen
     depends_on: [workspace, alarm-audio, notifications, schedule, task-reminders, timers]
     files:
-      - lib/core/services/alarm_scheduler_service.dart
-      - lib/core/services/alarm_list.dart
-      - lib/ui/widgets/alarms_panel.dart
-      - lib/ui/widgets/repeat_days_picker.dart
+      - lib/features/alarms/**
     tests:
       - test/core/alarm_scheduler_service_test.dart
       - test/core/alarm_list_test.dart
@@ -190,9 +165,7 @@ features:
       (`pickSong`) serves every place a song is chosen.
     entry: Sound picker in item editor; any ringing alarm or finished timer
     files:
-      - lib/core/services/alarm_output.dart
-      - lib/core/services/audio_store.dart
-      - lib/ui/widgets/song_picker.dart
+      - lib/features/alarm_audio/**
     tests:
       - test/core/audio_store_test.dart
     adrs: [9]
@@ -208,7 +181,7 @@ features:
     entry: Focus toggle in the app shell sidebar (wide layouts)
     depends_on: [schedule]
     files:
-      - lib/ui/widgets/focus_hud.dart
+      - lib/features/focus_mode/**
 
   # --- Remind ---------------------------------------------------------------
   - id: task-reminders
@@ -223,8 +196,7 @@ features:
     entry: Reminder control on task detail / add-task sheet; pill on task card
     depends_on: [schedule, notifications, alarm-audio]
     files:
-      - lib/core/services/task_reminders.dart
-      - lib/ui/widgets/reminder_control.dart
+      - lib/features/task_reminders/**
     tests:
       - test/core/task_reminders_test.dart
       - test/ui/reminder_control_test.dart
@@ -257,24 +229,7 @@ features:
     entry: Returns tab; deadline chips on the schedule
     depends_on: [demo-data, notifications, schedule]
     files:
-      - lib/core/services/purchase_reminders.dart
-      - lib/core/services/purchase_schedule_deadlines.dart
-      - lib/core/services/receipt_capture.dart
-      - lib/core/services/device_receipt_capture.dart
-      - lib/data/models/purchase_model.dart
-      - lib/data/receipts/ocr_layout.dart
-      - lib/data/receipts/receipt_import.dart
-      - lib/data/receipts/receipt_parser.dart
-      - lib/data/receipts/retailer_templates.dart
-      - lib/data/seeds/demo_purchases.dart
-      - lib/data/seeds/store_presets.dart
-      - lib/data/repositories/purchase_repository.dart
-      - lib/data/repositories/local/local_purchase_repository.dart
-      - lib/providers/purchase_provider.dart
-      - lib/ui/screens/purchases_view.dart
-      - lib/ui/screens/receipt_review_screen.dart
-      - lib/ui/widgets/purchase_sheet.dart
-      - lib/ui/widgets/receipt_import_sheet.dart
+      - lib/features/purchases/**
     tests:
       - test/core/purchase_reminders_test.dart
       - test/core/purchase_schedule_deadlines_test.dart
@@ -321,14 +276,7 @@ features:
     entry: Permission banner; Settings -> reminder sound
     depends_on: [workspace]
     files:
-      - lib/core/services/notification_coordinator.dart
-      - lib/core/services/notification_source.dart
-      - lib/core/services/scheduled_notification.dart
-      - lib/core/services/scheduled_notifier.dart
-      - lib/core/services/local_scheduled_notifier.dart
-      - lib/core/services/alarm_ringer.dart
-      - lib/core/services/package_alarm_ringer.dart
-      - lib/ui/widgets/notification_permission_banner.dart
+      - lib/features/notifications/**
     tests:
       - test/core/notification_coordinator_test.dart
       - test/core/notification_source_test.dart
@@ -359,11 +307,7 @@ features:
     entry: Profile -> weekly summary card -> Insights; time suggestion in add-task sheet
     depends_on: [schedule]
     files:
-      - lib/ui/screens/analytics_view.dart
-      - lib/ui/screens/insights_screen.dart
-      - lib/ui/widgets/insights_summary_card.dart
-      - lib/providers/analytics_provider.dart
-      - lib/core/services/intelligence_service.dart
+      - lib/features/analytics/**
     tests:
       - test/core/intelligence_service_test.dart
       - test/providers/analytics_provider_test.dart
@@ -381,9 +325,7 @@ features:
     entry: Profile tab
     depends_on: [workspace, notifications, analytics]
     files:
-      - lib/ui/screens/profile_view.dart
-      - lib/ui/widgets/settings_sections.dart
-      - lib/providers/settings_provider.dart
+      - lib/features/settings/**
     tests:
       - test/providers/settings_provider_test.dart
       - test/ui/profile_view_test.dart
@@ -400,8 +342,8 @@ features:
     entry: Profile -> show sample content
     depends_on: [workspace]
     files:
-      - lib/data/seeds/demo_todo_items.dart
-      - lib/providers/settings_provider.dart
+      - lib/features/demo_data/**
+      - lib/features/settings/state/settings_provider.dart
     tests:
       - test/data/seeds/demo_todo_items_test.dart
       - test/providers/settings_provider_test.dart
@@ -419,8 +361,7 @@ features:
       alarm ringing overlay and the focus-mode toggle.
     files:
       - lib/main.dart
-      - lib/ui/screens/home_screen.dart
-      - lib/ui/navigation/feature_tabs.dart
+      - lib/app/**
     tests:
       - test/bootstrap_test.dart
       - test/widget_test.dart
@@ -437,10 +378,7 @@ features:
       SharedPreferences import, and the key-value preference store.
     depends_on: [schedule, work-plans]
     files:
-      - lib/data/local/**
-      - lib/data/repositories/local/db_guard.dart
-      - lib/data/repositories/preference_repository.dart
-      - lib/data/repositories/local/local_preference_repository.dart
+      - lib/persistence/**
     tests:
       - test/data/local/**
       - test/data/repositories/local_preference_repository_test.dart
@@ -456,7 +394,7 @@ features:
     summary: Result type for fallible operations and the logger / error sink.
     files:
       - lib/core/result.dart
-      - lib/core/services/logger.dart
+      - lib/core/logger.dart
     tests:
       - test/core/result_test.dart
       - test/core/logger_test.dart
@@ -473,11 +411,7 @@ features:
       WCAG AA via AppColors.textTertiary and an 11px floor, and every tab is
       tested against Flutter's tap-target, contrast and labelling guidelines.
     files:
-      - lib/core/theme/app_theme.dart
-      - lib/ui/motion.dart
-      - lib/ui/strings.dart
-      - lib/ui/widgets/glass_container.dart
-      - lib/ui/widgets/neo_button.dart
+      - lib/design_system/**
     tests:
       - test/ui/accessibility_test.dart
       - test/ui/accessibility_all_screens_test.dart
@@ -487,7 +421,7 @@ features:
       - test/ui/strings_test.dart
     assets:
       - assets/fonts/**
-    adrs: [7, 18]
+    adrs: [7, 18, 19]
 
   - id: domain
     name: Domain vocabulary

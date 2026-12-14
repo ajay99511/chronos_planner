@@ -1,8 +1,8 @@
 # Core Layer Documentation
 
 ## Files
-- `lib/core/services/intelligence_service.dart`
-- `lib/core/theme/app_theme.dart`
+- `lib/features/analytics/services/intelligence_service.dart`
+- `lib/design_system/app_theme.dart`
 
 ---
 

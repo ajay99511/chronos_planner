@@ -1,11 +1,11 @@
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/core/services/logger.dart';
-import 'package:chronosky/core/services/purchase_reminders.dart';
-import 'package:chronosky/data/models/purchase_model.dart';
-import 'package:chronosky/data/seeds/demo_purchases.dart';
-import 'package:chronosky/data/seeds/store_presets.dart';
+import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/features/purchases/services/purchase_reminders.dart';
+import 'package:chronosky/features/purchases/data/purchase_model.dart';
+import 'package:chronosky/features/purchases/data/demo_purchases.dart';
+import 'package:chronosky/features/purchases/data/store_presets.dart';
 import 'package:chronosky/domain/calendar_date.dart';
-import 'package:chronosky/providers/settings_provider.dart';
+import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

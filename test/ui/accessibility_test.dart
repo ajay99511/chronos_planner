@@ -1,6 +1,6 @@
-import 'package:chronosky/providers/schedule_state_provider.dart';
-import 'package:chronosky/ui/screens/schedule_view.dart';
-import 'package:chronosky/ui/widgets/task_card.dart';
+import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
+import 'package:chronosky/features/schedule/ui/schedule_view.dart';
+import 'package:chronosky/features/schedule/ui/task_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -41,7 +41,7 @@ flutter test                                    →
       <!-- The bare `flutter analyze` is NOT the gate. CI fails on infos. -->
 - [ ] `flutter test` passes, and new behaviour has a test that fails without the change
 - [ ] `dart run build_runner build --delete-conflicting-outputs` leaves no diff
-      <!-- Only if you touched lib/data/local/tables.dart or any *.g.dart source. -->
+      <!-- Only if you touched lib/persistence/local/tables.dart or any *.g.dart source. -->
 - [ ] `flutter build apk --debug` succeeds
       <!-- Android is the primary target. Required for anything touching lib/ or android/. -->
 
@@ -82,7 +82,7 @@ needs saying out loud, because it cannot be reverted by a revert.
 
 ## Schema and data
 
-<!-- Delete this section unless you touched lib/data/local/. -->
+<!-- Delete this section unless you touched lib/persistence/local/. -->
 
 - [ ] `schemaVersion` bumped, with a migration step for the new version
 - [ ] Migration covered in `test/data/` across the whole chain, not just the new step

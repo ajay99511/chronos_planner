@@ -1,6 +1,6 @@
-import 'package:chronosky/core/services/scheduled_notification.dart';
-import 'package:chronosky/core/services/scheduled_notifier.dart';
-import 'package:chronosky/data/models/todo_item_model.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notifier.dart';
+import 'package:chronosky/features/workspace/data/todo_item_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The decisions behind the OS-scheduling seam.

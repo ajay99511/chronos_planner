@@ -1,8 +1,8 @@
-import 'package:chronosky/core/services/alarm_ringer.dart';
-import 'package:chronosky/core/services/scheduled_notification.dart';
-import 'package:chronosky/core/services/task_reminders.dart';
-import 'package:chronosky/data/models/day_plan_model.dart';
-import 'package:chronosky/data/models/task_model.dart';
+import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
+import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
+import 'package:chronosky/features/schedule/data/day_plan_model.dart';
+import 'package:chronosky/features/schedule/data/task_model.dart';
 import 'package:chronosky/domain/reminder_lead.dart';
 import 'package:flutter_test/flutter_test.dart';
 

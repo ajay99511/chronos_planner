@@ -1,8 +1,8 @@
-import 'package:chronosky/data/models/purchase_model.dart';
+import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/domain/calendar_date.dart';
-import 'package:chronosky/providers/analytics_provider.dart';
-import 'package:chronosky/providers/purchase_provider.dart';
-import 'package:chronosky/providers/todo_provider.dart';
+import 'package:chronosky/features/analytics/state/analytics_provider.dart';
+import 'package:chronosky/features/purchases/state/purchase_provider.dart';
+import 'package:chronosky/features/workspace/state/todo_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

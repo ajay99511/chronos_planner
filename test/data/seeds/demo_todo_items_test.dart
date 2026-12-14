@@ -1,5 +1,5 @@
-import 'package:chronosky/data/models/todo_item_model.dart';
-import 'package:chronosky/data/seeds/demo_todo_items.dart';
+import 'package:chronosky/features/workspace/data/todo_item_model.dart';
+import 'package:chronosky/features/demo_data/data/demo_todo_items.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The Workspace samples are data, and data that misbehaves does so on a

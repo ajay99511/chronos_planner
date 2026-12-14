@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:chronosky/data/models/task_model.dart';
+import 'package:chronosky/features/schedule/data/task_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

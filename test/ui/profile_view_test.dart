@@ -1,9 +1,9 @@
-import 'package:chronosky/providers/analytics_provider.dart';
-import 'package:chronosky/ui/screens/analytics_view.dart';
-import 'package:chronosky/ui/screens/insights_screen.dart';
-import 'package:chronosky/ui/screens/profile_view.dart';
-import 'package:chronosky/ui/widgets/insights_summary_card.dart';
-import 'package:chronosky/ui/widgets/settings_sections.dart';
+import 'package:chronosky/features/analytics/state/analytics_provider.dart';
+import 'package:chronosky/features/analytics/ui/analytics_view.dart';
+import 'package:chronosky/features/analytics/ui/insights_screen.dart';
+import 'package:chronosky/features/settings/ui/profile_view.dart';
+import 'package:chronosky/features/analytics/ui/insights_summary_card.dart';
+import 'package:chronosky/features/settings/ui/settings_sections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

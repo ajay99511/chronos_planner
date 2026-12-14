@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/data/models/day_plan_model.dart';
-import 'package:chronosky/data/models/task_model.dart';
-import 'package:chronosky/data/models/todo_item_model.dart';
-import 'package:chronosky/providers/todo_provider.dart';
-import 'package:chronosky/ui/widgets/alarms_panel.dart';
+import 'package:chronosky/features/schedule/data/day_plan_model.dart';
+import 'package:chronosky/features/schedule/data/task_model.dart';
+import 'package:chronosky/features/workspace/data/todo_item_model.dart';
+import 'package:chronosky/features/workspace/state/todo_provider.dart';
+import 'package:chronosky/features/alarms/ui/alarms_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

@@ -140,7 +140,7 @@ PremiumTaskCard(
 ```
 
 #### `TaskDetailPanel`
-**Location:** `lib/ui/widgets/task_detail_panel.dart`
+**Location:** `lib/features/schedule/ui/task_detail_panel.dart`
 
 **Features:**
 - 400px slide-out panel

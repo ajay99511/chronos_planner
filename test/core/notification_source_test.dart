@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:chronosky/core/services/alarm_ringer.dart';
-import 'package:chronosky/core/services/notification_source.dart';
-import 'package:chronosky/core/services/scheduled_notification.dart';
+import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
+import 'package:chronosky/features/notifications/services/notification_source.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The contract the coordinator relies on when it resubscribes.

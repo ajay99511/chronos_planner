@@ -1,5 +1,5 @@
-import 'package:chronosky/providers/schedule_state_provider.dart';
-import 'package:chronosky/ui/widgets/day_complete_celebration.dart';
+import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
+import 'package:chronosky/features/schedule/ui/day_complete_celebration.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

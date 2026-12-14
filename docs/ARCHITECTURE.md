@@ -17,26 +17,55 @@ lists and feature dependencies, because hand-maintained lists go stale:
 | Windows, macOS, Linux | Secondary | Custom window (`window_manager`) and focus mode. Alarm and timer sound does not work on Windows or Linux ([ADR 0009](decisions/0009-audio-unsupported-on-windows-and-linux.md)). |
 | Web, iOS | Not verified targets | A web database connection exists (`connection_web.dart`), but neither platform is built or tested in CI. |
 
-## Layers
+## Where things live
+
+Code is grouped by **business feature**, not by layer: everything for the
+Returns tab is under `lib/features/purchases/`, whatever layer it belongs to.
+To change a feature, open its folder. Each folder matches one entry in the
+[feature map](features/FEATURE_MAP.md), which claims it with a single glob, so
+a new file inside a feature folder needs no manifest edit.
 
 ```
- UI            screens + widgets                 lib/ui/
+lib/
+  main.dart            composition root: builds services, providers, the app
+  app/                 shell: home screen, navigation, the tab registry
+  features/<feature>/  one folder per feature, same inner layout every time:
+    ui/                  screens and widgets
+    state/               ChangeNotifier providers
+    services/            OS-facing work: notifications, alarms, audio, OCR
+    data/                models, repository interface + Local* implementation, seeds
+  design_system/       theme, motion, strings, glass and neo components
+  persistence/         Drift database, DAOs, migrations, db_guard, preferences
+  domain/              value types shared by every feature (dates, times, repeats)
+  core/                Result and the logger
+```
+
+Features: `schedule`, `work_plans`, `workspace`, `timers`, `alarms`,
+`alarm_audio`, `focus_mode`, `task_reminders`, `purchases` (Returns),
+`notifications`, `analytics` (Insights), `settings` (Profile), `demo_data`.
+
+## Layers
+
+Within a feature the layers are the same as before the folder move; only
+where the files sit changed.
+
+```
+ UI            screens + widgets                 features/*/ui/
    │ reads/calls (Provider)
- State         ChangeNotifier providers           lib/providers/
+ State         ChangeNotifier providers           features/*/state/
    │                    ┌──────────────────────┐
-   │                    │ Services             │ lib/core/services/
+   │                    │ Services             │ features/*/services/
    │                    │ notifications,       │ (OS schedule, in-app alarms,
-   │                    │ alarms, audio        │  sound, insights)
+   │                    │ alarms, audio        │  sound, insights, OCR)
    │                    └──────────┬───────────┘
    ▼                               ▼
- Repositories  abstract interfaces, Result-returning   lib/data/repositories/
+ Repositories  abstract interfaces, Result-returning   features/*/data/
    │
- Local impl    Local*Repository + db_guard             lib/data/repositories/local/
+ Local impl    Local*Repository (db_guard in persistence/)  features/*/data/
    │
- Persistence   Drift DAOs → SQLite                     lib/data/local/
+ Persistence   Drift DAOs → SQLite                     lib/persistence/local/
 
- Shared by every layer: domain value types (lib/domain/), data models
- (lib/data/models/), Result + logger (lib/core/), design system (lib/core/theme, lib/ui/).
+ Shared by every feature: lib/domain/, lib/core/, lib/design_system/.
 ```
 
 - **UI depends on abstractions.** Screens talk to providers and services, never
@@ -71,7 +100,7 @@ lists and feature dependencies, because hand-maintained lists go stale:
   schema version **14** at the time of writing. Tables: `Tasks`, `DayPlans`,
   `PlanTemplates`, `TemplateActiveDays`, `TemplateTasks`, `Preferences`,
   `TodoItems`, `Purchases`. The authoritative version and the per-version
-  migration log are in the doc header of `lib/data/local/app_database.dart`.
+  migration log are in the doc header of `lib/persistence/local/app_database.dart`.
   Check there rather than trusting this number.
 - **Invariants are enforced twice**: in the models and as SQL `CHECK`
   constraints ([ADR 0004](decisions/0004-invariants-in-both-app-and-schema.md)).
@@ -111,7 +140,7 @@ This is the part that fails silently, so it has the strictest rules:
 
 ## Errors and logging
 
-Errors go to the platform log through `lib/core/services/logger.dart`, as
+Errors go to the platform log through `lib/core/logger.dart`, as
 structured JSON lines. There is no remote error reporting yet, and that is
 still an open product decision
 ([ADR 0008](decisions/0008-error-reporting-sink.md)).

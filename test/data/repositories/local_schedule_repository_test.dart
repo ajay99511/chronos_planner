@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/data/local/app_database.dart';
-import 'package:chronosky/data/local/daos/day_plan_dao.dart';
-import 'package:chronosky/data/local/daos/task_dao.dart';
-import 'package:chronosky/data/models/day_plan_model.dart' as domain;
-import 'package:chronosky/data/models/task_model.dart' as domain;
-import 'package:chronosky/data/repositories/local/local_schedule_repository.dart';
+import 'package:chronosky/persistence/local/app_database.dart';
+import 'package:chronosky/persistence/local/daos/day_plan_dao.dart';
+import 'package:chronosky/persistence/local/daos/task_dao.dart';
+import 'package:chronosky/features/schedule/data/day_plan_model.dart' as domain;
+import 'package:chronosky/features/schedule/data/task_model.dart' as domain;
+import 'package:chronosky/features/schedule/data/local_schedule_repository.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

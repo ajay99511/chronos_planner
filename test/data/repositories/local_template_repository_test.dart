@@ -1,7 +1,7 @@
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/data/local/app_database.dart';
-import 'package:chronosky/data/models/plan_template_model.dart' as domain;
-import 'package:chronosky/data/repositories/local/local_template_repository.dart';
+import 'package:chronosky/persistence/local/app_database.dart';
+import 'package:chronosky/features/work_plans/data/plan_template_model.dart' as domain;
+import 'package:chronosky/features/work_plans/data/local_template_repository.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
