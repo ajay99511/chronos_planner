@@ -201,6 +201,10 @@ observable effect are left to the git history, which is where they belong.
   button are announced by screen readers. The selected filter on Returns
   is readable. In the new-task form, the close button is announced and the
   Exact date / Weekdays switch is a full-size, announced button.
+- **The selected tab is easy to see.** Its label in the bottom bar was a
+  dim indigo (2.8:1); it is now a brighter shade on a glowing pill. The
+  desktop sidebar's active tab gets the same brighter icon and a glowing
+  marker.
 - **A ringing alarm on a locked phone had to be stopped from inside the
   app.** It now shows its own screen over the lock screen, with the time,
   the alarm's name, Stop and Snooze, without unlocking or opening Chronos,

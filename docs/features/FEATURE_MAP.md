@@ -33,7 +33,7 @@ flowchart LR
     demo_data["Sample content<br/><small>2 files · 3 tests</small>"]
   end
   subgraph foundation["Foundation"]
-    app_shell["App shell #amp; composition<br/><small>3 files · 3 tests</small>"]
+    app_shell["App shell #amp; composition<br/><small>3 files · 4 tests</small>"]
     persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
     core["Core utilities<br/><small>2 files · 2 tests</small>"]
     design_system["Design system #amp; accessibility<br/><small>6 files · 7 tests</small>"]
@@ -477,13 +477,14 @@ Boots the app, wires repositories, services and providers together, and hosts na
 
 - **Decisions:** [0003](../../docs/decisions/0003-database-singleton-and-composition-seam.md)
 
-<details><summary>3 source · 3 test files</summary>
+<details><summary>3 source · 4 test files</summary>
 
 - [`lib/app/feature_tabs.dart`](../../lib/app/feature_tabs.dart)
 - [`lib/app/home_screen.dart`](../../lib/app/home_screen.dart)
 - [`lib/main.dart`](../../lib/main.dart)
 - 🧪 [`test/app/bootstrap_test.dart`](../../test/app/bootstrap_test.dart)
 - 🧪 [`test/app/feature_tabs_test.dart`](../../test/app/feature_tabs_test.dart)
+- 🧪 [`test/app/navigation_contrast_test.dart`](../../test/app/navigation_contrast_test.dart)
 - 🧪 [`test/app/widget_test.dart`](../../test/app/widget_test.dart)
 
 </details>

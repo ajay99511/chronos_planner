@@ -186,15 +186,17 @@ class _ChronosHomeState extends State<ChronosHome> with WidgetsBindingObserver {
                 child: Container(
                   decoration: const BoxDecoration(
                     border: Border(top: BorderSide(color: Colors.white10)),
-                    color: Color(0xCC0F172A),
+                    color: Color(0xCC0F172A), // background at 80%
                   ),
                   child: BottomNavigationBar(
                     backgroundColor: Colors.transparent,
                     elevation: 0,
                     currentIndex: _currentIndex,
                     onTap: (idx) => setState(() => _currentIndex = idx),
-                    selectedItemColor: AppColors.neonBlue,
-                    unselectedItemColor: Colors.grey,
+                    // accentText, not neonBlue: neonBlue is 2.8:1 on this
+                    // bar, too dim for a 12px label (AA needs 4.5).
+                    selectedItemColor: AppColors.accentText,
+                    unselectedItemColor: AppColors.textSecondary,
                     showSelectedLabels: true,
                     showUnselectedLabels: true,
                     type: BottomNavigationBarType.fixed,
@@ -204,6 +206,7 @@ class _ChronosHomeState extends State<ChronosHome> with WidgetsBindingObserver {
                       for (final tab in appFeatureTabs)
                         BottomNavigationBarItem(
                           icon: Icon(tab.icon),
+                          activeIcon: _ActiveNavIcon(icon: tab.icon),
                           label: tab.compactLabel,
                         ),
                     ],
@@ -525,16 +528,24 @@ class _SidebarItemState extends State<_SidebarItem> {
                   width: 3,
                   height: isActive ? 24 : 0,
                   decoration: BoxDecoration(
-                    color: AppColors.neonBlue,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [AppColors.neonCyan, AppColors.neonPurple],
+                    ),
                     borderRadius: BorderRadius.circular(2),
+                    boxShadow: AppShadows.neonGlow(
+                      AppColors.neonBlue,
+                      intensity: 0.5,
+                    ),
                   ),
                 ),
                 SizedBox(width: isActive ? 12 : 0),
                 Icon(
                   widget.icon,
                   color: isActive
-                      ? AppColors.neonBlue
-                      : (_isHovered ? Colors.white70 : Colors.grey),
+                      ? AppColors.accentText
+                      : (_isHovered ? Colors.white70 : AppColors.textSecondary),
                   size: 20,
                 ),
                 const SizedBox(width: 12),
@@ -543,7 +554,9 @@ class _SidebarItemState extends State<_SidebarItem> {
                   style: TextStyle(
                     color: isActive
                         ? Colors.white
-                        : (_isHovered ? Colors.white70 : Colors.grey),
+                        : (_isHovered
+                            ? Colors.white70
+                            : AppColors.textSecondary),
                     fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
                     fontSize: 14,
                   ),
@@ -553,6 +566,34 @@ class _SidebarItemState extends State<_SidebarItem> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The selected tab's icon in the bottom bar: on a soft gradient pill with a
+/// glow, so where you are reads at a glance. The colour comes from the bar's
+/// selectedItemColor via IconTheme.
+class _ActiveNavIcon extends StatelessWidget {
+  const _ActiveNavIcon({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        gradient: LinearGradient(
+          colors: [
+            AppColors.neonBlue.withValues(alpha: 0.35),
+            AppColors.neonPurple.withValues(alpha: 0.25),
+          ],
+        ),
+        border: Border.all(color: AppColors.accentText.withValues(alpha: 0.4)),
+        boxShadow: AppShadows.neonGlow(AppColors.neonBlue, intensity: 0.3),
+      ),
+      child: Icon(icon),
     );
   }
 }
