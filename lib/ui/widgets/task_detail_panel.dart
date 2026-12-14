@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:chronosky/ui/widgets/task_type_style.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/data/models/task_model.dart';
 import 'package:chronosky/domain/clock_time.dart';
@@ -42,45 +43,6 @@ class TaskDetailPanel extends StatelessWidget {
     required this.onReminderChanged,
     this.isCompleted = false,
   });
-
-  Color _getTypeColor(TaskType type) {
-    switch (type) {
-      case TaskType.work:
-        return AppColors.work;
-      case TaskType.personal:
-        return AppColors.personal;
-      case TaskType.health:
-        return AppColors.health;
-      case TaskType.leisure:
-        return AppColors.leisure;
-    }
-  }
-
-  IconData _getTypeIcon(TaskType type) {
-    switch (type) {
-      case TaskType.work:
-        return Icons.work_outline_rounded;
-      case TaskType.personal:
-        return Icons.home_outlined;
-      case TaskType.health:
-        return Icons.favorite_outline_rounded;
-      case TaskType.leisure:
-        return Icons.coffee_outlined;
-    }
-  }
-
-  String _getTypeLabel(TaskType type) {
-    switch (type) {
-      case TaskType.work:
-        return 'Work';
-      case TaskType.personal:
-        return 'Personal';
-      case TaskType.health:
-        return 'Health & Wellness';
-      case TaskType.leisure:
-        return 'Leisure & Recreation';
-    }
-  }
 
   String _getEnergyLabel(TaskEnergyLevel level) {
     switch (level) {
@@ -128,7 +90,7 @@ class TaskDetailPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typeColor = _getTypeColor(task.type);
+    final typeColor = task.type.color;
     final duration = _calculateDuration();
 
     return Container(
@@ -155,7 +117,7 @@ class TaskDetailPanel extends StatelessWidget {
                         Colors.grey.withValues(alpha: 0.3),
                         Colors.grey.withValues(alpha: 0.1),
                       ]
-                    : [typeColor, typeColor.withValues(alpha: 0.6)],
+                    : [typeColor, task.type.glowColor],
               ),
             ),
           ),
@@ -272,25 +234,14 @@ class TaskDetailPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: typeColor.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Icon(
-                  _getTypeIcon(task.type),
-                  color: typeColor,
-                  size: 20,
-                ),
-              ),
+              TaskTypeBadge(type: task.type, size: 40),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _getTypeLabel(task.type),
+                      task.type.longLabel,
                       style: AppTextStyles.label.copyWith(
                         color: typeColor,
                         letterSpacing: 1.2,

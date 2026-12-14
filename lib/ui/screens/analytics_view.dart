@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:chronosky/ui/widgets/task_type_style.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/ui/motion.dart';
 import 'package:chronosky/data/models/task_model.dart';
@@ -247,8 +248,9 @@ class _AnalyticsViewState extends State<AnalyticsView>
                         Text(
                           '${index}h',
                           style: const TextStyle(
-                              fontSize: AppTextStyles.minFontSize,
-                              color: Colors.grey,),
+                            fontSize: AppTextStyles.minFontSize,
+                            color: Colors.grey,
+                          ),
                         )
                       else
                         const SizedBox(height: 10),
@@ -401,21 +403,7 @@ class _DistributionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color color;
-    switch (type) {
-      case TaskType.work:
-        color = AppColors.work;
-        break;
-      case TaskType.personal:
-        color = AppColors.personal;
-        break;
-      case TaskType.health:
-        color = AppColors.health;
-        break;
-      case TaskType.leisure:
-        color = AppColors.leisure;
-        break;
-    }
+    final color = type.color;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -425,7 +413,7 @@ class _DistributionBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                type.name.toUpperCase(),
+                '${type.emoji}  ${type.label.toUpperCase()}',
                 style: AppTextStyles.label
                     .copyWith(fontSize: AppTextStyles.minFontSize),
               ),
@@ -436,12 +424,32 @@ class _DistributionBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: percentage,
-            backgroundColor: Colors.white10,
-            color: color,
-            borderRadius: BorderRadius.circular(4),
-            minHeight: 6,
+          // The row above already states hours and percent, so the bar is
+          // decoration: excluded rather than announced twice.
+          ExcludeSemantics(
+            child: Container(
+              height: 8,
+              decoration: BoxDecoration(
+                color: Colors.white10,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              alignment: Alignment.centerLeft,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: percentage.clamp(0.0, 1.0)),
+                duration: context.motion(AppAnimDurations.slow),
+                curve: Curves.easeOutCubic,
+                builder: (context, value, _) => FractionallySizedBox(
+                  widthFactor: value,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: type.gradient,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      boxShadow: AppShadows.neonGlow(color, intensity: 0.35),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -527,25 +535,12 @@ class _DonutChartPainter extends CustomPainter {
         sweepAngle - 0.05,
         false,
         Paint()
-          ..color = _getColor(type)
+          ..color = type.color
           ..style = PaintingStyle.stroke
           ..strokeWidth = strokeWidth
           ..strokeCap = StrokeCap.round,
       );
       startAngle += sweepAngle;
-    }
-  }
-
-  Color _getColor(TaskType type) {
-    switch (type) {
-      case TaskType.work:
-        return AppColors.work;
-      case TaskType.personal:
-        return AppColors.personal;
-      case TaskType.health:
-        return AppColors.health;
-      case TaskType.leisure:
-        return AppColors.leisure;
     }
   }
 

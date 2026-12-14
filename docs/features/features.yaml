@@ -50,6 +50,9 @@ features:
       schedule sorts them, flags overlaps, searches the week, and offers a
       snackbar undo for task deletes. (UndoType.clearDay exists in the
       provider but nothing produces it -- there is no clear-day action.)
+      Each category has one style (colour, gradient, emoji, icon, label) in
+      task_type_style.dart; finishing the last task of a day sets off a
+      confetti celebration (message only under reduce motion).
     entry: Schedule tab; add-task sheet; task detail panel
     depends_on: [work-plans, analytics, notifications, task-reminders, alarm-audio, demo-data]
     files:
@@ -58,6 +61,8 @@ features:
       - lib/ui/widgets/task_detail_panel.dart
       - lib/ui/widgets/add_task_sheet.dart
       - lib/ui/widgets/deadline_chips.dart
+      - lib/ui/widgets/task_type_style.dart
+      - lib/ui/widgets/day_complete_celebration.dart
       - lib/providers/schedule_state_provider.dart
       - lib/data/models/task_model.dart
       - lib/data/models/day_plan_model.dart
@@ -73,6 +78,8 @@ features:
       - test/providers/schedule_state_provider_test.dart
       - test/ui/add_task_sheet_test.dart
       - test/ui/deadline_chips_test.dart
+      - test/ui/task_type_style_test.dart
+      - test/ui/day_complete_celebration_test.dart
     adrs: [4]
 
   - id: work-plans

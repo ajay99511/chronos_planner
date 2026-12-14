@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:chronosky/ui/widgets/day_complete_celebration.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/ui/strings.dart';
 import 'package:chronosky/ui/motion.dart';
@@ -440,6 +441,8 @@ class _ScheduleViewState extends State<ScheduleView> {
             ),
           ],
         ),
+        // Last, so the confetti falls over everything; ignores pointers.
+        const Positioned.fill(child: DayCompleteCelebration()),
       ],
     );
   }

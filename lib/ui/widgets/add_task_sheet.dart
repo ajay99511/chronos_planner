@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
+import 'package:chronosky/ui/widgets/task_type_style.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/ui/strings.dart';
@@ -580,14 +581,31 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
           spacing: 8,
           children: TaskType.values
               .map(
+                // Each category in its own colour, so picking one previews
+                // how its card will look. The fill is a dark blend of the
+                // colour (not the colour itself) so the white label keeps
+                // AA contrast on every category.
                 (type) => ChoiceChip(
+                  avatar: ExcludeSemantics(child: Text(type.emoji)),
                   label: Text(
-                    type.name.toUpperCase(),
-                    style: const TextStyle(fontSize: AppTextStyles.minFontSize),
+                    type.label.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: AppTextStyles.minFontSize,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                   selected: _selectedType == type,
                   onSelected: (_) => setState(() => _selectedType = type),
-                  selectedColor: AppColors.neonBlue,
+                  showCheckmark: false,
+                  backgroundColor: AppColors.surface,
+                  selectedColor: Color.alphaBlend(
+                    type.color.withValues(alpha: 0.4),
+                    AppColors.surface,
+                  ),
+                  side: BorderSide(
+                    color: _selectedType == type ? type.color : Colors.white10,
+                  ),
                 ),
               )
               .toList(),
@@ -651,8 +669,9 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
               child: const Text(
                 'Suggest Optimal Time',
                 style: TextStyle(
-                    fontSize: AppTextStyles.minFontSize,
-                    color: AppColors.neonCyan,),
+                  fontSize: AppTextStyles.minFontSize,
+                  color: AppColors.neonCyan,
+                ),
               ),
             ),
           ],

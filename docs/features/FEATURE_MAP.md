@@ -10,7 +10,7 @@ What the app does, where each capability lives, and how capabilities depend on e
 ```mermaid
 flowchart LR
   subgraph plan["Plan the week"]
-    schedule["Rolling-week schedule<br/><small>10 files · 9 tests</small>"]
+    schedule["Rolling-week schedule<br/><small>12 files · 11 tests</small>"]
     work_plans["WorkPlans (templates)<br/><small>7 files · 4 tests</small>"]
   end
   subgraph act["Get it done"]
@@ -120,14 +120,14 @@ Advisory -- these do not fail CI. They show where the architecture is drifting f
 
 `schedule` · Plan the week · feature · **stable**
 
-The core time-blocking surface. Always shows the next seven days from today, auto-creating missing days and rolling over at midnight. Tasks carry a time range, category, priority, energy level and cost; the schedule sorts them, flags overlaps, searches the week, and offers a snackbar undo for task deletes. (UndoType.clearDay exists in the provider but nothing produces it -- there is no clear-day action.)
+The core time-blocking surface. Always shows the next seven days from today, auto-creating missing days and rolling over at midnight. Tasks carry a time range, category, priority, energy level and cost; the schedule sorts them, flags overlaps, searches the week, and offers a snackbar undo for task deletes. (UndoType.clearDay exists in the provider but nothing produces it -- there is no clear-day action.) Each category has one style (colour, gradient, emoji, icon, label) in task_type_style.dart; finishing the last task of a day sets off a confetti celebration (message only under reduce motion).
 
 - **Where users meet it:** Schedule tab; add-task sheet; task detail panel
 - **Depends on:** [`work-plans`](#work-plans), [`analytics`](#analytics), [`notifications`](#notifications), [`task-reminders`](#task-reminders), [`alarm-audio`](#alarm-audio), [`demo-data`](#demo-data)
 - **Used by:** [`work-plans`](#work-plans), [`alarms`](#alarms), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`analytics`](#analytics), [`persistence`](#persistence)
 - **Decisions:** [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md)
 
-<details><summary>10 source · 9 test files</summary>
+<details><summary>12 source · 11 test files</summary>
 
 - [`lib/data/models/day_plan_model.dart`](../../lib/data/models/day_plan_model.dart)
 - [`lib/data/models/task_model.dart`](../../lib/data/models/task_model.dart)
@@ -136,9 +136,11 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 - [`lib/providers/schedule_state_provider.dart`](../../lib/providers/schedule_state_provider.dart) _(shared)_
 - [`lib/ui/screens/schedule_view.dart`](../../lib/ui/screens/schedule_view.dart)
 - [`lib/ui/widgets/add_task_sheet.dart`](../../lib/ui/widgets/add_task_sheet.dart)
+- [`lib/ui/widgets/day_complete_celebration.dart`](../../lib/ui/widgets/day_complete_celebration.dart)
 - [`lib/ui/widgets/deadline_chips.dart`](../../lib/ui/widgets/deadline_chips.dart)
 - [`lib/ui/widgets/task_card.dart`](../../lib/ui/widgets/task_card.dart)
 - [`lib/ui/widgets/task_detail_panel.dart`](../../lib/ui/widgets/task_detail_panel.dart)
+- [`lib/ui/widgets/task_type_style.dart`](../../lib/ui/widgets/task_type_style.dart)
 - 🧪 [`test/data/models/equality_test.dart`](../../test/data/models/equality_test.dart)
 - 🧪 [`test/data/models/task_model_test.dart`](../../test/data/models/task_model_test.dart)
 - 🧪 [`test/data/models/task_validation_test.dart`](../../test/data/models/task_validation_test.dart)
@@ -147,7 +149,9 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 - 🧪 [`test/data/repositories/watch_upcoming_days_db_test.dart`](../../test/data/repositories/watch_upcoming_days_db_test.dart)
 - 🧪 [`test/providers/schedule_state_provider_test.dart`](../../test/providers/schedule_state_provider_test.dart)
 - 🧪 [`test/ui/add_task_sheet_test.dart`](../../test/ui/add_task_sheet_test.dart)
+- 🧪 [`test/ui/day_complete_celebration_test.dart`](../../test/ui/day_complete_celebration_test.dart)
 - 🧪 [`test/ui/deadline_chips_test.dart`](../../test/ui/deadline_chips_test.dart)
+- 🧪 [`test/ui/task_type_style_test.dart`](../../test/ui/task_type_style_test.dart)
 
 </details>
 
@@ -696,6 +700,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/strings.dart`](../../lib/ui/strings.dart) | [`design-system`](#design-system) |
 | [`lib/ui/widgets/add_task_sheet.dart`](../../lib/ui/widgets/add_task_sheet.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/alarms_panel.dart`](../../lib/ui/widgets/alarms_panel.dart) | [`alarms`](#alarms) |
+| [`lib/ui/widgets/day_complete_celebration.dart`](../../lib/ui/widgets/day_complete_celebration.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/deadline_chips.dart`](../../lib/ui/widgets/deadline_chips.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/focus_hud.dart`](../../lib/ui/widgets/focus_hud.dart) | [`focus-mode`](#focus-mode) |
 | [`lib/ui/widgets/glass_container.dart`](../../lib/ui/widgets/glass_container.dart) | [`design-system`](#design-system) |
@@ -711,4 +716,5 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/ui/widgets/song_picker.dart`](../../lib/ui/widgets/song_picker.dart) | [`alarm-audio`](#alarm-audio) |
 | [`lib/ui/widgets/task_card.dart`](../../lib/ui/widgets/task_card.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/task_detail_panel.dart`](../../lib/ui/widgets/task_detail_panel.dart) | [`schedule`](#schedule) |
+| [`lib/ui/widgets/task_type_style.dart`](../../lib/ui/widgets/task_type_style.dart) | [`schedule`](#schedule) |
 | [`lib/ui/widgets/work_plan_detail_dialog.dart`](../../lib/ui/widgets/work_plan_detail_dialog.dart) | [`work-plans`](#work-plans) |

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:chronosky/ui/widgets/task_type_style.dart';
 import 'package:chronosky/domain/reminder_style.dart';
 import 'package:chronosky/core/theme/app_theme.dart';
 import 'package:chronosky/ui/strings.dart';
@@ -54,32 +55,6 @@ class _TaskCardState extends State<TaskCard>
   void dispose() {
     _animController.dispose();
     super.dispose();
-  }
-
-  Color _getTypeColor(TaskType type) {
-    switch (type) {
-      case TaskType.work:
-        return AppColors.work;
-      case TaskType.personal:
-        return AppColors.personal;
-      case TaskType.health:
-        return AppColors.health;
-      case TaskType.leisure:
-        return AppColors.leisure;
-    }
-  }
-
-  IconData _getTypeIcon(TaskType type) {
-    switch (type) {
-      case TaskType.work:
-        return Icons.work_outline_rounded;
-      case TaskType.personal:
-        return Icons.home_outlined;
-      case TaskType.health:
-        return Icons.favorite_outline_rounded;
-      case TaskType.leisure:
-        return Icons.coffee_outlined;
-    }
   }
 
   IconData _getEnergyIcon(TaskEnergyLevel e) {
@@ -168,7 +143,7 @@ class _TaskCardState extends State<TaskCard>
   }
 
   Widget _buildCardView() {
-    final color = _getTypeColor(widget.task.type);
+    final color = widget.task.type.color;
 
     return AnimatedContainer(
       duration: context.motion(AppAnimDurations.normal),
@@ -178,8 +153,14 @@ class _TaskCardState extends State<TaskCard>
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
+          // A wash of the category's colour from the strip side, so a day
+          // reads as its mix of work, health and leisure at a glance. Kept at
+          // 12% so text on it still clears AA.
           colors: [
-            AppColors.surface.withValues(alpha: 0.95),
+            Color.alphaBlend(
+              color.withValues(alpha: widget.task.completed ? 0.04 : 0.12),
+              AppColors.surface,
+            ),
             AppColors.surface.withValues(alpha: 0.7),
           ],
         ),
@@ -213,13 +194,20 @@ class _TaskCardState extends State<TaskCard>
                 children: [
                   // Animated Type Indicator Strip - Now fills height
                   AnimatedContainer(
-                    duration: AppAnimDurations.normal,
-                    width: 4,
+                    duration: context.motion(AppAnimDurations.normal),
+                    width: 5,
                     decoration: BoxDecoration(
                       color: widget.task.completed
                           ? Colors.grey.withValues(alpha: 0.3)
-                          : color,
-                      borderRadius: BorderRadius.circular(2),
+                          : null,
+                      gradient: widget.task.completed
+                          ? null
+                          : LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [color, widget.task.type.glowColor],
+                            ),
+                      borderRadius: BorderRadius.circular(3),
                       boxShadow: widget.task.completed
                           ? []
                           : [
@@ -244,6 +232,8 @@ class _TaskCardState extends State<TaskCard>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
+                              TaskTypeBadge(type: widget.task.type),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   widget.task.title,
@@ -278,8 +268,8 @@ class _TaskCardState extends State<TaskCard>
                                 color: _getEnergyColor(widget.task.energyLevel),
                               ),
                               _buildPill(
-                                icon: _getTypeIcon(widget.task.type),
-                                label: widget.task.type.name.toUpperCase(),
+                                icon: widget.task.type.icon,
+                                label: widget.task.type.label.toUpperCase(),
                                 color: color,
                               ),
                               if (widget.task.estimatedCost > 0)
@@ -357,8 +347,6 @@ class _TaskCardState extends State<TaskCard>
   }
 
   Widget _buildListView() {
-    final color = _getTypeColor(widget.task.type);
-
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -398,18 +386,17 @@ class _TaskCardState extends State<TaskCard>
             ),
           ),
           subtitle: Text(
-            '${widget.task.startTime} - ${widget.task.endTime} • ${widget.task.type.name}',
+            '${widget.task.startTime} - ${widget.task.endTime} • ${widget.task.type.label}',
             style: AppTextStyles.bodySmall,
           ),
-          trailing: Icon(_getTypeIcon(widget.task.type),
-              color: color.withValues(alpha: 0.5), size: 18,),
+          trailing: TaskTypeBadge(type: widget.task.type, size: 26),
         ),
       ),
     );
   }
 
   Widget _buildMinimalView() {
-    final color = _getTypeColor(widget.task.type);
+    final color = widget.task.type.color;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -436,16 +423,21 @@ class _TaskCardState extends State<TaskCard>
               ),
             ),
           ),
-          Text(widget.task.startTime,
-              style: AppTextStyles.label
-                  .copyWith(fontSize: AppTextStyles.minFontSize),),
+          Text(
+            widget.task.startTime,
+            style: AppTextStyles.label
+                .copyWith(fontSize: AppTextStyles.minFontSize),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildPill(
-      {required IconData icon, required String label, required Color color,}) {
+  Widget _buildPill({
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -510,8 +502,9 @@ class _TaskCardState extends State<TaskCard>
         if (widget.onDuplicate != null)
           const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
         const PopupMenuItem(
-            value: 'delete',
-            child: Text('Delete', style: TextStyle(color: Colors.redAccent)),),
+          value: 'delete',
+          child: Text('Delete', style: TextStyle(color: Colors.redAccent)),
+        ),
       ],
     ).then((value) {
       if (value == 'edit') widget.onEdit?.call();

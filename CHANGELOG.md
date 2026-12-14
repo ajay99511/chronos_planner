@@ -18,6 +18,15 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **A more colourful week.** Each category has its own colour family and
+  emoji — 💼 Work (electric blue), 🏡 Personal (violet to pink), 💪 Health
+  (emerald to lime), 🌴 Leisure (amber to orange) — on task cards, the task
+  panel, the category picker and Insights, whose bars now fill in with a
+  glow. Each card carries a soft wash of its colour.
+- **Finish your day, get confetti.** Ticking off the last task of a day
+  sets off a burst of confetti and a "Day complete!" message, which
+  TalkBack announces. With reduce motion on, you get the message without
+  the confetti.
 - **Return and warranty deadlines on the schedule.** A day that is the last
   day to return something, or the day a warranty ends, shows it as a chip
   under the day's title, so it is in view while that day is planned. Only

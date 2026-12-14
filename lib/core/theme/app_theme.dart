@@ -66,6 +66,15 @@ class AppColors {
   static const Color health = Color(0xFF10B981);
   static const Color leisure = Color(0xFFF59E0B);
 
+  // Gradient partners for the task types: each category runs from its base
+  // colour above to one of these, so the four read as distinct families
+  // (electric, ultraviolet, fresh, sunset) rather than four flat swatches.
+  // Fills and glows only — text on them uses textPrimary over a dark scrim.
+  static const Color workGlow = Color(0xFF06B6D4);
+  static const Color personalGlow = Color(0xFFEC4899);
+  static const Color healthGlow = Color(0xFF84CC16);
+  static const Color leisureGlow = Color(0xFFF97316);
+
   // Accent Gradients (start, end)
   static const List<Color> gradientBlue = [
     Color(0xFF4F46E5),
