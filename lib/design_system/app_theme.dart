@@ -57,6 +57,28 @@ class AppColors {
   /// [textSecondary], but readable. Truly disabled controls are exempt from
   /// contrast rules and may stay dimmer.
   static const Color textTertiary = Color(0xFF8B98AD);
+
+  /// [accent], lightened toward white just enough to read as text.
+  ///
+  /// The vivid accents are fills first: work blue, personal purple and
+  /// [neonBlue] fall to 2.3-4:1 as text on [surface]. Tinted chips and pills
+  /// keep the vivid colour for their fill and border and draw their label
+  /// and icon in this, which clears WCAG AA (4.5:1) on [on] while staying
+  /// recognisably the same hue. Pass the real background when it is tinted
+  /// (a pill on a tinted card is lighter than [surface]). Colours that
+  /// already pass come back unchanged.
+  static Color readable(Color accent, {Color on = surface}) {
+    final background = on.computeLuminance();
+    double contrast(Color c) =>
+        (c.computeLuminance() + 0.05) / (background + 0.05);
+
+    for (var t = 0.0; t <= 1.0; t += 0.05) {
+      final c = Color.lerp(accent, Colors.white, t)!;
+      if (contrast(c) >= 4.5) return c;
+    }
+    return Colors.white;
+  }
+
   static const Color glassBorder = Color(0x1AFFFFFF);
   static const Color glassFill = Color(0x0DFFFFFF);
 

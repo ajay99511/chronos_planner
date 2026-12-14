@@ -136,10 +136,7 @@ class _TaskCardState extends State<TaskCard>
           // reads as its mix of work, health and leisure at a glance. Kept at
           // 12% so text on it still clears AA.
           colors: [
-            Color.alphaBlend(
-              color.withValues(alpha: widget.task.completed ? 0.04 : 0.12),
-              AppColors.surface,
-            ),
+            _cardWash(),
             AppColors.surface.withValues(alpha: 0.7),
           ],
         ),
@@ -303,6 +300,14 @@ class _TaskCardState extends State<TaskCard>
     );
   }
 
+  /// The card's surface with a wash of its category colour: 12%, or 4% once
+  /// done. Kept low so text on it still clears AA.
+  Color _cardWash() => Color.alphaBlend(
+        widget.task.type.color
+            .withValues(alpha: widget.task.completed ? 0.04 : 0.12),
+        AppColors.surface,
+      );
+
   /// A light tap under the thumb when a task is ticked off; none when it is
   /// unticked, which is a correction rather than an achievement.
   void _toggleWithFeedback() {
@@ -424,6 +429,14 @@ class _TaskCardState extends State<TaskCard>
     required String label,
     required Color color,
   }) {
+    // Vivid colour for the tint and border; a lightened one for the words
+    // and icon, which raw work blue or neonBlue would leave below AA. Measured
+    // against the pill's real fill: its own tint over the card's wash.
+    final pillFill = Color.alphaBlend(
+      color.withValues(alpha: 0.12),
+      _cardWash(),
+    );
+    final ink = AppColors.readable(color, on: pillFill);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -438,7 +451,7 @@ class _TaskCardState extends State<TaskCard>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: color),
+          Icon(icon, size: 12, color: ink),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -446,7 +459,7 @@ class _TaskCardState extends State<TaskCard>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.chip.copyWith(
-                color: color,
+                color: ink,
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.5,

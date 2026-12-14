@@ -434,7 +434,11 @@ class _AlarmEntryCard extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            Icon(_icon, color: active ? _accent : AppColors.textTertiary),
+            Icon(
+              _icon,
+              color:
+                  active ? AppColors.readable(_accent) : AppColors.textTertiary,
+            ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -473,7 +477,16 @@ class _AlarmEntryCard extends StatelessWidget {
                         ),
                         child: Text(
                           _badge,
-                          style: TextStyle(fontSize: 11, color: _accent),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.readable(
+                              _accent,
+                              on: Color.alphaBlend(
+                                _accent.withValues(alpha: 0.15),
+                                AppColors.surface,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       Text(

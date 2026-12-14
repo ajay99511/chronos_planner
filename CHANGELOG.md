@@ -209,6 +209,10 @@ observable effect are left to the git history, which is where they belong.
   Reminder heading, Save, Completed, Edit and Hear it buttons, and section
   headings in Settings and task details — was a dim indigo (2.3–2.8:1). It
   now uses a lighter shade of the same blue that is easy to read.
+- **Readable pills and badges.** The coloured pills on task cards (time,
+  energy, category, reminder) and the Alarm / Reminder / Timer badges drew
+  their words in the raw colour, as low as 2.3:1. The words and icons now
+  use a lighter tint of the same colour; the coloured fill is unchanged.
 - **A ringing alarm on a locked phone had to be stopped from inside the
   app.** It now shows its own screen over the lock screen, with the time,
   the alarm's name, Stop and Snooze, without unlocking or opening Chronos,
