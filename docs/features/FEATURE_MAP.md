@@ -36,7 +36,7 @@ flowchart LR
     app_shell["App shell #amp; composition<br/><small>3 files · 3 tests</small>"]
     persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
     core["Core utilities<br/><small>2 files · 2 tests</small>"]
-    design_system["Design system #amp; accessibility<br/><small>5 files · 6 tests</small>"]
+    design_system["Design system #amp; accessibility<br/><small>6 files · 7 tests</small>"]
     domain["Domain vocabulary<br/><small>6 files · 4 tests</small>"]
     dev_tooling["Developer tooling<br/><small>0 files · 2 tests</small>"]
   end
@@ -553,15 +553,17 @@ Theme, motion (respects reduce-motion), glass and neo components, the user-facin
 
 - **Decisions:** [0007](../../docs/decisions/0007-i18n-seam-without-localisation.md), [0018](../../docs/decisions/0018-bundled-font-and-text-contrast-floor.md), [0019](../../docs/decisions/0019-feature-folders.md)
 
-<details><summary>5 source · 6 test · 8 asset files</summary>
+<details><summary>6 source · 7 test · 8 asset files</summary>
 
 - [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart)
+- [`lib/design_system/empty_state.dart`](../../lib/design_system/empty_state.dart)
 - [`lib/design_system/glass_container.dart`](../../lib/design_system/glass_container.dart)
 - [`lib/design_system/motion.dart`](../../lib/design_system/motion.dart)
 - [`lib/design_system/neo_button.dart`](../../lib/design_system/neo_button.dart)
 - [`lib/design_system/strings.dart`](../../lib/design_system/strings.dart)
 - 🧪 [`test/ui/accessibility_all_screens_test.dart`](../../test/ui/accessibility_all_screens_test.dart)
 - 🧪 [`test/ui/accessibility_test.dart`](../../test/ui/accessibility_test.dart)
+- 🧪 [`test/ui/empty_state_test.dart`](../../test/ui/empty_state_test.dart)
 - 🧪 [`test/ui/min_font_size_test.dart`](../../test/ui/min_font_size_test.dart)
 - 🧪 [`test/ui/responsive_layout_test.dart`](../../test/ui/responsive_layout_test.dart)
 - 🧪 [`test/ui/strings_test.dart`](../../test/ui/strings_test.dart)
@@ -630,6 +632,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/core/logger.dart`](../../lib/core/logger.dart) | [`core`](#core) |
 | [`lib/core/result.dart`](../../lib/core/result.dart) | [`core`](#core) |
 | [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/empty_state.dart`](../../lib/design_system/empty_state.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/glass_container.dart`](../../lib/design_system/glass_container.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/motion.dart`](../../lib/design_system/motion.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/neo_button.dart`](../../lib/design_system/neo_button.dart) | [`design-system`](#design-system) |

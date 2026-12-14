@@ -1,6 +1,7 @@
 import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
 import 'package:chronosky/features/schedule/ui/day_complete_celebration.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/mocks.dart';
@@ -100,6 +101,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Day complete!'), findsNothing);
       semantics.dispose();
+    });
+
+    testWidgets('finishing the day gives a firm haptic tap', (tester) async {
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') {
+            calls.add(call.arguments as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await pump(tester);
+      await completeLastTask(tester);
+      expect(calls, contains('HapticFeedbackType.mediumImpact'));
+      await tester.pump(DayCompleteCelebration.duration);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('with reduce motion: the message, no confetti', (tester) async {

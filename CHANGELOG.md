@@ -24,6 +24,11 @@ observable effect are left to the git history, which is where they belong.
   panel, the category picker and Insights, whose bars now fill in with a
   glow. Each card carries a soft wash of its colour. In the new-task form,
   priority and energy chips are coloured too, with 🔋 ⚡ 🔥 for energy.
+- **Friendlier empty screens.** An empty day, list, alarm list or Returns
+  tab now shows one consistent, readable card with an emoji and a hint at
+  what to do next, instead of a faint icon that looked like a loading error.
+- **You can feel it.** Ticking off a task gives a light tap; finishing the
+  day gives a firmer one.
 - **Finish your day, get confetti.** Ticking off the last task of a day
   sets off a burst of confetti and a "Day complete!" message, which
   TalkBack announces. With reduce motion on, you get the message without

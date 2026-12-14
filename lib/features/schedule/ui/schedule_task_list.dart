@@ -1,6 +1,7 @@
 // Schedule tab: the selected day's tasks as cards or a list, the empty-day
 // state, and the TaskActions callbacks every card shares.
 
+import 'package:chronosky/design_system/empty_state.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/features/schedule/data/task_model.dart';
@@ -120,27 +121,13 @@ class EmptyDay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: 0.5),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.calendar_today_outlined,
-              size: 48,
-              color: Colors.white.withValues(alpha: 0.1),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            AppStrings.noPlansFor(dayLabel),
-            style: const TextStyle(color: Colors.white60, fontSize: 16),
-          ),
-        ],
+      child: SingleChildScrollView(
+        child: EmptyState(
+          emoji: '🌤️',
+          title: AppStrings.noPlansFor(dayLabel),
+          message: 'A free day. Add a task with +, or apply a WorkPlan.',
+          accent: AppColors.neonCyan,
+        ),
       ),
     );
   }

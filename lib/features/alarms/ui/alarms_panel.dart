@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import 'package:chronosky/design_system/empty_state.dart';
 import 'package:chronosky/features/alarms/services/alarm_list.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/schedule/data/task_model.dart';
-import 'package:chronosky/features/workspace/data/todo_item_model.dart' as domain;
+import 'package:chronosky/features/workspace/data/todo_item_model.dart'
+    as domain;
 import 'package:chronosky/domain/repeat_days.dart';
 import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
 import 'package:chronosky/features/workspace/state/todo_provider.dart';
@@ -252,8 +254,11 @@ class _AlarmsPanelState extends State<AlarmsPanel> {
           padding: EdgeInsets.fromLTRB(pad, AppSpacing.xs, pad, AppSpacing.sm),
           child: Row(
             children: [
-              const Icon(Icons.sort_rounded,
-                  size: 16, color: AppColors.textTertiary,),
+              const Icon(
+                Icons.sort_rounded,
+                size: 16,
+                color: AppColors.textTertiary,
+              ),
               const SizedBox(width: 8),
               Flexible(
                 child: PopupMenuButton<AlarmSort>(
@@ -345,25 +350,20 @@ class _EmptyState extends StatelessWidget {
                   'task.',
             AlarmFilter.timers => 'No timers running',
           };
+    final emoji = searching
+        ? '🔍'
+        : switch (filter) {
+            AlarmFilter.all => '😴',
+            AlarmFilter.alarms => '⏰',
+            AlarmFilter.reminders => '🔔',
+            AlarmFilter.timers => '⏱️',
+          };
     return Center(
-      child: Padding(
-        padding: AppResponsive.screenPadding(context),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              searching ? Icons.search_off_rounded : Icons.alarm_off_rounded,
-              size: 48,
-              color: AppColors.textTertiary,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodySmall
-                  .copyWith(color: AppColors.textSecondary),
-            ),
-          ],
+      child: SingleChildScrollView(
+        child: EmptyState(
+          emoji: emoji,
+          title: message,
+          accent: AppColors.neonPurple,
         ),
       ),
     );

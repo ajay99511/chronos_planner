@@ -416,6 +416,7 @@ features:
       - test/ui/accessibility_test.dart
       - test/ui/accessibility_all_screens_test.dart
       - test/ui/min_font_size_test.dart
+      - test/ui/empty_state_test.dart
       - test/ui/responsive_layout_test.dart
       - test/ui/text_scale_clamp_test.dart
       - test/ui/strings_test.dart

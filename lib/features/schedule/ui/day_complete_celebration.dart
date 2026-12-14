@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -106,6 +107,7 @@ class _DayCompleteCelebrationState extends State<DayCompleteCelebration>
         _showing = true;
         _seed++;
       });
+      HapticFeedback.mediumImpact();
       _controller.forward(from: 0);
     });
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import 'package:chronosky/design_system/empty_state.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
@@ -405,17 +406,20 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (title, body) = switch ((filter, hasAny)) {
+    final (emoji, title, body) = switch ((filter, hasAny)) {
       (PurchaseFilter.active, false) => (
+          '🧾',
           'Never miss a return window',
           'Add something you just bought, with its return window or '
               'warranty. You will get a nudge before the deadline.',
         ),
       (PurchaseFilter.active, true) => (
+          '✅',
           'Nothing needs attention',
           'Every purchase is returned, kept or past its deadlines.',
         ),
       (PurchaseFilter.closed, _) => (
+          '📦',
           'Nothing closed yet',
           'Purchases you return or keep, and expired windows, end up here.',
         ),
@@ -423,19 +427,11 @@ class _EmptyState extends StatelessWidget {
     return ListView(
       padding: AppResponsive.screenPadding(context),
       children: [
-        const Icon(
-          Icons.assignment_return_outlined,
-          size: 40,
-          color: AppColors.textSecondary,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(title, textAlign: TextAlign.center, style: AppTextStyles.heading3),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          body,
-          textAlign: TextAlign.center,
-          style:
-              AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+        EmptyState(
+          emoji: emoji,
+          title: title,
+          message: body,
+          accent: AppColors.leisure,
         ),
       ],
     );

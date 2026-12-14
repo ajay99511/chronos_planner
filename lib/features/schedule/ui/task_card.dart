@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:chronosky/features/schedule/ui/task_type_style.dart';
 import 'package:chronosky/domain/reminder_style.dart';
@@ -302,12 +303,19 @@ class _TaskCardState extends State<TaskCard>
     );
   }
 
+  /// A light tap under the thumb when a task is ticked off; none when it is
+  /// unticked, which is a correction rather than an achievement.
+  void _toggleWithFeedback() {
+    if (!widget.task.completed) HapticFeedback.lightImpact();
+    widget.onToggle();
+  }
+
   /// Explicit completion control shown on every card so completing a task is
   /// always a deliberate tap, while tapping the card body opens details.
   Widget _buildToggleButton() {
     final completed = widget.task.completed;
     return IconButton(
-      onPressed: widget.onToggle,
+      onPressed: _toggleWithFeedback,
       tooltip: completed ? 'Mark as incomplete' : 'Mark as complete',
       // VisualDensity.compact took this to 40x40, below the 48x48 minimum, on
       // the single most-tapped control in the app. The icon stays 22px; only
@@ -341,7 +349,7 @@ class _TaskCardState extends State<TaskCard>
         child: ListTile(
           onTap: widget.onTap ?? widget.onToggle,
           leading: IconButton(
-            onPressed: widget.onToggle,
+            onPressed: _toggleWithFeedback,
             tooltip: widget.task.completed
                 ? 'Mark as incomplete'
                 : 'Mark as complete',

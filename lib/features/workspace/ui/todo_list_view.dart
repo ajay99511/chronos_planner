@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import 'package:chronosky/design_system/empty_state.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:chronosky/features/workspace/state/todo_provider.dart';
-import 'package:chronosky/features/workspace/data/todo_item_model.dart' as domain;
+import 'package:chronosky/features/workspace/data/todo_item_model.dart'
+    as domain;
 import 'package:chronosky/features/workspace/ui/todo_detail_screen.dart';
 import 'package:chronosky/features/timers/ui/timer_view.dart';
 import 'package:chronosky/features/alarms/ui/alarms_panel.dart';
@@ -129,7 +131,9 @@ class _TodoListViewState extends State<TodoListView> {
               decoration: InputDecoration(
                 hintText: 'Search notes, timers, and lists…',
                 hintStyle: const TextStyle(
-                    color: AppColors.textTertiary, fontSize: 13,),
+                  color: AppColors.textTertiary,
+                  fontSize: 13,
+                ),
                 prefixIcon: const Icon(
                   Icons.search_rounded,
                   size: 18,
@@ -292,7 +296,7 @@ class _TodoListViewState extends State<TodoListView> {
     // Hide the Create card while a search is active so results stand alone.
     final isSearching = _query.isNotEmpty;
     if (isSearching && notes.isEmpty) {
-      return _buildEmptyState(Icons.search_off_rounded, 'No matches');
+      return _buildEmptyState('🔍', 'No matches');
     }
     final extra = isSearching ? 0 : 1;
     return GridView.builder(
@@ -367,8 +371,8 @@ class _TodoListViewState extends State<TodoListView> {
   Widget _buildTimersList(List<domain.TodoItem> timers) {
     if (timers.isEmpty) {
       return _query.isNotEmpty
-          ? _buildEmptyState(Icons.search_off_rounded, 'No matches')
-          : _buildEmptyState(Icons.timer_outlined, 'No timers yet');
+          ? _buildEmptyState('🔍', 'No matches')
+          : _buildEmptyState('⏱️', 'No timers yet');
     }
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(
@@ -388,8 +392,8 @@ class _TodoListViewState extends State<TodoListView> {
   Widget _buildChecklistsList(List<domain.TodoItem> lists) {
     if (lists.isEmpty) {
       return _query.isNotEmpty
-          ? _buildEmptyState(Icons.search_off_rounded, 'No matches')
-          : _buildEmptyState(Icons.checklist_outlined, 'No lists yet');
+          ? _buildEmptyState('🔍', 'No matches')
+          : _buildEmptyState('📝', 'No lists yet');
     }
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(
@@ -404,15 +408,10 @@ class _TodoListViewState extends State<TodoListView> {
     );
   }
 
-  Widget _buildEmptyState(IconData icon, String text) {
+  Widget _buildEmptyState(String emoji, String text) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 48, color: Colors.white10),
-          const SizedBox(height: 16),
-          Text(text, style: const TextStyle(color: AppColors.textTertiary)),
-        ],
+      child: SingleChildScrollView(
+        child: EmptyState(emoji: emoji, title: text),
       ),
     );
   }
@@ -465,8 +464,9 @@ class _NoteCard extends StatelessWidget {
                 ? 'Edited ${_relativeTime(note.updatedAt)}'
                 : 'Created ${_relativeTime(note.createdAt)}',
             style: AppTextStyles.label.copyWith(
-                fontSize: AppTextStyles.minFontSize,
-                color: AppColors.textTertiary,),
+              fontSize: AppTextStyles.minFontSize,
+              color: AppColors.textTertiary,
+            ),
           ),
         ],
       ),
@@ -510,8 +510,10 @@ class _TimerCard extends StatelessWidget {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => TimerView(timer: timer)),
               ),
-              child: const Text('START',
-                  style: TextStyle(fontSize: AppTextStyles.minFontSize),),
+              child: const Text(
+                'START',
+                style: TextStyle(fontSize: AppTextStyles.minFontSize),
+              ),
             ),
           ],
         ),
@@ -554,8 +556,10 @@ class _ListCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
-                color: AppColors.textTertiary,),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textTertiary,
+            ),
           ],
         ),
       ),
