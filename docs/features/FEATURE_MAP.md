@@ -18,7 +18,7 @@ flowchart LR
     timers["Countdown timers<br/><small>1 file · 1 test</small>"]
     alarms["Alarms #amp; the Alarms list<br/><small>4 files · 3 tests</small>"]
     alarm_audio["Alarm #amp; timer sound<br/><small>3 files · 1 test</small>"]
-    focus_mode["Focus mode<br/><small>1 file · 0 tests</small>"]
+    focus_mode["Focus mode<br/><small>1 file · 1 test</small>"]
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
@@ -80,7 +80,6 @@ flowchart LR
   classDef foundation fill:#eef2f7,stroke:#8a99ad,color:#1f2a37
   classDef untested stroke:#d4483b,stroke-width:2px,stroke-dasharray:4 3
   class app_shell,persistence,core,design_system,domain,dev_tooling foundation
-  class focus_mode untested
 ```
 
 _Grey = foundation and shell. Arrows **into** foundation are omitted because every feature may use it; arrows **out of** foundation are shown because they are layering inversions. Red dashed border = no tests mapped._
@@ -111,7 +110,6 @@ Advisory -- these do not fail CI. They show where the architecture is drifting f
 - **Mutual dependency:** `demo-data` ⇄ `workspace`
 - **Layering inversion:** foundation `persistence` depends on `schedule`
 - **Layering inversion:** foundation `persistence` depends on `work-plans`
-- **No tests:** `focus-mode`
 
 ## Features
 
@@ -289,9 +287,10 @@ Swaps the app for a compact HUD showing the current task. On Windows, macOS and 
 - **Where users meet it:** Focus toggle in the app shell sidebar (wide layouts)
 - **Depends on:** [`schedule`](#schedule)
 
-<details><summary>1 source · 0 test files</summary>
+<details><summary>1 source · 1 test files</summary>
 
 - [`lib/features/focus_mode/ui/focus_hud.dart`](../../lib/features/focus_mode/ui/focus_hud.dart)
+- 🧪 [`test/features/focus_mode/ui/focus_hud_test.dart`](../../test/features/focus_mode/ui/focus_hud_test.dart)
 
 </details>
 

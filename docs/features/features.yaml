@@ -167,6 +167,8 @@ features:
     depends_on: [schedule]
     files:
       - lib/features/focus_mode/**
+    tests:
+      - test/features/focus_mode/**
 
   # --- Remind ---------------------------------------------------------------
   - id: task-reminders

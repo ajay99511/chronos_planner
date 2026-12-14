@@ -4,6 +4,8 @@ import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
 import 'package:chronosky/features/schedule/data/task_model.dart';
 
+/// The desktop focus-mode window: the selected day's next unfinished task,
+/// a Complete button, and a way back to the full app.
 class FocusHudWidget extends StatelessWidget {
   final VoidCallback onExit;
 
@@ -13,12 +15,11 @@ class FocusHudWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = Provider.of<ScheduleStateProvider>(context);
     final currentDay = provider.selectedDay;
-    
-    // Find the next uncompleted task
-    Task? activeTask;
-    try {
-      activeTask = currentDay.tasks.firstWhere((t) => !t.completed);
-    } catch (_) {}
+
+    // The next unfinished task, or null when the day is done. A lookup that
+    // finds nothing is not an error, so no try/catch around firstWhere.
+    final Task? activeTask =
+        currentDay.tasks.where((t) => !t.completed).firstOrNull;
 
     return Material(
       color: Colors.transparent,
@@ -42,12 +43,18 @@ class FocusHudWidget extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       'FOCUS MODE',
-                      style: AppTextStyles.label.copyWith(color: AppColors.neonCyan),
+                      style: AppTextStyles.label
+                          .copyWith(color: AppColors.neonCyan),
                     ),
                   ],
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 18, color: Colors.grey),
+                  icon: const Icon(
+                    Icons.close,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+                  tooltip: 'Exit focus mode',
                   onPressed: onExit,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -76,19 +83,27 @@ class FocusHudWidget extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.neonBlue,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                       onPressed: () {
-                        provider.updateTask(activeTask!.id, activeTask.copyWith(completed: true));
+                        provider.updateTask(
+                          activeTask.id,
+                          activeTask.copyWith(completed: true),
+                        );
                       },
-                      child: const Text('Complete', style: TextStyle(color: Colors.white, fontSize: 12)),
+                      child: const Text(
+                        'Complete',
+                        style: TextStyle(color: Colors.white, fontSize: 12),
+                      ),
                     ),
                   ),
                 ],
               ),
             ] else ...[
               Center(
-                child: Text('All caught up!', style: AppTextStyles.body),
+                child: Text('🎉 All caught up!', style: AppTextStyles.body),
               ),
             ],
           ],
