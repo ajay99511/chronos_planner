@@ -84,7 +84,7 @@ class _Section extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.label.copyWith(
-                    color: AppColors.neonBlue,
+                    color: AppColors.accentText,
                   ),
                 ),
               ),
@@ -188,7 +188,7 @@ class _ReminderToneSection extends StatelessWidget {
                 icon: const Icon(Icons.volume_up_rounded, size: 18),
                 label: const Text('Hear it'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.neonBlue,
+                  foregroundColor: AppColors.accentText,
                   side: BorderSide(
                     color: AppColors.neonBlue.withValues(alpha: 0.4),
                   ),

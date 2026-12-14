@@ -99,14 +99,14 @@ class ReminderControl extends StatelessWidget {
                     ? Icons.notifications_active_rounded
                     : Icons.notifications_none_rounded,
                 size: 18,
-                color: AppColors.neonBlue,
+                color: AppColors.accentText,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   'Reminder',
                   style: AppTextStyles.label.copyWith(
-                    color: AppColors.neonBlue,
+                    color: AppColors.accentText,
                   ),
                 ),
               ),

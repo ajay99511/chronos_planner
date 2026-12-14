@@ -188,7 +188,7 @@ class _TodoDetailScreenState extends State<TodoDetailScreen> {
               child: const Text(
                 'SAVE',
                 style: TextStyle(
-                  color: AppColors.neonBlue,
+                  color: AppColors.accentText,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -283,7 +283,7 @@ class _TodoDetailScreenState extends State<TodoDetailScreen> {
           Text(
             _completed ? 'COMPLETED' : 'PENDING',
             style: TextStyle(
-              color: _completed ? AppColors.neonBlue : AppColors.textTertiary,
+              color: _completed ? AppColors.accentText : AppColors.textTertiary,
               fontWeight: FontWeight.bold,
               fontSize: 12,
             ),

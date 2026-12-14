@@ -56,7 +56,7 @@ class InsightsSummaryCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.label
-                            .copyWith(color: AppColors.neonBlue),
+                            .copyWith(color: AppColors.accentText),
                       ),
                     ),
                     Text(

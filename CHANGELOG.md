@@ -205,6 +205,10 @@ observable effect are left to the git history, which is where they belong.
   dim indigo (2.8:1); it is now a brighter shade on a glowing pill. The
   desktop sidebar's active tab gets the same brighter icon and a glowing
   marker.
+- **Brighter blue labels.** Small blue text — This Week on Insights, the
+  Reminder heading, Save, Completed, Edit and Hear it buttons, and section
+  headings in Settings and task details — was a dim indigo (2.3–2.8:1). It
+  now uses a lighter shade of the same blue that is easy to read.
 - **A ringing alarm on a locked phone had to be stopped from inside the
   app.** It now shows its own screen over the lock screen, with the time,
   the alarm's name, Stop and Snooze, without unlocking or opening Chronos,

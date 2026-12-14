@@ -473,7 +473,7 @@ class TaskAdditionalInfoCard extends StatelessWidget {
               Text(
                 'Additional Information',
                 style: AppTextStyles.label.copyWith(
-                  color: AppColors.neonBlue,
+                  color: AppColors.accentText,
                 ),
               ),
             ],

@@ -175,7 +175,7 @@ class TaskDetailPanel extends StatelessWidget {
             final stack = constraints.maxWidth < 340;
             final edit = OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.neonBlue,
+                foregroundColor: AppColors.accentText,
                 side: BorderSide(
                   color: AppColors.neonBlue.withValues(alpha: 0.3),
                 ),
