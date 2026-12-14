@@ -149,17 +149,17 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 - [`lib/features/schedule/ui/task_form_fields.dart`](../../lib/features/schedule/ui/task_form_fields.dart)
 - [`lib/features/schedule/ui/task_type_style.dart`](../../lib/features/schedule/ui/task_type_style.dart)
 - [`lib/features/schedule/ui/week_search_dialog.dart`](../../lib/features/schedule/ui/week_search_dialog.dart)
-- 🧪 [`test/data/models/equality_test.dart`](../../test/data/models/equality_test.dart)
-- 🧪 [`test/data/models/task_model_test.dart`](../../test/data/models/task_model_test.dart)
-- 🧪 [`test/data/models/task_validation_test.dart`](../../test/data/models/task_validation_test.dart)
-- 🧪 [`test/data/repositories/local_schedule_repository_db_test.dart`](../../test/data/repositories/local_schedule_repository_db_test.dart)
-- 🧪 [`test/data/repositories/local_schedule_repository_test.dart`](../../test/data/repositories/local_schedule_repository_test.dart)
-- 🧪 [`test/data/repositories/watch_upcoming_days_db_test.dart`](../../test/data/repositories/watch_upcoming_days_db_test.dart)
-- 🧪 [`test/providers/schedule_state_provider_test.dart`](../../test/providers/schedule_state_provider_test.dart)
-- 🧪 [`test/ui/add_task_sheet_test.dart`](../../test/ui/add_task_sheet_test.dart)
-- 🧪 [`test/ui/day_complete_celebration_test.dart`](../../test/ui/day_complete_celebration_test.dart)
-- 🧪 [`test/ui/deadline_chips_test.dart`](../../test/ui/deadline_chips_test.dart)
-- 🧪 [`test/ui/task_type_style_test.dart`](../../test/ui/task_type_style_test.dart)
+- 🧪 [`test/features/schedule/data/equality_test.dart`](../../test/features/schedule/data/equality_test.dart)
+- 🧪 [`test/features/schedule/data/local_schedule_repository_db_test.dart`](../../test/features/schedule/data/local_schedule_repository_db_test.dart)
+- 🧪 [`test/features/schedule/data/local_schedule_repository_test.dart`](../../test/features/schedule/data/local_schedule_repository_test.dart)
+- 🧪 [`test/features/schedule/data/task_model_test.dart`](../../test/features/schedule/data/task_model_test.dart)
+- 🧪 [`test/features/schedule/data/task_validation_test.dart`](../../test/features/schedule/data/task_validation_test.dart)
+- 🧪 [`test/features/schedule/data/watch_upcoming_days_db_test.dart`](../../test/features/schedule/data/watch_upcoming_days_db_test.dart)
+- 🧪 [`test/features/schedule/state/schedule_state_provider_test.dart`](../../test/features/schedule/state/schedule_state_provider_test.dart)
+- 🧪 [`test/features/schedule/ui/add_task_sheet_test.dart`](../../test/features/schedule/ui/add_task_sheet_test.dart)
+- 🧪 [`test/features/schedule/ui/day_complete_celebration_test.dart`](../../test/features/schedule/ui/day_complete_celebration_test.dart)
+- 🧪 [`test/features/schedule/ui/deadline_chips_test.dart`](../../test/features/schedule/ui/deadline_chips_test.dart)
+- 🧪 [`test/features/schedule/ui/task_type_style_test.dart`](../../test/features/schedule/ui/task_type_style_test.dart)
 
 </details>
 
@@ -183,10 +183,10 @@ Reusable day plans. A WorkPlan holds template tasks and can be applied to chosen
 - [`lib/features/work_plans/data/template_repository.dart`](../../lib/features/work_plans/data/template_repository.dart)
 - [`lib/features/work_plans/ui/work_plan_detail_dialog.dart`](../../lib/features/work_plans/ui/work_plan_detail_dialog.dart)
 - [`lib/features/work_plans/ui/work_plans_view.dart`](../../lib/features/work_plans/ui/work_plans_view.dart)
-- 🧪 [`test/data/models/plan_template_model_test.dart`](../../test/data/models/plan_template_model_test.dart)
-- 🧪 [`test/data/repositories/local_template_repository_test.dart`](../../test/data/repositories/local_template_repository_test.dart)
-- 🧪 [`test/data/seeds/default_plan_templates_test.dart`](../../test/data/seeds/default_plan_templates_test.dart)
-- 🧪 [`test/providers/schedule_state_provider_test.dart`](../../test/providers/schedule_state_provider_test.dart)
+- 🧪 [`test/features/schedule/state/schedule_state_provider_test.dart`](../../test/features/schedule/state/schedule_state_provider_test.dart)
+- 🧪 [`test/features/work_plans/data/default_plan_templates_test.dart`](../../test/features/work_plans/data/default_plan_templates_test.dart)
+- 🧪 [`test/features/work_plans/data/local_template_repository_test.dart`](../../test/features/work_plans/data/local_template_repository_test.dart)
+- 🧪 [`test/features/work_plans/data/plan_template_model_test.dart`](../../test/features/work_plans/data/plan_template_model_test.dart)
 
 </details>
 
@@ -210,8 +210,8 @@ Free-standing items outside the time grid: notes, checklists, timers and alarms,
 - [`lib/features/workspace/ui/new_item_sheet.dart`](../../lib/features/workspace/ui/new_item_sheet.dart)
 - [`lib/features/workspace/ui/todo_detail_screen.dart`](../../lib/features/workspace/ui/todo_detail_screen.dart)
 - [`lib/features/workspace/ui/todo_list_view.dart`](../../lib/features/workspace/ui/todo_list_view.dart)
-- 🧪 [`test/providers/todo_provider_test.dart`](../../test/providers/todo_provider_test.dart)
-- 🧪 [`test/ui/new_item_sheet_test.dart`](../../test/ui/new_item_sheet_test.dart)
+- 🧪 [`test/features/workspace/state/todo_provider_test.dart`](../../test/features/workspace/state/todo_provider_test.dart)
+- 🧪 [`test/features/workspace/ui/new_item_sheet_test.dart`](../../test/features/workspace/ui/new_item_sheet_test.dart)
 
 </details>
 
@@ -230,7 +230,7 @@ Runs a timer item as a full-screen countdown and keeps the screen awake while it
 <details><summary>1 source · 1 test files</summary>
 
 - [`lib/features/timers/ui/timer_view.dart`](../../lib/features/timers/ui/timer_view.dart)
-- 🧪 [`test/ui/timer_view_test.dart`](../../test/ui/timer_view_test.dart)
+- 🧪 [`test/features/timers/ui/timer_view_test.dart`](../../test/features/timers/ui/timer_view_test.dart)
 
 </details>
 
@@ -253,9 +253,9 @@ One list of everything that will go off: regular alarms (once or on chosen weekd
 - [`lib/features/alarms/services/alarm_scheduler_service.dart`](../../lib/features/alarms/services/alarm_scheduler_service.dart)
 - [`lib/features/alarms/ui/alarms_panel.dart`](../../lib/features/alarms/ui/alarms_panel.dart)
 - [`lib/features/alarms/ui/repeat_days_picker.dart`](../../lib/features/alarms/ui/repeat_days_picker.dart)
-- 🧪 [`test/core/alarm_list_test.dart`](../../test/core/alarm_list_test.dart)
-- 🧪 [`test/core/alarm_scheduler_service_test.dart`](../../test/core/alarm_scheduler_service_test.dart)
-- 🧪 [`test/ui/alarms_panel_test.dart`](../../test/ui/alarms_panel_test.dart)
+- 🧪 [`test/features/alarms/services/alarm_list_test.dart`](../../test/features/alarms/services/alarm_list_test.dart)
+- 🧪 [`test/features/alarms/services/alarm_scheduler_service_test.dart`](../../test/features/alarms/services/alarm_scheduler_service_test.dart)
+- 🧪 [`test/features/alarms/ui/alarms_panel_test.dart`](../../test/features/alarms/ui/alarms_panel_test.dart)
 
 </details>
 
@@ -275,7 +275,7 @@ Plays alarm and timer sounds, and keeps user-picked sound files reachable by cop
 - [`lib/features/alarm_audio/services/alarm_output.dart`](../../lib/features/alarm_audio/services/alarm_output.dart)
 - [`lib/features/alarm_audio/services/audio_store.dart`](../../lib/features/alarm_audio/services/audio_store.dart)
 - [`lib/features/alarm_audio/ui/song_picker.dart`](../../lib/features/alarm_audio/ui/song_picker.dart)
-- 🧪 [`test/core/audio_store_test.dart`](../../test/core/audio_store_test.dart)
+- 🧪 [`test/features/alarm_audio/services/audio_store_test.dart`](../../test/features/alarm_audio/services/audio_store_test.dart)
 
 </details>
 
@@ -312,8 +312,8 @@ A scheduled task or plan task can remind a chosen lead time before it starts (at
 
 - [`lib/features/task_reminders/services/task_reminders.dart`](../../lib/features/task_reminders/services/task_reminders.dart)
 - [`lib/features/task_reminders/ui/reminder_control.dart`](../../lib/features/task_reminders/ui/reminder_control.dart)
-- 🧪 [`test/core/task_reminders_test.dart`](../../test/core/task_reminders_test.dart)
-- 🧪 [`test/ui/reminder_control_test.dart`](../../test/ui/reminder_control_test.dart)
+- 🧪 [`test/features/task_reminders/services/task_reminders_test.dart`](../../test/features/task_reminders/services/task_reminders_test.dart)
+- 🧪 [`test/features/task_reminders/ui/reminder_control_test.dart`](../../test/features/task_reminders/ui/reminder_control_test.dart)
 
 </details>
 
@@ -349,18 +349,18 @@ Track what you bought against its return window and warranty. Add an item with j
 - [`lib/features/purchases/ui/purchases_view.dart`](../../lib/features/purchases/ui/purchases_view.dart)
 - [`lib/features/purchases/ui/receipt_import_sheet.dart`](../../lib/features/purchases/ui/receipt_import_sheet.dart)
 - [`lib/features/purchases/ui/receipt_review_screen.dart`](../../lib/features/purchases/ui/receipt_review_screen.dart)
-- 🧪 [`test/core/purchase_reminders_test.dart`](../../test/core/purchase_reminders_test.dart)
-- 🧪 [`test/core/purchase_schedule_deadlines_test.dart`](../../test/core/purchase_schedule_deadlines_test.dart)
-- 🧪 [`test/data/models/purchase_model_test.dart`](../../test/data/models/purchase_model_test.dart)
-- 🧪 [`test/data/receipts/amazon_order_page_test.dart`](../../test/data/receipts/amazon_order_page_test.dart)
-- 🧪 [`test/data/receipts/ocr_layout_test.dart`](../../test/data/receipts/ocr_layout_test.dart)
-- 🧪 [`test/data/receipts/receipt_import_test.dart`](../../test/data/receipts/receipt_import_test.dart)
-- 🧪 [`test/data/receipts/receipt_parser_test.dart`](../../test/data/receipts/receipt_parser_test.dart)
-- 🧪 [`test/data/repositories/local_purchase_repository_test.dart`](../../test/data/repositories/local_purchase_repository_test.dart)
-- 🧪 [`test/data/seeds/demo_purchases_test.dart`](../../test/data/seeds/demo_purchases_test.dart)
-- 🧪 [`test/ui/purchases_view_test.dart`](../../test/ui/purchases_view_test.dart)
-- 🧪 [`test/ui/receipt_import_test.dart`](../../test/ui/receipt_import_test.dart)
-- 🧪 [`test/ui/return_window_hint_test.dart`](../../test/ui/return_window_hint_test.dart)
+- 🧪 [`test/features/purchases/data/demo_purchases_test.dart`](../../test/features/purchases/data/demo_purchases_test.dart)
+- 🧪 [`test/features/purchases/data/local_purchase_repository_test.dart`](../../test/features/purchases/data/local_purchase_repository_test.dart)
+- 🧪 [`test/features/purchases/data/purchase_model_test.dart`](../../test/features/purchases/data/purchase_model_test.dart)
+- 🧪 [`test/features/purchases/receipts/amazon_order_page_test.dart`](../../test/features/purchases/receipts/amazon_order_page_test.dart)
+- 🧪 [`test/features/purchases/receipts/ocr_layout_test.dart`](../../test/features/purchases/receipts/ocr_layout_test.dart)
+- 🧪 [`test/features/purchases/receipts/receipt_import_test.dart`](../../test/features/purchases/receipts/receipt_import_test.dart)
+- 🧪 [`test/features/purchases/receipts/receipt_parser_test.dart`](../../test/features/purchases/receipts/receipt_parser_test.dart)
+- 🧪 [`test/features/purchases/services/purchase_reminders_test.dart`](../../test/features/purchases/services/purchase_reminders_test.dart)
+- 🧪 [`test/features/purchases/services/purchase_schedule_deadlines_test.dart`](../../test/features/purchases/services/purchase_schedule_deadlines_test.dart)
+- 🧪 [`test/features/purchases/ui/purchases_view_test.dart`](../../test/features/purchases/ui/purchases_view_test.dart)
+- 🧪 [`test/features/purchases/ui/receipt_import_sheet_test.dart`](../../test/features/purchases/ui/receipt_import_sheet_test.dart)
+- 🧪 [`test/features/purchases/ui/return_window_hint_test.dart`](../../test/features/purchases/ui/return_window_hint_test.dart)
 - 📦 [`android/app/proguard-rules.pro`](../../android/app/proguard-rules.pro)
 - 📦 [`ios/Runner/Info.plist`](../../ios/Runner/Info.plist)
 
@@ -389,11 +389,11 @@ The one OS notification schedule, shared by every source (alarms, task reminders
 - [`lib/features/notifications/services/scheduled_notification.dart`](../../lib/features/notifications/services/scheduled_notification.dart)
 - [`lib/features/notifications/services/scheduled_notifier.dart`](../../lib/features/notifications/services/scheduled_notifier.dart)
 - [`lib/features/notifications/ui/notification_permission_banner.dart`](../../lib/features/notifications/ui/notification_permission_banner.dart)
-- 🧪 [`test/core/alarm_ringer_test.dart`](../../test/core/alarm_ringer_test.dart)
-- 🧪 [`test/core/local_scheduled_notifier_test.dart`](../../test/core/local_scheduled_notifier_test.dart)
-- 🧪 [`test/core/notification_coordinator_test.dart`](../../test/core/notification_coordinator_test.dart)
-- 🧪 [`test/core/notification_source_test.dart`](../../test/core/notification_source_test.dart)
-- 🧪 [`test/core/scheduled_notification_test.dart`](../../test/core/scheduled_notification_test.dart)
+- 🧪 [`test/features/notifications/services/alarm_ringer_test.dart`](../../test/features/notifications/services/alarm_ringer_test.dart)
+- 🧪 [`test/features/notifications/services/local_scheduled_notifier_test.dart`](../../test/features/notifications/services/local_scheduled_notifier_test.dart)
+- 🧪 [`test/features/notifications/services/notification_coordinator_test.dart`](../../test/features/notifications/services/notification_coordinator_test.dart)
+- 🧪 [`test/features/notifications/services/notification_source_test.dart`](../../test/features/notifications/services/notification_source_test.dart)
+- 🧪 [`test/features/notifications/services/scheduled_notification_test.dart`](../../test/features/notifications/services/scheduled_notification_test.dart)
 - 📦 [`android/app/src/main/AndroidManifest.xml`](../../android/app/src/main/AndroidManifest.xml)
 - 📦 [`android/app/src/main/res/raw/reminder_chime.wav`](../../android/app/src/main/res/raw/reminder_chime.wav)
 - 📦 [`android/app/src/main/res/raw/reminder_marimba.wav`](../../android/app/src/main/res/raw/reminder_marimba.wav)
@@ -421,9 +421,9 @@ Efficiency score, category distribution and daily progress for the week, plus en
 - [`lib/features/analytics/ui/analytics_view.dart`](../../lib/features/analytics/ui/analytics_view.dart)
 - [`lib/features/analytics/ui/insights_screen.dart`](../../lib/features/analytics/ui/insights_screen.dart)
 - [`lib/features/analytics/ui/insights_summary_card.dart`](../../lib/features/analytics/ui/insights_summary_card.dart)
-- 🧪 [`test/core/intelligence_service_test.dart`](../../test/core/intelligence_service_test.dart)
-- 🧪 [`test/providers/analytics_peak_hour_test.dart`](../../test/providers/analytics_peak_hour_test.dart)
-- 🧪 [`test/providers/analytics_provider_test.dart`](../../test/providers/analytics_provider_test.dart)
+- 🧪 [`test/features/analytics/services/intelligence_service_test.dart`](../../test/features/analytics/services/intelligence_service_test.dart)
+- 🧪 [`test/features/analytics/state/analytics_peak_hour_test.dart`](../../test/features/analytics/state/analytics_peak_hour_test.dart)
+- 🧪 [`test/features/analytics/state/analytics_provider_test.dart`](../../test/features/analytics/state/analytics_provider_test.dart)
 
 </details>
 
@@ -442,8 +442,8 @@ The Profile tab: a weekly insights summary that opens the full Insights screen, 
 - [`lib/features/settings/state/settings_provider.dart`](../../lib/features/settings/state/settings_provider.dart) _(shared)_
 - [`lib/features/settings/ui/profile_view.dart`](../../lib/features/settings/ui/profile_view.dart)
 - [`lib/features/settings/ui/settings_sections.dart`](../../lib/features/settings/ui/settings_sections.dart)
-- 🧪 [`test/providers/settings_provider_test.dart`](../../test/providers/settings_provider_test.dart)
-- 🧪 [`test/ui/profile_view_test.dart`](../../test/ui/profile_view_test.dart)
+- 🧪 [`test/features/settings/state/settings_provider_test.dart`](../../test/features/settings/state/settings_provider_test.dart)
+- 🧪 [`test/features/settings/ui/profile_view_test.dart`](../../test/features/settings/ui/profile_view_test.dart)
 
 </details>
 
@@ -463,9 +463,9 @@ Three each of sample notes, timers, alarms and checklists alongside the starter 
 
 - [`lib/features/demo_data/data/demo_todo_items.dart`](../../lib/features/demo_data/data/demo_todo_items.dart)
 - [`lib/features/settings/state/settings_provider.dart`](../../lib/features/settings/state/settings_provider.dart) _(shared)_
-- 🧪 [`test/data/seeds/demo_todo_items_test.dart`](../../test/data/seeds/demo_todo_items_test.dart)
-- 🧪 [`test/providers/settings_provider_test.dart`](../../test/providers/settings_provider_test.dart)
-- 🧪 [`test/ui/demo_data_visibility_test.dart`](../../test/ui/demo_data_visibility_test.dart)
+- 🧪 [`test/features/demo_data/data/demo_todo_items_test.dart`](../../test/features/demo_data/data/demo_todo_items_test.dart)
+- 🧪 [`test/features/demo_data/ui/demo_data_visibility_test.dart`](../../test/features/demo_data/ui/demo_data_visibility_test.dart)
+- 🧪 [`test/features/settings/state/settings_provider_test.dart`](../../test/features/settings/state/settings_provider_test.dart)
 
 </details>
 
@@ -483,9 +483,9 @@ Boots the app, wires repositories, services and providers together, and hosts na
 - [`lib/app/feature_tabs.dart`](../../lib/app/feature_tabs.dart)
 - [`lib/app/home_screen.dart`](../../lib/app/home_screen.dart)
 - [`lib/main.dart`](../../lib/main.dart)
-- 🧪 [`test/bootstrap_test.dart`](../../test/bootstrap_test.dart)
-- 🧪 [`test/ui/feature_tabs_test.dart`](../../test/ui/feature_tabs_test.dart)
-- 🧪 [`test/widget_test.dart`](../../test/widget_test.dart)
+- 🧪 [`test/app/bootstrap_test.dart`](../../test/app/bootstrap_test.dart)
+- 🧪 [`test/app/feature_tabs_test.dart`](../../test/app/feature_tabs_test.dart)
+- 🧪 [`test/app/widget_test.dart`](../../test/app/widget_test.dart)
 
 </details>
 
@@ -517,12 +517,12 @@ Drift/SQLite schema, DAOs, connections per platform, migrations (destructive ste
 - [`lib/persistence/local/tables.dart`](../../lib/persistence/local/tables.dart)
 - [`lib/persistence/local_preference_repository.dart`](../../lib/persistence/local_preference_repository.dart)
 - [`lib/persistence/preference_repository.dart`](../../lib/persistence/preference_repository.dart)
-- 🧪 [`test/data/local/check_constraints_test.dart`](../../test/data/local/check_constraints_test.dart)
-- 🧪 [`test/data/local/foreign_keys_test.dart`](../../test/data/local/foreign_keys_test.dart)
-- 🧪 [`test/data/local/migration_chain_test.dart`](../../test/data/local/migration_chain_test.dart)
-- 🧪 [`test/data/local/migration_helper_test.dart`](../../test/data/local/migration_helper_test.dart)
-- 🧪 [`test/data/local/migration_test.dart`](../../test/data/local/migration_test.dart)
-- 🧪 [`test/data/repositories/local_preference_repository_test.dart`](../../test/data/repositories/local_preference_repository_test.dart)
+- 🧪 [`test/persistence/local/check_constraints_test.dart`](../../test/persistence/local/check_constraints_test.dart)
+- 🧪 [`test/persistence/local/foreign_keys_test.dart`](../../test/persistence/local/foreign_keys_test.dart)
+- 🧪 [`test/persistence/local/migration_chain_test.dart`](../../test/persistence/local/migration_chain_test.dart)
+- 🧪 [`test/persistence/local/migration_helper_test.dart`](../../test/persistence/local/migration_helper_test.dart)
+- 🧪 [`test/persistence/local/migration_test.dart`](../../test/persistence/local/migration_test.dart)
+- 🧪 [`test/persistence/local_preference_repository_test.dart`](../../test/persistence/local_preference_repository_test.dart)
 
 </details>
 
@@ -561,13 +561,13 @@ Theme, motion (respects reduce-motion), glass and neo components, the user-facin
 - [`lib/design_system/motion.dart`](../../lib/design_system/motion.dart)
 - [`lib/design_system/neo_button.dart`](../../lib/design_system/neo_button.dart)
 - [`lib/design_system/strings.dart`](../../lib/design_system/strings.dart)
-- 🧪 [`test/ui/accessibility_all_screens_test.dart`](../../test/ui/accessibility_all_screens_test.dart)
-- 🧪 [`test/ui/accessibility_test.dart`](../../test/ui/accessibility_test.dart)
-- 🧪 [`test/ui/empty_state_test.dart`](../../test/ui/empty_state_test.dart)
-- 🧪 [`test/ui/min_font_size_test.dart`](../../test/ui/min_font_size_test.dart)
-- 🧪 [`test/ui/responsive_layout_test.dart`](../../test/ui/responsive_layout_test.dart)
-- 🧪 [`test/ui/strings_test.dart`](../../test/ui/strings_test.dart)
-- 🧪 [`test/ui/text_scale_clamp_test.dart`](../../test/ui/text_scale_clamp_test.dart)
+- 🧪 [`test/design_system/accessibility_all_screens_test.dart`](../../test/design_system/accessibility_all_screens_test.dart)
+- 🧪 [`test/design_system/accessibility_test.dart`](../../test/design_system/accessibility_test.dart)
+- 🧪 [`test/design_system/empty_state_test.dart`](../../test/design_system/empty_state_test.dart)
+- 🧪 [`test/design_system/min_font_size_test.dart`](../../test/design_system/min_font_size_test.dart)
+- 🧪 [`test/design_system/responsive_layout_test.dart`](../../test/design_system/responsive_layout_test.dart)
+- 🧪 [`test/design_system/strings_test.dart`](../../test/design_system/strings_test.dart)
+- 🧪 [`test/design_system/text_scale_clamp_test.dart`](../../test/design_system/text_scale_clamp_test.dart)
 - 📦 [`assets/fonts/Inter-Black.ttf`](../../assets/fonts/Inter-Black.ttf)
 - 📦 [`assets/fonts/Inter-Bold.ttf`](../../assets/fonts/Inter-Bold.ttf)
 - 📦 [`assets/fonts/Inter-ExtraBold.ttf`](../../assets/fonts/Inter-ExtraBold.ttf)
@@ -595,9 +595,9 @@ Pure value types with no dependencies, shared across features: clock times and r
 - [`lib/domain/reminder_style.dart`](../../lib/domain/reminder_style.dart)
 - [`lib/domain/reminder_tone.dart`](../../lib/domain/reminder_tone.dart)
 - [`lib/domain/repeat_days.dart`](../../lib/domain/repeat_days.dart)
-- 🧪 [`test/core/reminder_tone_test.dart`](../../test/core/reminder_tone_test.dart)
 - 🧪 [`test/domain/calendar_date_test.dart`](../../test/domain/calendar_date_test.dart)
 - 🧪 [`test/domain/clock_time_test.dart`](../../test/domain/clock_time_test.dart)
+- 🧪 [`test/domain/reminder_tone_test.dart`](../../test/domain/reminder_tone_test.dart)
 - 🧪 [`test/domain/repeat_days_test.dart`](../../test/domain/repeat_days_test.dart)
 
 </details>

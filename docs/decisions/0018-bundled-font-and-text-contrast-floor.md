@@ -52,7 +52,7 @@ choices; one named tier (`textTertiary`, `#8B98AD`, 6.1:1 on the background,
 - APK grows by about 2.9 MB (seven weights). Dropping ExtraLight and Black,
   each used once, would save about 0.8 MB if size ever matters more.
 - A new `FontWeight` with no file renders as a synthesised weight on device.
-  `test/ui/min_font_size_test.dart` fails until the file is added and
+  `test/design_system/min_font_size_test.dart` fails until the file is added and
   declared.
 - The same test fails on any `fontSize` literal under 11 or any
   `Colors.white24/30/38` in `lib/`. Disabled controls are exempt from WCAG

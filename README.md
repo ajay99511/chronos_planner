@@ -400,7 +400,7 @@ dart run build_runner watch
 flutter test
 
 # Run specific test file
-flutter test test/providers/schedule_provider_test.dart
+flutter test test/features/schedule/state/schedule_state_provider_test.dart
 
 # Generate coverage
 flutter test --coverage

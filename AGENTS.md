@@ -21,7 +21,9 @@ dart run build_runner build --delete-conflicting-outputs   # only if tables/DAOs
 `design_system/`, `persistence/`, `domain/` and `core/`. Put a new file in
 the folder of the feature it serves, in the inner folder for its layer. Do
 not recreate the old layer folders (`lib/ui/`, `lib/providers/`,
-`lib/data/`).
+`lib/data/`). Tests mirror the code's path: `lib/features/x/ui/y.dart` is
+tested in `test/features/x/ui/y_test.dart` (shared helpers stay in
+`test/helpers/`). `test/tool/folder_layout_test.dart` enforces both trees.
 
 ## Keep the feature map current
 

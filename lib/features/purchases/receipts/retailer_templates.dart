@@ -17,7 +17,7 @@ import 'package:flutter/foundation.dart';
 /// ## Adding a retailer
 /// 1. Add a [RetailerTemplate] to [retailerTemplates] whose [store] matches a
 ///    `StorePreset` name if there is one, so its typical window is offered.
-/// 2. Add a test to `test/data/receipts/receipt_parser_test.dart` with the
+/// 2. Add a test to `test/features/purchases/receipts/receipt_parser_test.dart` with the
 ///    retailer's text as it really arrives: an email pasted, or OCR rows.
 /// 3. Only if a layout cannot be expressed with these fields, teach the
 ///    engine the new shape: it then works for every retailer that uses it.

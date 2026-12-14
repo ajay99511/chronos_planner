@@ -166,7 +166,7 @@ flutter test
 ### Run Specific Test
 
 ```bash
-flutter test test/providers/schedule_provider_test.dart
+flutter test test/features/schedule/state/schedule_state_provider_test.dart
 ```
 
 ### Run Tests with Coverage

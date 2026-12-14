@@ -103,7 +103,7 @@ class AppTextStyles {
   /// Material 3's smallest style (labelSmall) is 11. Text at 8–10 was
   /// scattered through the sheets and cards; on a phone held at arm's length
   /// that is unreadable for many people even when contrast is fine.
-  /// `test/ui/min_font_size_test.dart` holds lib/ to this floor.
+  /// `test/design_system/min_font_size_test.dart` holds lib/ to this floor.
   static const double minFontSize = 11;
 
   /// Inter, declared under `fonts:` in pubspec.yaml with one file per

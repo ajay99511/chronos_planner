@@ -58,17 +58,7 @@ features:
     files:
       - lib/features/schedule/**
     tests:
-      - test/data/models/task_model_test.dart
-      - test/data/models/task_validation_test.dart
-      - test/data/models/equality_test.dart
-      - test/data/repositories/local_schedule_repository_test.dart
-      - test/data/repositories/local_schedule_repository_db_test.dart
-      - test/data/repositories/watch_upcoming_days_db_test.dart
-      - test/providers/schedule_state_provider_test.dart
-      - test/ui/add_task_sheet_test.dart
-      - test/ui/deadline_chips_test.dart
-      - test/ui/task_type_style_test.dart
-      - test/ui/day_complete_celebration_test.dart
+      - test/features/schedule/**
     adrs: [4]
 
   - id: work-plans
@@ -85,10 +75,8 @@ features:
       - lib/features/work_plans/**
       - lib/features/schedule/state/schedule_state_provider.dart
     tests:
-      - test/data/models/plan_template_model_test.dart
-      - test/data/repositories/local_template_repository_test.dart
-      - test/data/seeds/default_plan_templates_test.dart
-      - test/providers/schedule_state_provider_test.dart
+      - test/features/work_plans/**
+      - test/features/schedule/state/schedule_state_provider_test.dart
 
   # --- Act ------------------------------------------------------------------
   - id: workspace
@@ -103,8 +91,7 @@ features:
     files:
       - lib/features/workspace/**
     tests:
-      - test/providers/todo_provider_test.dart
-      - test/ui/new_item_sheet_test.dart
+      - test/features/workspace/**
 
   - id: timers
     name: Countdown timers
@@ -120,7 +107,7 @@ features:
     files:
       - lib/features/timers/**
     tests:
-      - test/ui/timer_view_test.dart
+      - test/features/timers/**
     adrs: [17]
 
   - id: alarms
@@ -143,9 +130,7 @@ features:
     files:
       - lib/features/alarms/**
     tests:
-      - test/core/alarm_scheduler_service_test.dart
-      - test/core/alarm_list_test.dart
-      - test/ui/alarms_panel_test.dart
+      - test/features/alarms/**
     adrs: [6, 10, 17]
     risk: >
       Fails silently -- an alarm that does not arrive looks identical to one
@@ -167,7 +152,7 @@ features:
     files:
       - lib/features/alarm_audio/**
     tests:
-      - test/core/audio_store_test.dart
+      - test/features/alarm_audio/**
     adrs: [9]
 
   - id: focus-mode
@@ -198,8 +183,7 @@ features:
     files:
       - lib/features/task_reminders/**
     tests:
-      - test/core/task_reminders_test.dart
-      - test/ui/reminder_control_test.dart
+      - test/features/task_reminders/**
     adrs: [12, 17]
     risk: >
       Delivery cannot be proven by unit tests; verify on a device with the app
@@ -231,18 +215,7 @@ features:
     files:
       - lib/features/purchases/**
     tests:
-      - test/core/purchase_reminders_test.dart
-      - test/core/purchase_schedule_deadlines_test.dart
-      - test/data/models/purchase_model_test.dart
-      - test/data/seeds/demo_purchases_test.dart
-      - test/data/repositories/local_purchase_repository_test.dart
-      - test/ui/purchases_view_test.dart
-      - test/ui/return_window_hint_test.dart
-      - test/ui/receipt_import_test.dart
-      - test/data/receipts/amazon_order_page_test.dart
-      - test/data/receipts/ocr_layout_test.dart
-      - test/data/receipts/receipt_import_test.dart
-      - test/data/receipts/receipt_parser_test.dart
+      - test/features/purchases/**
     assets:
       - android/app/proguard-rules.pro
       - ios/Runner/Info.plist
@@ -278,11 +251,7 @@ features:
     files:
       - lib/features/notifications/**
     tests:
-      - test/core/notification_coordinator_test.dart
-      - test/core/notification_source_test.dart
-      - test/core/local_scheduled_notifier_test.dart
-      - test/core/scheduled_notification_test.dart
-      - test/core/alarm_ringer_test.dart
+      - test/features/notifications/**
     assets:
       - android/app/src/main/AndroidManifest.xml
       - android/app/src/main/res/raw/reminder_*.wav
@@ -309,9 +278,7 @@ features:
     files:
       - lib/features/analytics/**
     tests:
-      - test/core/intelligence_service_test.dart
-      - test/providers/analytics_provider_test.dart
-      - test/providers/analytics_peak_hour_test.dart
+      - test/features/analytics/**
 
   # --- Configure ------------------------------------------------------------
   - id: settings
@@ -327,8 +294,7 @@ features:
     files:
       - lib/features/settings/**
     tests:
-      - test/providers/settings_provider_test.dart
-      - test/ui/profile_view_test.dart
+      - test/features/settings/**
 
   - id: demo-data
     name: Sample content
@@ -345,9 +311,8 @@ features:
       - lib/features/demo_data/**
       - lib/features/settings/state/settings_provider.dart
     tests:
-      - test/data/seeds/demo_todo_items_test.dart
-      - test/providers/settings_provider_test.dart
-      - test/ui/demo_data_visibility_test.dart
+      - test/features/demo_data/**
+      - test/features/settings/state/settings_provider_test.dart
     adrs: [14]
 
   # --- Foundation -----------------------------------------------------------
@@ -363,9 +328,7 @@ features:
       - lib/main.dart
       - lib/app/**
     tests:
-      - test/bootstrap_test.dart
-      - test/widget_test.dart
-      - test/ui/feature_tabs_test.dart
+      - test/app/**
     adrs: [3]
 
   - id: persistence
@@ -380,8 +343,7 @@ features:
     files:
       - lib/persistence/**
     tests:
-      - test/data/local/**
-      - test/data/repositories/local_preference_repository_test.dart
+      - test/persistence/**
     adrs: [2, 3, 4, 5]
     risk: >
       A wrong migration destroys user data and cannot be fixed by the next
@@ -396,8 +358,7 @@ features:
       - lib/core/result.dart
       - lib/core/logger.dart
     tests:
-      - test/core/result_test.dart
-      - test/core/logger_test.dart
+      - test/core/**
     adrs: [8]
 
   - id: design-system
@@ -413,13 +374,7 @@ features:
     files:
       - lib/design_system/**
     tests:
-      - test/ui/accessibility_test.dart
-      - test/ui/accessibility_all_screens_test.dart
-      - test/ui/min_font_size_test.dart
-      - test/ui/empty_state_test.dart
-      - test/ui/responsive_layout_test.dart
-      - test/ui/text_scale_clamp_test.dart
-      - test/ui/strings_test.dart
+      - test/design_system/**
     assets:
       - assets/fonts/**
     adrs: [7, 18, 19]
@@ -436,7 +391,6 @@ features:
       - lib/domain/**
     tests:
       - test/domain/**
-      - test/core/reminder_tone_test.dart
 
   - id: dev-tooling
     name: Developer tooling

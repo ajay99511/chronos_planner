@@ -85,7 +85,7 @@ needs saying out loud, because it cannot be reverted by a revert.
 <!-- Delete this section unless you touched lib/persistence/local/. -->
 
 - [ ] `schemaVersion` bumped, with a migration step for the new version
-- [ ] Migration covered in `test/data/` across the whole chain, not just the new step
+- [ ] Migration covered in `test/persistence/local/` across the whole chain, not just the new step
 - [ ] Destructive steps quarantine rows rather than delete them (ADR 0005)
 
 ## Docs

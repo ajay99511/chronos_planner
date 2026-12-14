@@ -39,8 +39,8 @@ also needed a manifest line.
   a file added inside a feature folder needs no manifest edit. Files shared
   across features (the schedule provider, which WorkPlans also owns; the
   settings provider, which demo data also owns) stay listed explicitly.
-- Tests keep their old locations for now; their imports were rewritten.
-  Mirroring the feature folders under `test/` is a later, separate move.
+- `test/` mirrors the same layout (a follow-up commit): a feature's tests
+  sit at `test/features/<feature>/<layer>/`, beside nothing but each other.
 - `test/tool/folder_layout_test.dart` fails if a top-level folder other
   than the agreed ones appears under `lib/`, or a feature grows an inner
   folder outside the layout.
