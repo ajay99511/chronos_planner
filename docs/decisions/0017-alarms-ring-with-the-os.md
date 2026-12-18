@@ -102,3 +102,34 @@ over louder notifications; per-task Notify or Ring; repeat days now.
 - **Unverified here:** all ringing behaviour needs a device — kill the app,
   reboot, Doze, full-screen permission refused, a song file deleted, iOS
   killed. The decisions are unit-tested; the platform calls are not.
+
+## Amendment (2026-12-18): one default ring sound for the app
+
+**Context.** Every alarm, timer and ringing reminder had its own song, and an
+empty one meant the device's alarm sound. A user who wanted one song for
+everything had to pick it again on every item.
+
+**Decision.** An empty sound now means *the app's default ring sound*, set
+once in Profile → Ring sound (`DefaultRingSound`, two preferences:
+`default_ring_sound` and `default_ring_sound_name`). The default itself
+starts empty, which is the device's alarm sound, so an upgrade changes
+nothing until the user picks one.
+
+- **Resolved at arm time,** in `NotificationCoordinator._split`, not stored
+  into items. Changing the default re-syncs, and because the sound is part
+  of the ringer's armed signature, everything that follows the default is
+  re-armed with the new song. An item's own song always wins.
+- **The same rule in-app:** `AlarmSchedulerService` (no OS ringer) and the
+  timer screen fall back to the default too. Both see it only as a
+  `ValueListenable<String>` or through the provider, so `notifications` and
+  `alarms` do not depend on `alarm-audio`'s state.
+- **The sweep keeps it.** The startup sweep adds the stored default to what
+  it keeps, read from storage. If that read fails the sweep is skipped: a
+  few stray files until the next launch cost less than deleting the user's
+  default song.
+- **A missing default file** falls back to the device's alarm sound, as a
+  missing per-item song already did.
+
+**Trade-off.** An item can no longer say "the device's sound" when the
+default is a song; it follows the default. Nobody had asked for that, and
+the per-item "use default" button keeps the editor to one rule.

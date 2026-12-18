@@ -28,7 +28,7 @@ class TemplateTask {
   final ReminderStyle reminderStyle;
 
   /// The song a ringing reminder plays, as stored by `AudioStore`. Empty is
-  /// the device's alarm sound. Kept while [reminderStyle] is notify, so
+  /// the app's default ring sound. Kept while [reminderStyle] is notify, so
   /// switching back to ring restores it.
   final String reminderSound;
 

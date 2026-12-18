@@ -6,7 +6,8 @@ import 'package:chronosky/features/alarm_audio/services/alarm_output.dart';
 import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
 import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
 import 'package:chronosky/core/logger.dart';
-import 'package:chronosky/features/workspace/data/todo_item_model.dart' as domain;
+import 'package:chronosky/features/workspace/data/todo_item_model.dart'
+    as domain;
 import 'package:chronosky/features/workspace/data/todo_repository.dart';
 
 /// Schedules and fires user alarms while the app is running.
@@ -46,8 +47,10 @@ class AlarmSchedulerService extends ChangeNotifier {
     AlarmOutput? output,
     AudioStore? audioStore,
     AlarmRinger? ringer,
+    ValueListenable<String>? defaultRingSound,
     Duration retryBaseDelay = const Duration(seconds: 1),
   })  : _output = output ?? PlatformAlarmOutput(),
+        _defaultRingSound = defaultRingSound,
         _audioStore = audioStore ?? AudioStore(_logger),
         _ringer = ringer ?? const NoOpAlarmRinger(),
         _retryBaseDelay = retryBaseDelay {
@@ -65,6 +68,9 @@ class AlarmSchedulerService extends ChangeNotifier {
   }
 
   final AlarmRinger _ringer;
+
+  /// The app's default ring sound, played by an alarm with none of its own.
+  final ValueListenable<String>? _defaultRingSound;
   StreamSubscription<List<RingingAlarm>>? _ringerSub;
   RingingAlarm? _rung;
 
@@ -281,13 +287,16 @@ class AlarmSchedulerService extends ChangeNotifier {
     // ChangeNotifier throws.
     if (_disposed) return;
 
-    if (alarm.audioFilePath.isNotEmpty) {
+    final sound = alarm.audioFilePath.isNotEmpty
+        ? alarm.audioFilePath
+        : (_defaultRingSound?.value ?? '');
+    if (sound.isNotEmpty) {
       try {
         // Located, not existence-checked: AlarmOutput distinguishes a missing
         // file from an unsupported platform, and that diagnosis is what tells
         // the user whether to re-pick their sound.
         await _output.playLooping(
-          await _audioStore.locate(alarm.audioFilePath),
+          await _audioStore.locate(sound),
         );
       } on SoundException catch (e) {
         _logger.warning('Alarm sound failed (${e.reason.name}): ${e.cause}');

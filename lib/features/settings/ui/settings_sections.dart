@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:chronosky/features/alarm_audio/ui/default_ring_sound_control.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/domain/reminder_lead.dart';
@@ -9,7 +10,8 @@ import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/features/notifications/ui/notification_permission_banner.dart';
 
-/// The app's settings: reminder sound, reminder default, and sample content.
+/// The app's settings: reminder sound, ring sound, reminder default, and
+/// sample content.
 ///
 /// Deliberately small. Each row here exists because the setting cannot
 /// sensibly live anywhere else — a reminder tone is global by nature, the
@@ -35,6 +37,8 @@ class SettingsSections extends StatelessWidget {
           message: 'Notifications are off — reminders will not arrive.',
         ),
         _ReminderToneSection(),
+        SizedBox(height: AppSpacing.lg),
+        _RingSoundSection(),
         SizedBox(height: AppSpacing.lg),
         _DefaultLeadSection(),
         SizedBox(height: AppSpacing.lg),
@@ -94,13 +98,29 @@ class _Section extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             subtitle,
-            style:
-                AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+            style: AppTextStyles.bodySmall
+                .copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.md),
           child,
         ],
       ),
+    );
+  }
+}
+
+/// The app-wide default for everything that rings until stopped.
+class _RingSoundSection extends StatelessWidget {
+  const _RingSoundSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _Section(
+      icon: Icons.alarm_rounded,
+      title: 'Ring sound',
+      subtitle: 'Alarms, timers and reminders set to Ring play this, unless '
+          'you picked a song for that one item.',
+      child: DefaultRingSoundControl(),
     );
   }
 }
@@ -141,8 +161,8 @@ class _ReminderToneSection extends StatelessWidget {
       icon: Icons.music_note_rounded,
       title: 'Reminder sound',
       subtitle: 'For task reminders and return or warranty deadlines. The '
-          'bundled tones ring for ten seconds and stop. Alarms keep their own '
-          'sound.',
+          'bundled tones ring for ten seconds and stop. Anything set to Ring '
+          'uses the ring sound below.',
       // RadioGroup rather than per-tile onChanged, which is deprecated: the
       // group owns the selection and the tiles only declare their value.
       child: RadioGroup<ReminderTone>(
@@ -159,42 +179,42 @@ class _ReminderToneSection extends StatelessWidget {
           color: Colors.transparent,
           child: Column(
             children: [
-            for (final tone in ReminderTone.values)
-              RadioListTile<ReminderTone>(
-                value: tone,
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                activeColor: AppColors.neonBlue,
-                title: Text(
-                  tone.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body.copyWith(fontSize: 14),
+              for (final tone in ReminderTone.values)
+                RadioListTile<ReminderTone>(
+                  value: tone,
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  activeColor: AppColors.neonBlue,
+                  title: Text(
+                    tone.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.body.copyWith(fontSize: 14),
+                  ),
+                  subtitle: Text(
+                    tone.description,
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: AppColors.textSecondary, fontSize: 12),
+                  ),
                 ),
-                subtitle: Text(
-                  tone.description,
-                  style: AppTextStyles.bodySmall
-                      .copyWith(color: AppColors.textSecondary, fontSize: 12),
-                ),
-              ),
-            // Not a per-row play button: the sound comes from the channel the
-            // *chosen* tone owns, so what can be heard is the current
-            // selection, not an arbitrary row.
-            const SizedBox(height: AppSpacing.sm),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () => _play(context),
-                icon: const Icon(Icons.volume_up_rounded, size: 18),
-                label: const Text('Hear it'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.accentText,
-                  side: BorderSide(
-                    color: AppColors.neonBlue.withValues(alpha: 0.4),
+              // Not a per-row play button: the sound comes from the channel the
+              // *chosen* tone owns, so what can be heard is the current
+              // selection, not an arbitrary row.
+              const SizedBox(height: AppSpacing.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () => _play(context),
+                  icon: const Icon(Icons.volume_up_rounded, size: 18),
+                  label: const Text('Hear it'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.accentText,
+                    side: BorderSide(
+                      color: AppColors.neonBlue.withValues(alpha: 0.4),
+                    ),
                   ),
                 ),
               ),
-            ),
             ],
           ),
         ),

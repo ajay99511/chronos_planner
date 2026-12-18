@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/features/alarm_audio/services/alarm_output.dart';
 import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
@@ -107,6 +108,7 @@ void main() {
 
   AlarmSchedulerService service({
     Duration retryBaseDelay = const Duration(milliseconds: 10),
+    ValueListenable<String>? defaultRingSound,
   }) =>
       AlarmSchedulerService(
         repo,
@@ -116,6 +118,7 @@ void main() {
         // getApplicationDocumentsDirectory (no platform channel in a unit
         // test).
         audioStore: AudioStore(const NoOpLogger(), baseDirectory: audioBase),
+        defaultRingSound: defaultRingSound,
         retryBaseDelay: retryBaseDelay,
       );
 
@@ -201,6 +204,18 @@ void main() {
       expect(subject.ringing, isNotNull);
       expect(output.played, isEmpty);
       expect(subject.soundFailure, isNull);
+    });
+
+    test('an alarm with no sound of its own plays the default', () async {
+      final fallback = ValueNotifier(wakeSound);
+      addTearDown(fallback.dispose);
+      final subject = service(defaultRingSound: fallback);
+      addTearDown(subject.dispose);
+
+      alarms.add([alarm(at: DateTime.now(), audioFilePath: '')]);
+      await pumpEventQueue();
+
+      expect(output.played, [wakeSound]);
     });
 
     test('a disabled alarm never fires', () async {

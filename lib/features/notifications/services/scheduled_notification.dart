@@ -74,9 +74,22 @@ class ScheduledNotification {
   final DateTime fireAt;
 
   /// Sound to loop when this [rings], as stored by `AudioStore` (a path
-  /// relative to the documents directory). Empty means the device's own
-  /// alarm sound.
+  /// relative to the documents directory). Empty means the app's default
+  /// ring sound, which `NotificationCoordinator` fills in before arming; it
+  /// stays empty, for the device's own alarm sound, when there is none.
   final String soundPath;
+
+  /// This notification ringing [sound] instead.
+  ScheduledNotification withSound(String sound) => ScheduledNotification(
+        kind: kind,
+        ownerId: ownerId,
+        title: title,
+        body: body,
+        fireAt: fireAt,
+        soundPath: sound,
+        rings: rings,
+        occurrence: occurrence,
+      );
 
   /// Whether this rings like an alarm clock — a looping sound, over the lock
   /// screen, until stopped — rather than posting a notification.
@@ -281,8 +294,7 @@ ScheduledNotification _alarmItem(
       occurrence: occurrence,
     );
 
-String _dateKey(DateTime at) =>
-    '${at.year.toString().padLeft(4, '0')}-'
+String _dateKey(DateTime at) => '${at.year.toString().padLeft(4, '0')}-'
     '${at.month.toString().padLeft(2, '0')}-'
     '${at.day.toString().padLeft(2, '0')}';
 

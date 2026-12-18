@@ -17,7 +17,7 @@ flowchart LR
     workspace["Workspace (notes, checklists, items)<br/><small>7 files · 2 tests</small>"]
     timers["Countdown timers<br/><small>1 file · 1 test</small>"]
     alarms["Alarms #amp; the Alarms list<br/><small>4 files · 3 tests</small>"]
-    alarm_audio["Alarm #amp; timer sound<br/><small>3 files · 1 test</small>"]
+    alarm_audio["Alarm #amp; timer sound<br/><small>5 files · 3 tests</small>"]
     focus_mode["Focus mode<br/><small>1 file · 1 test</small>"]
   end
   subgraph remind["Be reminded"]
@@ -74,6 +74,7 @@ flowchart LR
   settings --> workspace
   settings --> notifications
   settings --> analytics
+  settings --> alarm_audio
   demo_data --> workspace
   persistence --> schedule
   persistence --> work_plans
@@ -262,18 +263,22 @@ One list of everything that will go off: regular alarms (once or on chosen weekd
 
 `alarm-audio` · Get it done · feature · **stable**
 
-Plays alarm and timer sounds, and keeps user-picked sound files reachable by copying them into app storage, content-addressed so one song used by several items is stored once. Reports why a sound cannot play (missing file vs unsupported platform). One song picker (`pickSong`) serves every place a song is chosen.
+Plays alarm and timer sounds, and keeps user-picked sound files reachable by copying them into app storage, content-addressed so one song used by several items is stored once. Reports why a sound cannot play (missing file vs unsupported platform). One song picker (`pickSong`) serves every place a song is chosen. Holds the app-wide default ring sound (`DefaultRingSound`): an alarm, timer or ringing reminder with no song of its own plays it, and the sound sweep keeps its file.
 
-- **Where users meet it:** Sound picker in item editor; any ringing alarm or finished timer
-- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`timers`](#timers), [`alarms`](#alarms), [`task-reminders`](#task-reminders)
+- **Where users meet it:** Sound picker in item editor; Profile -> Ring sound; any ringing alarm or finished timer
+- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`timers`](#timers), [`alarms`](#alarms), [`task-reminders`](#task-reminders), [`settings`](#settings)
 - **Decisions:** [0009](../../docs/decisions/0009-audio-unsupported-on-windows-and-linux.md)
 
-<details><summary>3 source · 1 test files</summary>
+<details><summary>5 source · 3 test files</summary>
 
 - [`lib/features/alarm_audio/services/alarm_output.dart`](../../lib/features/alarm_audio/services/alarm_output.dart)
 - [`lib/features/alarm_audio/services/audio_store.dart`](../../lib/features/alarm_audio/services/audio_store.dart)
+- [`lib/features/alarm_audio/state/default_ring_sound.dart`](../../lib/features/alarm_audio/state/default_ring_sound.dart)
+- [`lib/features/alarm_audio/ui/default_ring_sound_control.dart`](../../lib/features/alarm_audio/ui/default_ring_sound_control.dart)
 - [`lib/features/alarm_audio/ui/song_picker.dart`](../../lib/features/alarm_audio/ui/song_picker.dart)
 - 🧪 [`test/features/alarm_audio/services/audio_store_test.dart`](../../test/features/alarm_audio/services/audio_store_test.dart)
+- 🧪 [`test/features/alarm_audio/state/default_ring_sound_test.dart`](../../test/features/alarm_audio/state/default_ring_sound_test.dart)
+- 🧪 [`test/features/alarm_audio/ui/default_ring_sound_control_test.dart`](../../test/features/alarm_audio/ui/default_ring_sound_control_test.dart)
 
 </details>
 
@@ -431,10 +436,10 @@ Efficiency score, category distribution and daily progress for the week, plus en
 
 `settings` · Configure · feature · **stable**
 
-The Profile tab: a weekly insights summary that opens the full Insights screen, then the settings -- reminder sound, default reminder lead time for new reminders, and the sample-content switch. Named for the accounts it will hold later.
+The Profile tab: a weekly insights summary that opens the full Insights screen, then the settings -- reminder sound, the app-wide ring sound, default reminder lead time for new reminders, and the sample-content switch. Named for the accounts it will hold later.
 
 - **Where users meet it:** Profile tab
-- **Depends on:** [`workspace`](#workspace), [`notifications`](#notifications), [`analytics`](#analytics)
+- **Depends on:** [`workspace`](#workspace), [`notifications`](#notifications), [`analytics`](#analytics), [`alarm-audio`](#alarm-audio)
 
 <details><summary>3 source · 2 test files</summary>
 
@@ -646,6 +651,8 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/domain/repeat_days.dart`](../../lib/domain/repeat_days.dart) | [`domain`](#domain) |
 | [`lib/features/alarm_audio/services/alarm_output.dart`](../../lib/features/alarm_audio/services/alarm_output.dart) | [`alarm-audio`](#alarm-audio) |
 | [`lib/features/alarm_audio/services/audio_store.dart`](../../lib/features/alarm_audio/services/audio_store.dart) | [`alarm-audio`](#alarm-audio) |
+| [`lib/features/alarm_audio/state/default_ring_sound.dart`](../../lib/features/alarm_audio/state/default_ring_sound.dart) | [`alarm-audio`](#alarm-audio) |
+| [`lib/features/alarm_audio/ui/default_ring_sound_control.dart`](../../lib/features/alarm_audio/ui/default_ring_sound_control.dart) | [`alarm-audio`](#alarm-audio) |
 | [`lib/features/alarm_audio/ui/song_picker.dart`](../../lib/features/alarm_audio/ui/song_picker.dart) | [`alarm-audio`](#alarm-audio) |
 | [`lib/features/alarms/services/alarm_list.dart`](../../lib/features/alarms/services/alarm_list.dart) | [`alarms`](#alarms) |
 | [`lib/features/alarms/services/alarm_scheduler_service.dart`](../../lib/features/alarms/services/alarm_scheduler_service.dart) | [`alarms`](#alarms) |

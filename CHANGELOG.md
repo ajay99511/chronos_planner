@@ -18,6 +18,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **One ring sound for everything.** Profile → Ring sound sets the song
+  that alarms, timers and reminders set to Ring play. Pick it once, hear it
+  with "Hear it", or go back to the device's alarm sound. An item with its
+  own song keeps it; every other one shows "Default · <song>" and follows
+  the setting, including alarms already set.
+
 - **A more colourful week.** Each category has its own colour family and
   emoji — 💼 Work (electric blue), 🏡 Personal (violet to pink), 💪 Health
   (emerald to lime), 🌴 Leisure (amber to orange) — on task cards, the task

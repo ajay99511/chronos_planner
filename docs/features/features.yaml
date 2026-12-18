@@ -147,8 +147,11 @@ features:
       reachable by copying them into app storage, content-addressed so one
       song used by several items is stored once. Reports why a sound cannot
       play (missing file vs unsupported platform). One song picker
-      (`pickSong`) serves every place a song is chosen.
-    entry: Sound picker in item editor; any ringing alarm or finished timer
+      (`pickSong`) serves every place a song is chosen. Holds the app-wide
+      default ring sound (`DefaultRingSound`): an alarm, timer or ringing
+      reminder with no song of its own plays it, and the sound sweep keeps
+      its file.
+    entry: Sound picker in item editor; Profile -> Ring sound; any ringing alarm or finished timer
     files:
       - lib/features/alarm_audio/**
     tests:
@@ -288,11 +291,11 @@ features:
     area: configure
     summary: >
       The Profile tab: a weekly insights summary that opens the full Insights
-      screen, then the settings -- reminder sound, default reminder lead time
-      for new reminders, and the sample-content switch. Named for the
-      accounts it will hold later.
+      screen, then the settings -- reminder sound, the app-wide ring sound,
+      default reminder lead time for new reminders, and the sample-content
+      switch. Named for the accounts it will hold later.
     entry: Profile tab
-    depends_on: [workspace, notifications, analytics]
+    depends_on: [workspace, notifications, analytics, alarm-audio]
     files:
       - lib/features/settings/**
     tests:

@@ -8,10 +8,12 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:chronosky/features/alarm_audio/services/alarm_output.dart';
 import 'package:chronosky/features/alarms/services/alarm_scheduler_service.dart';
 import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
+import 'package:chronosky/features/alarm_audio/state/default_ring_sound.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/workspace/state/todo_provider.dart';
 import 'package:chronosky/design_system/strings.dart';
-import 'package:chronosky/features/workspace/data/todo_item_model.dart' as domain;
+import 'package:chronosky/features/workspace/data/todo_item_model.dart'
+    as domain;
 
 /// A countdown that keeps counting when the app is closed.
 ///
@@ -179,7 +181,15 @@ class _TimerViewState extends State<TimerView> {
     // The OS is ringing it, with the alarm screen; a second copy here would
     // play over the first.
     if (_osRings) return;
-    final stored = _timer.audioFilePath;
+    var stored = _timer.audioFilePath;
+    if (stored.isEmpty) {
+      // No song of its own: the app's default ring sound, if one is set.
+      try {
+        stored = context.read<DefaultRingSound>().value;
+      } on ProviderNotFoundException {
+        // No default in this host.
+      }
+    }
     if (stored.isEmpty) return;
     // Stored relative to the documents directory (see AudioStore); opening
     // it as-is always failed as "file missing".

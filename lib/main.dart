@@ -10,6 +10,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
 import 'package:chronosky/features/alarms/services/alarm_scheduler_service.dart';
 import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
+import 'package:chronosky/features/alarm_audio/state/default_ring_sound.dart';
 import 'package:chronosky/features/notifications/services/local_scheduled_notifier.dart';
 import 'package:chronosky/features/purchases/services/device_receipt_capture.dart';
 import 'package:chronosky/core/logger.dart';
@@ -158,6 +159,12 @@ void main() async {
 
   final audioStore = AudioStore(logger);
 
+  // The app-wide ring sound. Loaded before the first frame so the first sync
+  // arms alarms with it rather than re-arming them a moment later.
+  final defaultRingSound =
+      DefaultRingSound(prefRepo: deps.prefRepo, logger: logger);
+  await defaultRingSound.load();
+
   // Rings alarms, timers and ringing reminders with the OS (ADR 0017).
   // Initialised before the first frame so that when an alarm opens the app
   // over the lock screen, the ringing alarm is already known and the alarm
@@ -174,7 +181,15 @@ void main() async {
   // rather than on delete: sounds are content-addressed, so several tasks can
   // share one file and "delete mine" would take it from the others. Fired
   // without awaiting — the app must not wait on housekeeping to show a frame.
-  unawaited(_sweepUnusedSounds(deps.todoRepo, deps.db, audioStore, logger));
+  unawaited(
+    _sweepUnusedSounds(
+      deps.todoRepo,
+      deps.db,
+      deps.prefRepo,
+      audioStore,
+      logger,
+    ),
+  );
 
   // Sample purchases for the Returns tab, once per install. Here rather than
   // in SettingsProvider beside the Workspace samples so that settings does
@@ -195,6 +210,7 @@ void main() async {
       prefRepo: deps.prefRepo,
       purchaseRepo: deps.purchaseRepo,
       audioStore: audioStore,
+      defaultRingSound: defaultRingSound,
       ringer: ringer,
       logger: logger,
     ),
@@ -202,7 +218,7 @@ void main() async {
 }
 
 /// Deletes saved sounds nothing references: no todo item (alarms, timers),
-/// and no task or plan task's ringing reminder.
+/// no task or plan task's ringing reminder, and not the default ring sound.
 ///
 /// Reads once rather than subscribing: this is a one-off at startup, and a
 /// long-lived subscription would re-sweep on every edit for no benefit.
@@ -211,15 +227,29 @@ void main() async {
 Future<void> _sweepUnusedSounds(
   TodoRepository todoRepo,
   AppDatabase db,
+  PreferenceRepository prefRepo,
   AudioStore audioStore,
   Logger logger,
 ) async {
   try {
+    // Read from storage, not from the live setting: if it cannot be read the
+    // sweep is skipped, because deleting the user's default song by mistake
+    // is worse than keeping a few unused files until the next launch.
+    final defaultSound = await prefRepo.get(DefaultRingSound.storedPrefKey);
+    final keepDefault = defaultSound.fold(
+      onSuccess: (value) => value ?? '',
+      onFailure: (_) => null,
+    );
+    if (keepDefault == null) {
+      logger.warning('Skipped the sound sweep: default ring sound unreadable');
+      return;
+    }
     final items = await todoRepo.watchTodos().first;
     final reminderSounds = await db.referencedReminderSounds();
     await audioStore.sweepUnreferenced([
       ...items.map((item) => item.audioFilePath),
       ...reminderSounds,
+      keepDefault,
     ]);
   } catch (e, stackTrace) {
     logger.error('Could not sweep unused sounds', e, stackTrace);
@@ -269,6 +299,7 @@ class MyApp extends StatelessWidget {
   final PreferenceRepository prefRepo;
   final PurchaseRepository purchaseRepo;
   final AudioStore audioStore;
+  final DefaultRingSound defaultRingSound;
   final AlarmRinger ringer;
   final Logger logger;
 
@@ -280,6 +311,7 @@ class MyApp extends StatelessWidget {
     required this.prefRepo,
     required this.purchaseRepo,
     required this.audioStore,
+    required this.defaultRingSound,
     required this.ringer,
     required this.logger,
   });
@@ -292,6 +324,10 @@ class MyApp extends StatelessWidget {
         // alarm service resolves through it, so both agree on where a sound
         // lives.
         Provider<AudioStore>.value(value: audioStore),
+        // What everything set to Ring plays when it has no song of its own.
+        // The alarm service and the coordinator get it as a plain
+        // ValueListenable, so neither imports the alarm-audio feature.
+        ChangeNotifierProvider<DefaultRingSound>.value(value: defaultRingSound),
         // Camera, photo and PDF receipt reading for the Returns tab. Created
         // here because it is platform wiring: the feature sees only the
         // interface, and tests supply a fake.
@@ -336,6 +372,7 @@ class MyApp extends StatelessWidget {
             logger,
             audioStore: audioStore,
             ringer: ringer,
+            defaultRingSound: defaultRingSound,
           ),
           lazy: false, // Alarms must arm at startup, not on first UI access.
         ),
@@ -355,6 +392,7 @@ class MyApp extends StatelessWidget {
             logger: logger,
             notifier: LocalScheduledNotifier(logger),
             ringer: ringer,
+            defaultRingSound: defaultRingSound,
           ),
           // Must arm at startup, not on first UI access: a user who never
           // opens the Tasks tab still expects their reminders.

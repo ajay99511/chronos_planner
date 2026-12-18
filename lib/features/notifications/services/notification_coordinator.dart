@@ -37,14 +37,17 @@ class NotificationCoordinator extends ChangeNotifier {
     PreferenceRepository? prefRepo,
     ScheduledNotifier? notifier,
     AlarmRinger? ringer,
+    ValueListenable<String>? defaultRingSound,
     Duration retryBaseDelay = const Duration(seconds: 1),
   })  : _sources = List.unmodifiable(sources),
         _logger = logger,
         _prefRepo = prefRepo,
         _notifier = notifier ?? const NoOpScheduledNotifier(),
         _ringer = ringer ?? const NoOpAlarmRinger(),
+        _defaultRingSound = defaultRingSound,
         _retryBaseDelay = retryBaseDelay {
     _subscribe();
+    defaultRingSound?.addListener(_onDefaultRingSoundChanged);
     unawaited(_loadReminderTone());
   }
 
@@ -62,6 +65,11 @@ class NotificationCoordinator extends ChangeNotifier {
   /// reminders set to ring. Where it is not supported, those go to
   /// [_notifier] as alarm-channel notifications instead.
   final AlarmRinger _ringer;
+
+  /// The song an item that rings plays when it has none of its own; its
+  /// value is empty for the device's alarm sound. Optional so a test, or a
+  /// host without the setting, rings exactly what each item stores.
+  final ValueListenable<String>? _defaultRingSound;
 
   /// Most alarms held with the ringer at once. Separate from
   /// [maxPendingNotifications] because the ringer is a separate platform
@@ -250,8 +258,16 @@ class NotificationCoordinator extends ChangeNotifier {
   /// a soon alarm always outranks a reminder next week.
   ({List<ScheduledNotification> notified, List<ScheduledNotification> rung})
       _split(DateTime now) {
+    final fallback = _defaultRingSound?.value ?? '';
     final all = [
-      for (final source in _sources) ...source.project(now),
+      for (final source in _sources)
+        for (final item in source.project(now))
+          // Resolved here, before arming, so the sound is part of what the
+          // ringer compares: changing the default re-arms what follows it.
+          if (item.rings && item.soundPath.isEmpty && fallback.isNotEmpty)
+            item.withSound(fallback)
+          else
+            item,
     ];
     if (!_ringer.isSupported) {
       return (notified: schedulableNotifications(all, now), rung: const []);
@@ -296,8 +312,11 @@ class NotificationCoordinator extends ChangeNotifier {
         notifyListeners();
       }
     } catch (e, stackTrace) {
-      _logger.error('Could not sync the OS notification schedule', e,
-          stackTrace,);
+      _logger.error(
+        'Could not sync the OS notification schedule',
+        e,
+        stackTrace,
+      );
     }
   }
 
@@ -317,6 +336,11 @@ class NotificationCoordinator extends ChangeNotifier {
       }
     }
     return gone;
+  }
+
+  void _onDefaultRingSoundChanged() {
+    if (_disposed) return;
+    unawaited(_sync());
   }
 
   /// Recomputes the schedule against the current clock, and re-reads every
@@ -377,6 +401,7 @@ class NotificationCoordinator extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _defaultRingSound?.removeListener(_onDefaultRingSoundChanged);
     _retryTimer?.cancel();
     _cancelSubscriptions();
     super.dispose();

@@ -230,8 +230,7 @@ void main() {
   });
 
   group('a task that cannot be reminded about', () {
-    testWidgets('a past task disables the switch and says why',
-        (tester) async {
+    testWidgets('a past task disables the switch and says why', (tester) async {
       await pumpControl(
         tester,
         task: taskFixture(startTime: '00:01', endTime: '23:59'),
@@ -297,7 +296,7 @@ void main() {
         task: futureTask(reminderEnabled: true)
             .copyWith(reminderStyle: ReminderStyle.ring),
       );
-      expect(find.text("Device's alarm sound"), findsOneWidget);
+      expect(find.text("Default · Device's alarm sound"), findsOneWidget);
       expect(find.byKey(const Key('song-field-pick')), findsOneWidget);
     });
 

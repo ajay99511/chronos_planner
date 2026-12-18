@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
+import 'package:chronosky/features/alarm_audio/state/default_ring_sound.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/domain/reminder_style.dart';
 
@@ -54,8 +55,8 @@ Future<PickedSong?> pickSong(BuildContext context) async {
   }
 }
 
-/// The song an alarm or ringing reminder plays: the device's alarm sound
-/// unless one is picked.
+/// The song an alarm, timer or ringing reminder plays: the app's default
+/// ring sound (Profile → Ring sound) unless one is picked for this item.
 class SongField extends StatefulWidget {
   const SongField({
     super.key,
@@ -63,7 +64,7 @@ class SongField extends StatefulWidget {
     required this.onChanged,
   });
 
-  /// As `AudioStore` stored it; empty for the device's alarm sound.
+  /// As `AudioStore` stored it; empty for the app's default ring sound.
   final String stored;
   final ValueChanged<String> onChanged;
 
@@ -86,9 +87,12 @@ class _SongFieldState extends State<SongField> {
   @override
   Widget build(BuildContext context) {
     final hasSong = widget.stored.isNotEmpty;
-    final label = !hasSong
-        ? "Device's alarm sound"
-        : (_pickedName ?? 'Your song');
+    // Nullable lookup: a host without the setting (a test, an old screen)
+    // still names the sound it will actually get.
+    final defaultLabel =
+        context.watch<DefaultRingSound?>()?.label ?? "Device's alarm sound";
+    final label =
+        !hasSong ? 'Default · $defaultLabel' : (_pickedName ?? 'Your song');
     return Row(
       children: [
         const Icon(Icons.music_note_rounded, size: 18, color: Colors.white70),
@@ -106,7 +110,7 @@ class _SongFieldState extends State<SongField> {
         if (hasSong)
           IconButton(
             key: const Key('song-field-clear'),
-            tooltip: "Use the device's alarm sound",
+            tooltip: 'Use the default ring sound',
             icon: const Icon(Icons.close_rounded, size: 18),
             onPressed: () {
               setState(() => _pickedName = null);
@@ -172,8 +176,8 @@ class ReminderStylePicker extends StatelessWidget {
         const SizedBox(height: AppSpacing.xs),
         Text(
           style.description,
-          style: AppTextStyles.bodySmall
-              .copyWith(color: AppColors.textSecondary),
+          style:
+              AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
         ),
         if (style == ReminderStyle.ring)
           SongField(

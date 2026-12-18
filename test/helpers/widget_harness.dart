@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:chronosky/features/alarm_audio/services/alarm_output.dart';
 import 'package:chronosky/features/alarms/services/alarm_scheduler_service.dart';
 import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
+import 'package:chronosky/features/alarm_audio/state/default_ring_sound.dart';
 import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
 import 'package:chronosky/features/purchases/services/receipt_capture.dart';
@@ -39,6 +40,7 @@ Future<void> pumpWithProviders(
   AlarmSchedulerService? alarmSchedulerService,
   PurchaseProvider? purchaseProvider,
   ReceiptCapture? receiptCapture,
+  DefaultRingSound? defaultRingSound,
   Size surfaceSize = const Size(1200, 900),
   bool reduceMotion = false,
 }) async {
@@ -51,6 +53,11 @@ Future<void> pumpWithProviders(
         // The sound pickers read this. Pointed at a temp directory so no test
         // reaches the real documents directory or writes outside its sandbox.
         Provider<AudioStore>.value(value: _inertAudioStore()),
+        // The Profile tab's ring-sound setting and every song field read
+        // this. The default is the device's sound, as on a fresh install.
+        ChangeNotifierProvider<DefaultRingSound>.value(
+          value: defaultRingSound ?? _inertDefaultRingSound(),
+        ),
         // The Returns tab offers receipt import. Inert unless a test supplies
         // a fake, so nothing reaches a real picker.
         Provider<ReceiptCapture>.value(
@@ -132,6 +139,13 @@ NotificationCoordinator _inertCoordinator() {
   );
   addTearDown(coordinator.dispose);
   return coordinator;
+}
+
+/// The device's alarm sound as the default, persisted nowhere.
+DefaultRingSound _inertDefaultRingSound() {
+  final sound = DefaultRingSound(logger: const NoOpLogger());
+  addTearDown(sound.dispose);
+  return sound;
 }
 
 /// Purchases over an empty in-memory store.

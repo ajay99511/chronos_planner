@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
 import 'package:chronosky/core/logger.dart';
@@ -156,6 +157,7 @@ void main() {
     ScheduledNotifier? withNotifier,
     AlarmRinger? withRinger,
     MockPreferenceRepository? withPrefs,
+    ValueListenable<String>? withDefaultSound,
     Duration retryBaseDelay = const Duration(milliseconds: 10),
   }) =>
       NotificationCoordinator(
@@ -167,6 +169,7 @@ void main() {
         logger: const NoOpLogger(),
         notifier: withNotifier ?? notifier,
         ringer: withRinger,
+        defaultRingSound: withDefaultSound,
         retryBaseDelay: retryBaseDelay,
       );
 
@@ -712,6 +715,84 @@ void main() {
       expect(ringer.syncCount, 0);
       expect(notifier.lastSynced.single.ownerId, 'alarm-1');
       expect(notifier.lastSynced.single.rings, isTrue);
+    });
+  });
+  group('the default ring sound', () {
+    test('fills in for an item that rings with no song of its own', () async {
+      final ringer = _FakeRinger();
+      final sound = ValueNotifier('sounds/default.mp3');
+      addTearDown(sound.dispose);
+      final subject = coordinator(withRinger: ringer, withDefaultSound: sound);
+      addTearDown(subject.dispose);
+
+      alarmStream.add([alarm(at: tomorrow().add(const Duration(hours: 7)))]);
+      await pumpEventQueue();
+
+      expect(ringer.lastSynced.single.soundPath, 'sounds/default.mp3');
+    });
+
+    test("never replaces an item's own song", () async {
+      final ringer = _FakeRinger();
+      final sound = ValueNotifier('sounds/default.mp3');
+      addTearDown(sound.dispose);
+      final subject = coordinator(withRinger: ringer, withDefaultSound: sound);
+      addTearDown(subject.dispose);
+
+      alarmStream.add([
+        alarm(at: tomorrow().add(const Duration(hours: 7)))
+            .copyWith(audioFilePath: 'sounds/mine.mp3'),
+      ]);
+      await pumpEventQueue();
+
+      expect(ringer.lastSynced.single.soundPath, 'sounds/mine.mp3');
+    });
+
+    test('changing it re-arms what follows it', () async {
+      final ringer = _FakeRinger();
+      final sound = ValueNotifier('');
+      addTearDown(sound.dispose);
+      final subject = coordinator(withRinger: ringer, withDefaultSound: sound);
+      addTearDown(subject.dispose);
+      alarmStream.add([alarm(at: tomorrow().add(const Duration(hours: 7)))]);
+      await pumpEventQueue();
+      expect(
+        ringer.lastSynced.single.soundPath,
+        '',
+        reason: "empty default: the device's alarm sound",
+      );
+
+      sound.value = 'sounds/new.mp3';
+      await pumpEventQueue();
+
+      expect(ringer.lastSynced.single.soundPath, 'sounds/new.mp3');
+    });
+
+    test('plain notifications are left alone', () async {
+      final sound = ValueNotifier('sounds/default.mp3');
+      addTearDown(sound.dispose);
+      final subject =
+          coordinator(withRinger: _FakeRinger(), withDefaultSound: sound);
+      addTearDown(subject.dispose);
+
+      scheduleStream.add([dayWithReminder()]);
+      await pumpEventQueue();
+
+      expect(notifier.lastSynced.single.soundPath, '');
+    });
+
+    test('dispose stops following it', () async {
+      final sound = ValueNotifier('');
+      addTearDown(sound.dispose);
+      final ringer = _FakeRinger();
+      final subject = coordinator(withRinger: ringer, withDefaultSound: sound);
+      await pumpEventQueue();
+      subject.dispose();
+      final before = ringer.syncCount;
+
+      sound.value = 'sounds/new.mp3';
+      await pumpEventQueue();
+
+      expect(ringer.syncCount, before);
     });
   });
 }
