@@ -22,7 +22,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Returns #amp; warranties<br/><small>18 files · 12 tests</small>"]
+    purchases["Receipts (returns #amp; warranties)<br/><small>18 files · 13 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>8 files · 5 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -91,7 +91,7 @@ _Grey = foundation and shell. Arrows **into** foundation are omitted because eve
 |---|---|---|
 | **Plan the week** | Time-blocking -- deciding what happens when, and reusing good days. | [Rolling-week schedule](#schedule), [WorkPlans (templates)](#work-plans) |
 | **Get it done** | Capturing and executing work in the moment -- notes, checklists, timers, alarms, focus. | [Workspace (notes, checklists, items)](#workspace), [Countdown timers](#timers), [Alarms & the Alarms list](#alarms), [Alarm & timer sound](#alarm-audio), [Focus mode](#focus-mode) |
-| **Be reminded** | Reaching the user at the right time with the app closed. Fails silently, so it is the riskiest area. | [Per-task reminders](#task-reminders), [Returns & warranties](#purchases), [Notification delivery & tones](#notifications) |
+| **Be reminded** | Reaching the user at the right time with the app closed. Fails silently, so it is the riskiest area. | [Per-task reminders](#task-reminders), [Receipts (returns & warranties)](#purchases), [Notification delivery & tones](#notifications) |
 | **Reflect** | Turning what happened into insight that improves the next plan. | [Insights & energy peaks](#analytics) |
 | **Configure** | User preferences and first-run content. | [Profile & settings](#settings), [Sample content](#demo-data) |
 | **Foundation** | Cross-cutting infrastructure every feature may use. Not user-facing. | [App shell & composition](#app-shell), [Local persistence](#persistence), [Core utilities](#core), [Design system & accessibility](#design-system), [Domain vocabulary](#domain), [Developer tooling](#dev-tooling) |
@@ -322,18 +322,18 @@ A scheduled task or plan task can remind a chosen lead time before it starts (at
 </details>
 
 <a id="purchases"></a>
-### Returns & warranties
+### Receipts (returns & warranties)
 
 `purchases` · Be reminded · feature · **stable**
 
-Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify. Add from a receipt: scan a paper receipt or pick a photo (on-device OCR, Android and iOS), import a PDF (scanned or image-only PDFs are OCR'd too), or paste an order email or page; per-retailer templates over one shared engine; a review screen shows the detected store, dates, each item's printed return date and the typical window, and nothing is saved until confirmed. Live deadlines also show as read-only chips on their day in the schedule, through the schedule's ScheduleDeadlines seam.
+The Receipts tab. Track what you bought against its return window and warranty. A receipt can hold several items (shared receipt id, schema v15), shown under one header with the store, date, order number, item count and total; each item keeps its own date, window, warranty and status, plus an optional quantity and line price. "Add another" after saving, or the header's add button, adds the next item to the same receipt. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify. Add from a receipt: scan a paper receipt or pick a photo (on-device OCR, Android and iOS), import a PDF (scanned or image-only PDFs are OCR'd too), or paste an order email or page; per-retailer templates over one shared engine; a review screen shows the detected store, dates, each item's printed return date and the typical window, and nothing is saved until confirmed. Live deadlines also show as read-only chips on their day in the schedule, through the schedule's ScheduleDeadlines seam.
 
-- **Where users meet it:** Returns tab; deadline chips on the schedule
+- **Where users meet it:** Receipts tab; deadline chips on the schedule
 - **Depends on:** [`demo-data`](#demo-data), [`notifications`](#notifications), [`schedule`](#schedule)
 - **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md)
-- **Risk:** Table, column and status names ship to devices (schema v13); renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
+- **Risk:** Table, column and status names ship to devices (schema v13, receipt columns v15) -- the tab says Receipts but code and storage stay `purchases`; renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
-<details><summary>18 source · 12 test · 2 asset files</summary>
+<details><summary>18 source · 13 test · 2 asset files</summary>
 
 - [`lib/features/purchases/data/demo_purchases.dart`](../../lib/features/purchases/data/demo_purchases.dart)
 - [`lib/features/purchases/data/local_purchase_repository.dart`](../../lib/features/purchases/data/local_purchase_repository.dart)
@@ -362,6 +362,7 @@ Track what you bought against its return window and warranty. Add an item with j
 - 🧪 [`test/features/purchases/receipts/receipt_parser_test.dart`](../../test/features/purchases/receipts/receipt_parser_test.dart)
 - 🧪 [`test/features/purchases/services/purchase_reminders_test.dart`](../../test/features/purchases/services/purchase_reminders_test.dart)
 - 🧪 [`test/features/purchases/services/purchase_schedule_deadlines_test.dart`](../../test/features/purchases/services/purchase_schedule_deadlines_test.dart)
+- 🧪 [`test/features/purchases/ui/parse_price_cents_test.dart`](../../test/features/purchases/ui/parse_price_cents_test.dart)
 - 🧪 [`test/features/purchases/ui/purchases_view_test.dart`](../../test/features/purchases/ui/purchases_view_test.dart)
 - 🧪 [`test/features/purchases/ui/receipt_import_sheet_test.dart`](../../test/features/purchases/ui/receipt_import_sheet_test.dart)
 - 🧪 [`test/features/purchases/ui/return_window_hint_test.dart`](../../test/features/purchases/ui/return_window_hint_test.dart)

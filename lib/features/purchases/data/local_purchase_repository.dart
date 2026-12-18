@@ -55,6 +55,9 @@ class LocalPurchaseRepository implements PurchaseRepository {
         returnWindowDays: p.returnWindowDays,
         warrantyMonths: p.warrantyMonths,
         returnLeadDays: p.returnLeadDays,
+        orderNumber: p.orderNumber,
+        quantity: p.quantity,
+        priceCents: p.priceCents,
       );
 
   /// Maps a row, or returns null for one whose date cannot be read.
@@ -78,6 +81,10 @@ class LocalPurchaseRepository implements PurchaseRepository {
       remindersEnabled: row.remindersEnabled,
       returnLeadDays: row.returnLeadDays,
       isDemo: row.isDemo,
+      receiptId: row.receiptId,
+      orderNumber: row.orderNumber,
+      quantity: row.quantity,
+      priceCents: row.priceCents,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     );
@@ -95,6 +102,10 @@ class LocalPurchaseRepository implements PurchaseRepository {
         remindersEnabled: Value(p.remindersEnabled),
         returnLeadDays: Value(p.returnLeadDays),
         isDemo: Value(p.isDemo),
+        receiptId: Value(p.receiptId),
+        orderNumber: Value(p.orderNumber),
+        quantity: Value(p.quantity),
+        priceCents: Value(p.priceCents),
         createdAt: Value(p.createdAt),
         updatedAt: Value(p.updatedAt),
       );

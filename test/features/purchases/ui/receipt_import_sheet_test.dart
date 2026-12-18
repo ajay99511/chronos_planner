@@ -141,12 +141,12 @@ void main() {
     await pasteAndRead(tester, _amazonEmail);
 
     expect(find.byType(ReceiptReviewScreen), findsOneWidget);
-    expect(find.text('Add 2 purchases'), findsOneWidget);
+    expect(find.text('Add 2 items'), findsOneWidget);
 
     await save(tester);
 
     expect(find.byType(ReceiptReviewScreen), findsNothing);
-    expect(find.text('Added 2 purchases.'), findsOneWidget);
+    expect(find.text('Added 2 items.'), findsOneWidget);
     final saved = {for (final p in repo.all) p.itemName: p};
     expect(saved.keys, {
       'Anker Nano Charger 30W USB-C',
@@ -156,7 +156,17 @@ void main() {
     expect(mouse.store, 'Amazon');
     expect(mouse.startDate, CalendarDate(2026, 11, 28));
     expect(mouse.returnWindowDays, 30, reason: "Amazon's typical window");
-    expect(mouse.notes, 'Order 112-4567890-1234567 · Qty 2 · \$198.00');
+    expect(mouse.notes, '', reason: 'receipt details have their own fields');
+    expect(mouse.orderNumber, '112-4567890-1234567');
+    expect(mouse.quantity, 2);
+    expect(mouse.priceCents, 19800);
+    final charger = saved['Anker Nano Charger 30W USB-C']!;
+    expect(charger.receiptId, isNotNull);
+    expect(
+      charger.receiptId,
+      mouse.receiptId,
+      reason: 'items from one receipt share its id',
+    );
     expect(mouse.remindersEnabled, isTrue);
   });
 
@@ -203,7 +213,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('receipt-item-0-selected')));
     await tester.pump();
-    expect(find.text('Add 1 purchase'), findsOneWidget);
+    expect(find.text('Add 1 item'), findsOneWidget);
 
     await save(tester);
 
@@ -247,7 +257,7 @@ void main() {
     await pasteAndRead(tester, _amazonEmail);
 
     expect(find.textContaining('Already in your list'), findsOneWidget);
-    expect(find.text('Add 1 purchase'), findsOneWidget);
+    expect(find.text('Add 1 item'), findsOneWidget);
 
     await save(tester);
     expect(repo.all, hasLength(2));

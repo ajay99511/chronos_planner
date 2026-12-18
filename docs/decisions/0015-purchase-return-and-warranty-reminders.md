@@ -123,3 +123,42 @@ reminder channel for the same tone. It is still **separate from the reminder
 channel**, so muting task reminders in Android's settings still cannot mute a
 return deadline. The never-released `chronos_deadlines_v1` is deleted on
 start-up.
+
+## Amendment (2026-12-18): Receipts, with several items each
+
+**Context.** Real receipts hold several products, and importing one made
+unrelated rows: the order number, quantity and price went into each item's
+notes as text. Users also call the screen what it holds — receipts.
+
+**Decision.**
+
+- **The tab is named Receipts.** Only what users see changes. The table,
+  columns, status values, notification kinds and channel id, the
+  `purchases` feature folder and the `Purchase` type keep their names: they
+  ship to devices or are code, and renaming them is cost without a user
+  benefit.
+- **A receipt is a group, not a table (schema v15).** Four additive,
+  defaulted columns on `purchases`: `receipt_id` (null means the item is a
+  receipt of its own; other items join it by pointing at its id),
+  `order_number`, `quantity` (1-999) and `price_cents`. Rejected: a
+  `receipts` parent table. Items from one order arrive on different days
+  and carry different printed return dates, so store and date stay per item
+  anyway; a parent row would need a foreign key that must not cascade, a
+  data migration of every existing row, and a second repository, all for
+  fields that are already per item. Grouping is derived (`groupByReceipt`).
+- **Price is the line price** (all units), because that is what receipts
+  print next to an item and what the parser reads. This reverses plan Q9's
+  "no price column": a receipt total is now something the screen shows. It
+  is still display-only; no reminder or deadline depends on it.
+- **Existing rows are untouched:** each stays its own receipt, its notes
+  unchanged. Old notes that hold "Order ... · Qty ..." are left as written;
+  guessing them back into columns could be wrong.
+- Status, reminders and deadlines stay **per item**, so one product can be
+  returned while another is kept.
+
+**Consequences.** The list shows a header only for a receipt of two or more
+items. Deleting the item whose id others point at leaves them grouped (the
+id is a key, not a reference). Editing the store or date of one item does
+not change its siblings; that is deliberate for split deliveries, and a
+"edit receipt" action can be added later if users want it.
+

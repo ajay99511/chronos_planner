@@ -5,25 +5,28 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/fake_purchase_repository.dart';
 
 void main() {
-  group('receiptItemNotes', () {
-    test('order, quantity and price, in that order', () {
-      expect(
-        receiptItemNotes(
-          orderNumber: '112-4567890-1234567',
-          quantity: 2,
-          priceCents: 19800,
-        ),
-        'Order 112-4567890-1234567 · Qty 2 · \$198.00',
-      );
+  group('receipt fields', () {
+    test('prices read as dollars, thousands grouped', () {
+      expect(formatPriceCents(1999), '\$19.99');
+      expect(formatPriceCents(129999), '\$1,299.99');
     });
 
-    test('a single item says no quantity, and missing parts are skipped', () {
-      expect(receiptItemNotes(priceCents: 1999), '\$19.99');
-      expect(receiptItemNotes(), '');
+    test('a misread quantity is clamped, not rejected', () {
+      expect(clampQuantity(0), 1);
+      expect(clampQuantity(2), 2);
+      expect(clampQuantity(1200), 999);
     });
 
-    test('thousands are grouped', () {
-      expect(receiptItemNotes(priceCents: 129999), '\$1,299.99');
+    test('an order number is trimmed to fit', () {
+      expect(fitOrderNumber(null), '');
+      expect(fitOrderNumber(' 112-45 '), '112-45');
+      expect(fitOrderNumber('x' * 80).length, 64);
+    });
+
+    test('an impossible price is dropped', () {
+      expect(fitPriceCents(1999), 1999);
+      expect(fitPriceCents(-1), isNull);
+      expect(fitPriceCents(100000001), isNull);
     });
   });
 

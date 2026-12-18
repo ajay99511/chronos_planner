@@ -6,7 +6,7 @@ import 'package:chronosky/core/result.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/features/purchases/data/purchase_repository.dart';
 
-/// State for the Returns tab: the purchases, and the writes made from it.
+/// State for the Receipts tab: the purchases, and the writes made from it.
 ///
 /// Holds them unsorted and unfiltered. Sort order depends on today's date and
 /// visibility on the demo switch, both of which the screen already knows, so

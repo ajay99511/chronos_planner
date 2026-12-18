@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
@@ -205,6 +206,9 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
     // Every purchase is built and validated before any is saved, so a bad
     // field never leaves half a receipt imported.
     final drafts = <Purchase>[];
+    // One receipt, so one shared id: the list shows its items together, and
+    // each still keeps its own date, window and status.
+    final receiptId = const Uuid().v4();
     for (final item in chosen) {
       final start = item.startOr(_date);
       final created = Purchase.create(
@@ -213,12 +217,11 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
         startDate: start,
         returnWindowDays: item.printedWindow(start) ?? window,
         warrantyMonths: warranty,
-        notes: receiptItemNotes(
-          orderNumber: widget.receipt.orderNumber,
-          quantity: item.quantity,
-          priceCents: item.priceCents,
-        ),
         remindersEnabled: _remindersEnabled,
+        receiptId: receiptId,
+        orderNumber: fitOrderNumber(widget.receipt.orderNumber),
+        quantity: clampQuantity(item.quantity),
+        priceCents: fitPriceCents(item.priceCents),
       );
       switch (created) {
         case Success(:final value):
@@ -467,8 +470,8 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                     onPressed: _saving || chosenCount == 0 ? null : _save,
                     child: Text(
                       chosenCount == 1
-                          ? 'Add 1 purchase'
-                          : 'Add $chosenCount purchases',
+                          ? 'Add 1 item'
+                          : 'Add $chosenCount items',
                     ),
                   ),
                 ],

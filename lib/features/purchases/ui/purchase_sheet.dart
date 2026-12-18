@@ -13,27 +13,39 @@ import 'package:chronosky/features/purchases/state/purchase_provider.dart';
 import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/design_system/neo_button.dart';
 
-/// Adds a purchase, or edits one.
+/// Adds an item from a receipt, or edits one.
 ///
 /// Built for the moment at the counter: only the item, the date and one of
 /// the two windows are needed, and the date starts at today. Everything else
 /// is optional and can be filled in later.
+///
+/// With [addingTo], the new item joins that item's receipt: the store, date,
+/// order number and windows start as the receipt's, so a second product is
+/// a name and a tap.
 class PurchaseSheet extends StatefulWidget {
-  const PurchaseSheet({super.key, this.editing, this.today});
+  const PurchaseSheet({super.key, this.editing, this.addingTo, this.today});
 
-  /// The purchase being edited, or null to add a new one.
+  /// The item being edited, or null to add a new one.
   final Purchase? editing;
+
+  /// An item on the receipt the new item joins; ignored when [editing].
+  final Purchase? addingTo;
 
   /// Overrides today's date; for tests.
   final CalendarDate? today;
 
-  /// Opens the sheet. Completes once it is closed.
-  static Future<void> show(BuildContext context, {Purchase? editing}) {
-    return showModalBottomSheet<void>(
+  /// Opens the sheet. Completes with the item added, or null when the sheet
+  /// was closed or an item was edited.
+  static Future<Purchase?> show(
+    BuildContext context, {
+    Purchase? editing,
+    Purchase? addingTo,
+  }) {
+    return showModalBottomSheet<Purchase>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PurchaseSheet(editing: editing),
+      builder: (_) => PurchaseSheet(editing: editing, addingTo: addingTo),
     );
   }
 
@@ -67,6 +79,9 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
   late final TextEditingController _window;
   late final TextEditingController _warranty;
   late final TextEditingController _notes;
+  late final TextEditingController _orderNumber;
+  late final TextEditingController _quantity;
+  late final TextEditingController _price;
   late CalendarDate _startDate;
   late bool _remindersEnabled;
   late int _leadDays;
@@ -74,26 +89,37 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
   bool _saving = false;
 
   bool get _isEditing => widget.editing != null;
+
+  /// The receipt a new item joins, or null.
+  Purchase? get _joining => _isEditing ? null : widget.addingTo;
   CalendarDate get _today => widget.today ?? CalendarDate.today();
 
   @override
   void initState() {
     super.initState();
     final p = widget.editing;
+    // Receipt-wide details come from the receipt being joined; the item's
+    // own (name, quantity, price, notes) start empty.
+    final base = p ?? _joining;
     _name = TextEditingController(text: p?.itemName ?? '');
-    _store = TextEditingController(text: p?.store ?? '');
-    // A new purchase starts with a 30-day window: the most common policy, and
-    // a prompt to check rather than a blank the user has to think about.
+    _store = TextEditingController(text: base?.store ?? '');
+    // A new item starts with a 30-day window: the most common policy, and a
+    // prompt to check rather than a blank the user has to think about.
     _window = TextEditingController(
-      text: p == null ? '30' : (p.returnWindowDays?.toString() ?? ''),
+      text: base == null ? '30' : (base.returnWindowDays?.toString() ?? ''),
     );
     _warranty = TextEditingController(
-      text: p?.warrantyMonths?.toString() ?? '',
+      text: base?.warrantyMonths?.toString() ?? '',
     );
     _notes = TextEditingController(text: p?.notes ?? '');
-    _startDate = p?.startDate ?? _today;
-    _remindersEnabled = p?.remindersEnabled ?? true;
-    _leadDays = p?.returnLeadDays ?? PurchaseLimits.defaultLeadDays;
+    _orderNumber = TextEditingController(text: base?.orderNumber ?? '');
+    _quantity = TextEditingController(text: '${p?.quantity ?? 1}');
+    _price = TextEditingController(
+      text: p?.priceCents == null ? '' : _formatCents(p!.priceCents!),
+    );
+    _startDate = base?.startDate ?? _today;
+    _remindersEnabled = base?.remindersEnabled ?? true;
+    _leadDays = base?.returnLeadDays ?? PurchaseLimits.defaultLeadDays;
   }
 
   /// Lead times offered for the first return nudge. A short list rather than
@@ -109,8 +135,16 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     _window.dispose();
     _warranty.dispose();
     _notes.dispose();
+    _orderNumber.dispose();
+    _quantity.dispose();
+    _price.dispose();
     super.dispose();
   }
+
+  /// Cents as the user would type them: `19.99`, or `20` for whole dollars.
+  static String _formatCents(int cents) => cents % 100 == 0
+      ? '${cents ~/ 100}'
+      : '${cents ~/ 100}.${(cents % 100).toString().padLeft(2, '0')}';
 
   /// Blank is "not tracked"; anything else must be a whole number, or the
   /// field is reported rather than silently dropped.
@@ -143,17 +177,23 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     if (_saving) return;
     final int? window;
     final int? warranty;
+    final int quantity;
+    final int? priceCents;
     try {
       window = _parseOptional(_window.text, 'Return window');
       warranty = _parseOptional(_warranty.text, 'Warranty');
+      quantity = _parseOptional(_quantity.text, 'Quantity') ?? 1;
+      priceCents = parsePriceCents(_price.text);
     } on FormatException catch (e) {
       setState(() => _error = e.message);
       return;
     }
+    final orderNumber = _orderNumber.text.trim();
 
     final provider = context.read<PurchaseProvider>();
     final editing = widget.editing;
     final Result<void> result;
+    Purchase? added;
     setState(() {
       _saving = true;
       _error = null;
@@ -169,7 +209,12 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
         notes: _notes.text.trim(),
         remindersEnabled: _remindersEnabled,
         returnLeadDays: _leadDays,
+        receiptId: _joining?.receiptKey,
+        orderNumber: orderNumber,
+        quantity: quantity,
+        priceCents: priceCents,
       );
+      if (created case Success(:final value)) added = value;
       result = switch (created) {
         Success(:final value) => await provider.add(value),
         Failure(:final failure) => Failure(failure),
@@ -182,6 +227,9 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
         returnWindowDays: window,
         warrantyMonths: warranty,
         returnLeadDays: _leadDays,
+        orderNumber: orderNumber,
+        quantity: quantity,
+        priceCents: priceCents,
       );
       result = invalid != null
           ? Failure(invalid)
@@ -195,6 +243,9 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                 notes: _notes.text.trim(),
                 remindersEnabled: _remindersEnabled,
                 returnLeadDays: _leadDays,
+                orderNumber: orderNumber,
+                quantity: quantity,
+                priceCents: () => priceCents,
               ),
             );
     }
@@ -204,7 +255,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
       case Success():
         final coordinator = context.read<NotificationCoordinator>();
         final messenger = ScaffoldMessenger.of(context);
-        Navigator.of(context).pop();
+        Navigator.of(context).pop(added);
         if (_remindersEnabled) {
           await PurchaseSheet.confirmReminderDelivery(coordinator, messenger);
         }
@@ -261,7 +312,11 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                   children: [
                     Expanded(
                       child: Text(
-                        _isEditing ? 'Edit purchase' : 'New purchase',
+                        _isEditing
+                            ? 'Edit item'
+                            : _joining != null
+                                ? 'Add to this receipt'
+                                : 'New receipt',
                         style: AppTextStyles.heading3,
                       ),
                     ),
@@ -281,6 +336,42 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                   maxLength: PurchaseLimits.maxItemName,
                   decoration: _field('Item', hint: 'e.g. Headphones'),
                 ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('purchase-quantity'),
+                        controller: _quantity,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(3),
+                        ],
+                        decoration: _field('Qty'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        key: const Key('purchase-price'),
+                        controller: _price,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                        ],
+                        decoration: _field(
+                          'Price paid (optional)',
+                          hint: 'e.g. 49.99',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
                 const SizedBox(height: AppSpacing.sm),
                 TextField(
                   key: const Key('purchase-store'),
@@ -288,6 +379,12 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                   textCapitalization: TextCapitalization.words,
                   maxLength: PurchaseLimits.maxStore,
                   decoration: _field('Store (optional)'),
+                ),
+                TextField(
+                  key: const Key('purchase-order'),
+                  controller: _orderNumber,
+                  maxLength: PurchaseLimits.maxOrderNumber,
+                  decoration: _field('Order or receipt number (optional)'),
                 ),
                 _StorePresets(
                   onPicked: (preset) => setState(() {
@@ -378,7 +475,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                   maxLength: PurchaseLimits.maxNotes,
                   decoration: _field(
                     'Notes (optional)',
-                    hint: 'Order number, size, where the receipt is',
+                    hint: 'Size, colour, where the receipt is',
                   ),
                 ),
                 if (_error != null) ...[
@@ -395,13 +492,13 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                 const SizedBox(height: AppSpacing.lg),
                 Semantics(
                   button: true,
-                  label: _isEditing ? 'Save changes' : 'Add purchase',
+                  label: _isEditing ? 'Save changes' : 'Add item',
                   excludeSemantics: true,
                   child: NeoButton(
                     key: const Key('purchase-save'),
                     onPressed: _saving ? null : _save,
                     child: Text(
-                      _isEditing ? 'Save changes' : 'Add purchase',
+                      _isEditing ? 'Save changes' : 'Add item',
                       style: AppTextStyles.button,
                     ),
                   ),
@@ -458,6 +555,23 @@ class _StorePresets extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A typed price in cents: blank is "not recorded"; `49.99`, `49,99`,
+/// `1,299.99` and `$49` all read, and anything else is reported rather than
+/// dropped. A comma is a decimal point only when there is no point.
+int? parsePriceCents(String raw) {
+  var text = raw.trim().replaceAll(r'$', '');
+  text = text.contains('.')
+      ? text.replaceAll(',', '')
+      : text.replaceAll(',', '.');
+  if (text.isEmpty) return null;
+  final m = RegExp(r'^(\d{1,7})(?:\.(\d{1,2}))?$').firstMatch(text);
+  if (m == null) {
+    throw const FormatException('Price must be an amount like 49.99.');
+  }
+  final cents = (m.group(2) ?? '0').padRight(2, '0');
+  return int.parse(m.group(1)!) * 100 + int.parse(cents);
 }
 
 /// The helper line under the return-window field, recomputed as the user

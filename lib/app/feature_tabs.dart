@@ -47,9 +47,9 @@ const List<FeatureTab> appFeatureTabs = [
     screen: WorkPlansView(),
   ),
   FeatureTab(
-    icon: Icons.assignment_return_outlined,
-    label: 'Returns',
-    compactLabel: 'Returns',
+    icon: Icons.receipt_long_outlined,
+    label: 'Receipts',
+    compactLabel: 'Receipts',
     screen: PurchasesView(),
   ),
   FeatureTab(

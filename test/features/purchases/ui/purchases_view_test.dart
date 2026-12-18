@@ -142,7 +142,7 @@ void main() {
 
     await tester.tap(find.text('Headphones'));
     await tester.pumpAndSettle();
-    expect(find.text('Edit purchase'), findsOneWidget);
+    expect(find.text('Edit item'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('purchase-window')), '60');
     await tester.ensureVisible(find.byKey(const Key('purchase-save')));
     await tester.tap(find.byKey(const Key('purchase-save')));
@@ -357,5 +357,104 @@ void main() {
     // re-read the date rather than holding the old build.
     final after = tester.widget<Text>(find.text('21 days left to return'));
     expect(identical(before, after), isFalse);
+  });
+
+  group('receipts with several items', () {
+    testWidgets('show under one header with the count and total',
+        (tester) async {
+      await pump(
+        tester,
+        purchases: [
+          purchaseFixture(
+            id: 'a',
+            itemName: 'Charger',
+            receiptId: 'r',
+            priceCents: 2599,
+            orderNumber: '112-4',
+          ),
+          purchaseFixture(
+            id: 'b',
+            itemName: 'Mouse',
+            receiptId: 'r',
+            quantity: 2,
+            priceCents: 19800,
+          ),
+          purchaseFixture(id: 'solo', itemName: 'Kettle', store: 'Target'),
+        ],
+      );
+
+      expect(find.byKey(const ValueKey('receipt-r')), findsOneWidget);
+      expect(
+        find.textContaining('3 items · \$223.99 · Order 112-4'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Qty 2 · \$198.00'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('receipt-solo')),
+        findsNothing,
+        reason: 'a single item needs no header',
+      );
+    });
+
+    testWidgets("the header's add button joins the new item to the receipt",
+        (tester) async {
+      final repo = await pump(
+        tester,
+        purchases: [
+          purchaseFixture(id: 'a', itemName: 'Charger', receiptId: 'r'),
+          purchaseFixture(id: 'b', itemName: 'Mouse', receiptId: 'r'),
+        ],
+      );
+
+      await tester.tap(find.byKey(const ValueKey('receipt-add-r')));
+      await tester.pumpAndSettle();
+      expect(find.text('Add to this receipt'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('purchase-store')))
+            .controller!
+            .text,
+        'Amazon',
+        reason: 'the receipt-wide details carry over',
+      );
+
+      await tester.enterText(find.byKey(const Key('purchase-name')), 'Cable');
+      await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+      await tester.tap(find.byKey(const Key('purchase-save')));
+      await tester.pumpAndSettle();
+
+      final cable = repo.all.singleWhere((p) => p.itemName == 'Cable');
+      expect(cable.receiptKey, 'r');
+    });
+
+    testWidgets('after adding an item, "Add another" continues the receipt',
+        (tester) async {
+      final repo = await pump(tester);
+
+      await tester.tap(find.byKey(const Key('add-purchase')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('purchase-name')), 'Kettle');
+      await tester.enterText(find.byKey(const Key('purchase-quantity')), '2');
+      await tester.enterText(find.byKey(const Key('purchase-price')), '39.50');
+      await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+      await tester.tap(find.byKey(const Key('purchase-save')));
+      await tester.pumpAndSettle();
+
+      final kettle = repo.all.single;
+      expect(kettle.quantity, 2);
+      expect(kettle.priceCents, 3950);
+
+      await tester.tap(find.byKey(const Key('add-another-item')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('purchase-name')), 'Mugs');
+      await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+      await tester.tap(find.byKey(const Key('purchase-save')));
+      await tester.pumpAndSettle();
+
+      final mugs = repo.all.singleWhere((p) => p.itemName == 'Mugs');
+      expect(mugs.receiptKey, kettle.receiptKey);
+      expect(find.text('Kettle'), findsOneWidget);
+      expect(find.text('Mugs'), findsOneWidget);
+    });
   });
 }

@@ -229,4 +229,103 @@ void main() {
       );
     });
   });
+
+  group('receipt fields', () {
+    ValidationFailure? check({
+      String orderNumber = '',
+      int quantity = 1,
+      int? priceCents,
+    }) =>
+        validatePurchaseFields(
+          itemName: 'Mug',
+          store: '',
+          notes: '',
+          returnWindowDays: 30,
+          warrantyMonths: null,
+          returnLeadDays: 3,
+          orderNumber: orderNumber,
+          quantity: quantity,
+          priceCents: priceCents,
+        );
+
+    test('accept the ordinary and reject the impossible', () {
+      expect(
+        check(quantity: 2, priceCents: 1999, orderNumber: '112-4'),
+        isNull,
+      );
+      expect(check(priceCents: 0), isNull, reason: 'a free item is real');
+      expect(check(quantity: 0), isNotNull);
+      expect(check(quantity: 1000), isNotNull);
+      expect(check(priceCents: -1), isNotNull);
+      expect(check(orderNumber: 'x' * 65), isNotNull);
+    });
+
+    test('an item with no receipt id is a receipt of its own', () {
+      expect(purchaseFixture(id: 'a').receiptKey, 'a');
+      expect(purchaseFixture(id: 'b', receiptId: 'r').receiptKey, 'r');
+    });
+
+    test('create trims the order number and keeps the receipt id', () {
+      final created = Purchase.create(
+        itemName: 'Mug',
+        startDate: dec1,
+        returnWindowDays: 30,
+        receiptId: 'r-1',
+        orderNumber: ' 112-4 ',
+        quantity: 2,
+        priceCents: 1500,
+      );
+      final p = (created as Success<Purchase>).value;
+      expect(p.receiptId, 'r-1');
+      expect(p.orderNumber, '112-4');
+      expect(p.quantity, 2);
+      expect(p.priceCents, 1500);
+    });
+  });
+
+  group('groupByReceipt', () {
+    test('keeps list order, and gathers a receipt where it first appears',
+        () {
+      final groups = groupByReceipt([
+        purchaseFixture(id: 'a', receiptId: 'r'),
+        purchaseFixture(id: 'solo'),
+        purchaseFixture(id: 'b', receiptId: 'r'),
+      ]);
+      expect(
+        groups.map((g) => g.items.map((p) => p.id).toList()),
+        [
+          ['a', 'b'],
+          ['solo'],
+        ],
+      );
+    });
+
+    test('an item joining another by its id groups with it', () {
+      final groups = groupByReceipt([
+        purchaseFixture(id: 'first'),
+        purchaseFixture(id: 'second', receiptId: 'first'),
+      ]);
+      expect(groups.single.items, hasLength(2));
+    });
+
+    test('totals priced lines, counts units, and says when it is partial',
+        () {
+      final group = ReceiptGroup([
+        purchaseFixture(id: 'a', quantity: 2, priceCents: 1000),
+        purchaseFixture(id: 'b', priceCents: 550, orderNumber: 'O-1'),
+        purchaseFixture(id: 'c', startDate: CalendarDate(2026, 11, 30)),
+      ]);
+      expect(group.totalCents, 1550, reason: 'line prices, not unit prices');
+      expect(group.totalIsPartial, isTrue);
+      expect(group.unitCount, 4);
+      expect(group.orderNumber, 'O-1');
+      expect(group.date, CalendarDate(2026, 11, 30));
+    });
+
+    test('has no total when nothing is priced', () {
+      final group = ReceiptGroup([purchaseFixture()]);
+      expect(group.totalCents, isNull);
+      expect(group.totalIsPartial, isFalse);
+    });
+  });
 }

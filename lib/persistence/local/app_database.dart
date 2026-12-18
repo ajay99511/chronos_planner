@@ -49,6 +49,10 @@ part 'app_database.g.dart';
 ///   tasks, and `repeatDays`/`timerEndsAt`/`timerRemainingSeconds` to todo
 ///   items (ADR 0017). Additive and defaulted, added at the top of
 ///   [migration] with v11 and v12
+/// - **v14→v15**: Added `receiptId`, `orderNumber`, `quantity` and
+///   `priceCents` to purchases, so one receipt can hold several products
+///   (ADR 0015 amendment). Additive; placed after the v13 step that creates
+///   the table
 ///
 /// ## Tables:
 /// | Table | Purpose |
@@ -59,7 +63,7 @@ part 'app_database.g.dart';
 /// | [TemplateTasks] | Tasks belonging to templates |
 /// | [Preferences] | Key-value store |
 /// | [TodoItems] | Standalone todo tasks |
-/// | [Purchases] | Return windows and warranties |
+/// | [Purchases] | Receipt items: return windows and warranties |
 ///
 /// ## Usage:
 /// ```dart
@@ -112,7 +116,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   /// Tables whose child rows could be orphaned while foreign keys were off,
   /// paired with the parent they must reference.
@@ -753,6 +757,32 @@ class AppDatabase extends _$AppDatabase {
             if (existing.read<int>('cnt') == 0) {
               await m.createTable(purchases);
             }
+          }
+          if (from < 15) {
+            // Receipts with several products (ADR 0015 amendment). After the
+            // v13 step, not with the columns at the top: nothing rebuilds
+            // `purchases`, and a table the v13 step just created already has
+            // these columns, which the existence check skips. Column-level
+            // CHECKs, as an ALTER cannot add table ones; they state the same
+            // rules as tables.dart.
+            await _addColumnIfMissing('purchases', 'receipt_id', 'TEXT NULL');
+            await _addColumnIfMissing(
+              'purchases',
+              'order_number',
+              "TEXT NOT NULL DEFAULT '' CHECK (length(order_number) <= 64)",
+            );
+            await _addColumnIfMissing(
+              'purchases',
+              'quantity',
+              'INTEGER NOT NULL DEFAULT 1 CHECK (quantity BETWEEN 1 AND 999)',
+            );
+            await _addColumnIfMissing(
+              'purchases',
+              'price_cents',
+              'INTEGER NULL '
+                  'CHECK (price_cents IS NULL '
+                  'OR price_cents BETWEEN 0 AND 100000000)',
+            );
           }
         },
       );

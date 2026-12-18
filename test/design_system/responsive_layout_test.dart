@@ -57,7 +57,7 @@ void main() {
     'App shell': () => const ChronosHome(),
     'Schedule': () => const ScheduleView(),
     'WorkPlans': () => const WorkPlansView(),
-    'Returns': () => const PurchasesView(),
+    'Receipts': () => const PurchasesView(),
     // Pushed from Profile rather than a tab, but still a full screen.
     'Insights': () => const InsightsScreen(),
     'Tasks': () => const TodoListView(),

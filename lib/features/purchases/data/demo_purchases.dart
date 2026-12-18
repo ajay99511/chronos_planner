@@ -13,7 +13,7 @@ import 'package:chronosky/domain/calendar_date.dart';
 /// upgrades ever sees these.
 const String demoPurchasesSeededPrefKey = 'demo_purchases_seeded';
 
-/// Sample purchases for the Returns tab, dated relative to [today] so the
+/// Sample purchases for the Receipts tab, dated relative to [today] so the
 /// list shows live countdowns on the day it is first opened.
 ///
 /// They age like real purchases and drift into Closed over the following
@@ -26,6 +26,9 @@ const String demoPurchasesSeededPrefKey = 'demo_purchases_seeded';
 List<Purchase> demoPurchases(CalendarDate today) {
   const uuid = Uuid();
   final stamp = DateTime.now();
+  // The Amazon order holds two items, so a first look at the tab shows what
+  // a receipt of several products looks like.
+  final amazonOrder = uuid.v4();
   Purchase sample({
     required String item,
     required String store,
@@ -34,6 +37,10 @@ List<Purchase> demoPurchases(CalendarDate today) {
     int? warranty,
     String notes = '',
     PurchaseStatus status = PurchaseStatus.open,
+    String? receiptId,
+    String orderNumber = '',
+    int quantity = 1,
+    int? priceCents,
   }) =>
       Purchase(
         id: uuid.v4(),
@@ -46,6 +53,10 @@ List<Purchase> demoPurchases(CalendarDate today) {
         status: status,
         remindersEnabled: false,
         isDemo: true,
+        receiptId: receiptId,
+        orderNumber: orderNumber,
+        quantity: quantity,
+        priceCents: priceCents,
         createdAt: stamp,
         updatedAt: stamp,
       );
@@ -57,7 +68,20 @@ List<Purchase> demoPurchases(CalendarDate today) {
       daysAgo: 26,
       window: 30,
       warranty: 12,
-      notes: 'Order 112-4471. Box is in the hall closet.',
+      notes: 'Box is in the hall closet.',
+      receiptId: amazonOrder,
+      orderNumber: '112-4471',
+      priceCents: 7999,
+    ),
+    sample(
+      item: 'USB-C cables',
+      store: 'Amazon',
+      daysAgo: 26,
+      window: 30,
+      receiptId: amazonOrder,
+      orderNumber: '112-4471',
+      quantity: 2,
+      priceCents: 1798,
     ),
     sample(
       item: 'Winter jacket',

@@ -52,7 +52,7 @@ abstract interface class ScheduleDeadlines {
 /// Read-only chips for the deadlines on [date]. Nothing when there are none,
 /// or when no [ScheduleDeadlines] is registered.
 ///
-/// Read-only on purpose: a deadline is acted on where it lives (the Returns
+/// Read-only on purpose: a deadline is acted on where it lives (the Receipts
 /// tab). Here it only has to be seen while the day is being planned.
 class DeadlineChips extends StatelessWidget {
   const DeadlineChips({super.key, required this.date, this.centered = false});

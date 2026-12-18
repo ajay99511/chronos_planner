@@ -213,6 +213,10 @@ class AppStrings {
   /// Confirms a deletion and anchors the undo beside it.
   static String deletedPurchase(String itemName) => 'Deleted "$itemName"';
 
+  /// How many items a receipt holds, counting units: "1 item", "3 items".
+  static String receiptItemCount(int count) =>
+      count == 1 ? '1 item' : '$count items';
+
   /// Screen-reader label for one purchase row: what, where, and the status
   /// line, in one utterance rather than three separate stops.
   static String purchaseRowLabel({

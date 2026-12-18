@@ -3335,6 +3335,34 @@ class $PurchasesTable extends Purchases
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('CHECK ("is_demo" IN (0, 1))'),
       defaultValue: const Constant(false));
+  static const VerificationMeta _receiptIdMeta =
+      const VerificationMeta('receiptId');
+  @override
+  late final GeneratedColumn<String> receiptId = GeneratedColumn<String>(
+      'receipt_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _orderNumberMeta =
+      const VerificationMeta('orderNumber');
+  @override
+  late final GeneratedColumn<String> orderNumber = GeneratedColumn<String>(
+      'order_number', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _quantityMeta =
+      const VerificationMeta('quantity');
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+      'quantity', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  static const VerificationMeta _priceCentsMeta =
+      const VerificationMeta('priceCents');
+  @override
+  late final GeneratedColumn<int> priceCents = GeneratedColumn<int>(
+      'price_cents', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -3349,7 +3377,11 @@ class $PurchasesTable extends Purchases
         returnLeadDays,
         createdAt,
         updatedAt,
-        isDemo
+        isDemo,
+        receiptId,
+        orderNumber,
+        quantity,
+        priceCents
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3426,6 +3458,26 @@ class $PurchasesTable extends Purchases
       context.handle(_isDemoMeta,
           isDemo.isAcceptableOrUnknown(data['is_demo']!, _isDemoMeta));
     }
+    if (data.containsKey('receipt_id')) {
+      context.handle(_receiptIdMeta,
+          receiptId.isAcceptableOrUnknown(data['receipt_id']!, _receiptIdMeta));
+    }
+    if (data.containsKey('order_number')) {
+      context.handle(
+          _orderNumberMeta,
+          orderNumber.isAcceptableOrUnknown(
+              data['order_number']!, _orderNumberMeta));
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(_quantityMeta,
+          quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta));
+    }
+    if (data.containsKey('price_cents')) {
+      context.handle(
+          _priceCentsMeta,
+          priceCents.isAcceptableOrUnknown(
+              data['price_cents']!, _priceCentsMeta));
+    }
     return context;
   }
 
@@ -3461,6 +3513,14 @@ class $PurchasesTable extends Purchases
           .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
       isDemo: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_demo'])!,
+      receiptId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}receipt_id']),
+      orderNumber: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}order_number'])!,
+      quantity: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}quantity'])!,
+      priceCents: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}price_cents']),
     );
   }
 
@@ -3497,6 +3557,20 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isDemo;
+
+  /// v15: the receipt this item shares with others; null for an item that
+  /// is its own receipt. Not a foreign key: a receipt is the group, not a
+  /// row, so deleting the first item must not take the others with it.
+  final String? receiptId;
+
+  /// v15: the retailer's order or receipt number.
+  final String orderNumber;
+
+  /// v15: units bought of this product.
+  final int quantity;
+
+  /// v15: price of one unit in cents; null when not recorded.
+  final int? priceCents;
   const PurchaseRow(
       {required this.id,
       required this.itemName,
@@ -3510,7 +3584,11 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       required this.returnLeadDays,
       required this.createdAt,
       required this.updatedAt,
-      required this.isDemo});
+      required this.isDemo,
+      this.receiptId,
+      required this.orderNumber,
+      required this.quantity,
+      this.priceCents});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3531,6 +3609,14 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     map['is_demo'] = Variable<bool>(isDemo);
+    if (!nullToAbsent || receiptId != null) {
+      map['receipt_id'] = Variable<String>(receiptId);
+    }
+    map['order_number'] = Variable<String>(orderNumber);
+    map['quantity'] = Variable<int>(quantity);
+    if (!nullToAbsent || priceCents != null) {
+      map['price_cents'] = Variable<int>(priceCents);
+    }
     return map;
   }
 
@@ -3553,6 +3639,14 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       isDemo: Value(isDemo),
+      receiptId: receiptId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receiptId),
+      orderNumber: Value(orderNumber),
+      quantity: Value(quantity),
+      priceCents: priceCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(priceCents),
     );
   }
 
@@ -3573,6 +3667,10 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       isDemo: serializer.fromJson<bool>(json['isDemo']),
+      receiptId: serializer.fromJson<String?>(json['receiptId']),
+      orderNumber: serializer.fromJson<String>(json['orderNumber']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      priceCents: serializer.fromJson<int?>(json['priceCents']),
     );
   }
   @override
@@ -3592,6 +3690,10 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'isDemo': serializer.toJson<bool>(isDemo),
+      'receiptId': serializer.toJson<String?>(receiptId),
+      'orderNumber': serializer.toJson<String>(orderNumber),
+      'quantity': serializer.toJson<int>(quantity),
+      'priceCents': serializer.toJson<int?>(priceCents),
     };
   }
 
@@ -3608,7 +3710,11 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
           int? returnLeadDays,
           DateTime? createdAt,
           DateTime? updatedAt,
-          bool? isDemo}) =>
+          bool? isDemo,
+          Value<String?> receiptId = const Value.absent(),
+          String? orderNumber,
+          int? quantity,
+          Value<int?> priceCents = const Value.absent()}) =>
       PurchaseRow(
         id: id ?? this.id,
         itemName: itemName ?? this.itemName,
@@ -3626,6 +3732,10 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         isDemo: isDemo ?? this.isDemo,
+        receiptId: receiptId.present ? receiptId.value : this.receiptId,
+        orderNumber: orderNumber ?? this.orderNumber,
+        quantity: quantity ?? this.quantity,
+        priceCents: priceCents.present ? priceCents.value : this.priceCents,
       );
   PurchaseRow copyWithCompanion(PurchasesCompanion data) {
     return PurchaseRow(
@@ -3650,6 +3760,12 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isDemo: data.isDemo.present ? data.isDemo.value : this.isDemo,
+      receiptId: data.receiptId.present ? data.receiptId.value : this.receiptId,
+      orderNumber:
+          data.orderNumber.present ? data.orderNumber.value : this.orderNumber,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      priceCents:
+          data.priceCents.present ? data.priceCents.value : this.priceCents,
     );
   }
 
@@ -3668,7 +3784,11 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
           ..write('returnLeadDays: $returnLeadDays, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('isDemo: $isDemo')
+          ..write('isDemo: $isDemo, ')
+          ..write('receiptId: $receiptId, ')
+          ..write('orderNumber: $orderNumber, ')
+          ..write('quantity: $quantity, ')
+          ..write('priceCents: $priceCents')
           ..write(')'))
         .toString();
   }
@@ -3687,7 +3807,11 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       returnLeadDays,
       createdAt,
       updatedAt,
-      isDemo);
+      isDemo,
+      receiptId,
+      orderNumber,
+      quantity,
+      priceCents);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3704,7 +3828,11 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
           other.returnLeadDays == this.returnLeadDays &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
-          other.isDemo == this.isDemo);
+          other.isDemo == this.isDemo &&
+          other.receiptId == this.receiptId &&
+          other.orderNumber == this.orderNumber &&
+          other.quantity == this.quantity &&
+          other.priceCents == this.priceCents);
 }
 
 class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
@@ -3721,6 +3849,10 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<bool> isDemo;
+  final Value<String?> receiptId;
+  final Value<String> orderNumber;
+  final Value<int> quantity;
+  final Value<int?> priceCents;
   final Value<int> rowid;
   const PurchasesCompanion({
     this.id = const Value.absent(),
@@ -3736,6 +3868,10 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDemo = const Value.absent(),
+    this.receiptId = const Value.absent(),
+    this.orderNumber = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.priceCents = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PurchasesCompanion.insert({
@@ -3752,6 +3888,10 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDemo = const Value.absent(),
+    this.receiptId = const Value.absent(),
+    this.orderNumber = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.priceCents = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         itemName = Value(itemName),
@@ -3770,6 +3910,10 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<bool>? isDemo,
+    Expression<String>? receiptId,
+    Expression<String>? orderNumber,
+    Expression<int>? quantity,
+    Expression<int>? priceCents,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3786,6 +3930,10 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (isDemo != null) 'is_demo': isDemo,
+      if (receiptId != null) 'receipt_id': receiptId,
+      if (orderNumber != null) 'order_number': orderNumber,
+      if (quantity != null) 'quantity': quantity,
+      if (priceCents != null) 'price_cents': priceCents,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3804,6 +3952,10 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
       Value<bool>? isDemo,
+      Value<String?>? receiptId,
+      Value<String>? orderNumber,
+      Value<int>? quantity,
+      Value<int?>? priceCents,
       Value<int>? rowid}) {
     return PurchasesCompanion(
       id: id ?? this.id,
@@ -3819,6 +3971,10 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isDemo: isDemo ?? this.isDemo,
+      receiptId: receiptId ?? this.receiptId,
+      orderNumber: orderNumber ?? this.orderNumber,
+      quantity: quantity ?? this.quantity,
+      priceCents: priceCents ?? this.priceCents,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3865,6 +4021,18 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     if (isDemo.present) {
       map['is_demo'] = Variable<bool>(isDemo.value);
     }
+    if (receiptId.present) {
+      map['receipt_id'] = Variable<String>(receiptId.value);
+    }
+    if (orderNumber.present) {
+      map['order_number'] = Variable<String>(orderNumber.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (priceCents.present) {
+      map['price_cents'] = Variable<int>(priceCents.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3887,6 +4055,10 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDemo: $isDemo, ')
+          ..write('receiptId: $receiptId, ')
+          ..write('orderNumber: $orderNumber, ')
+          ..write('quantity: $quantity, ')
+          ..write('priceCents: $priceCents, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6085,6 +6257,10 @@ typedef $$PurchasesTableCreateCompanionBuilder = PurchasesCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<bool> isDemo,
+  Value<String?> receiptId,
+  Value<String> orderNumber,
+  Value<int> quantity,
+  Value<int?> priceCents,
   Value<int> rowid,
 });
 typedef $$PurchasesTableUpdateCompanionBuilder = PurchasesCompanion Function({
@@ -6101,6 +6277,10 @@ typedef $$PurchasesTableUpdateCompanionBuilder = PurchasesCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<bool> isDemo,
+  Value<String?> receiptId,
+  Value<String> orderNumber,
+  Value<int> quantity,
+  Value<int?> priceCents,
   Value<int> rowid,
 });
 
@@ -6155,6 +6335,18 @@ class $$PurchasesTableFilterComposer
 
   ColumnFilters<bool> get isDemo => $composableBuilder(
       column: $table.isDemo, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get receiptId => $composableBuilder(
+      column: $table.receiptId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get orderNumber => $composableBuilder(
+      column: $table.orderNumber, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+      column: $table.quantity, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get priceCents => $composableBuilder(
+      column: $table.priceCents, builder: (column) => ColumnFilters(column));
 }
 
 class $$PurchasesTableOrderingComposer
@@ -6208,6 +6400,18 @@ class $$PurchasesTableOrderingComposer
 
   ColumnOrderings<bool> get isDemo => $composableBuilder(
       column: $table.isDemo, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get receiptId => $composableBuilder(
+      column: $table.receiptId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get orderNumber => $composableBuilder(
+      column: $table.orderNumber, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+      column: $table.quantity, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get priceCents => $composableBuilder(
+      column: $table.priceCents, builder: (column) => ColumnOrderings(column));
 }
 
 class $$PurchasesTableAnnotationComposer
@@ -6257,6 +6461,18 @@ class $$PurchasesTableAnnotationComposer
 
   GeneratedColumn<bool> get isDemo =>
       $composableBuilder(column: $table.isDemo, builder: (column) => column);
+
+  GeneratedColumn<String> get receiptId =>
+      $composableBuilder(column: $table.receiptId, builder: (column) => column);
+
+  GeneratedColumn<String> get orderNumber => $composableBuilder(
+      column: $table.orderNumber, builder: (column) => column);
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get priceCents => $composableBuilder(
+      column: $table.priceCents, builder: (column) => column);
 }
 
 class $$PurchasesTableTableManager extends RootTableManager<
@@ -6295,6 +6511,10 @@ class $$PurchasesTableTableManager extends RootTableManager<
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDemo = const Value.absent(),
+            Value<String?> receiptId = const Value.absent(),
+            Value<String> orderNumber = const Value.absent(),
+            Value<int> quantity = const Value.absent(),
+            Value<int?> priceCents = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               PurchasesCompanion(
@@ -6311,6 +6531,10 @@ class $$PurchasesTableTableManager extends RootTableManager<
             createdAt: createdAt,
             updatedAt: updatedAt,
             isDemo: isDemo,
+            receiptId: receiptId,
+            orderNumber: orderNumber,
+            quantity: quantity,
+            priceCents: priceCents,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -6327,6 +6551,10 @@ class $$PurchasesTableTableManager extends RootTableManager<
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDemo = const Value.absent(),
+            Value<String?> receiptId = const Value.absent(),
+            Value<String> orderNumber = const Value.absent(),
+            Value<int> quantity = const Value.absent(),
+            Value<int?> priceCents = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               PurchasesCompanion.insert(
@@ -6343,6 +6571,10 @@ class $$PurchasesTableTableManager extends RootTableManager<
             createdAt: createdAt,
             updatedAt: updatedAt,
             isDemo: isDemo,
+            receiptId: receiptId,
+            orderNumber: orderNumber,
+            quantity: quantity,
+            priceCents: priceCents,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

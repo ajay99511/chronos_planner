@@ -191,7 +191,7 @@ void main() async {
     ),
   );
 
-  // Sample purchases for the Returns tab, once per install. Here rather than
+  // Sample purchases for the Receipts tab, once per install. Here rather than
   // in SettingsProvider beside the Workspace samples so that settings does
   // not have to depend on the purchases feature just to write three rows.
   unawaited(
@@ -328,7 +328,7 @@ class MyApp extends StatelessWidget {
         // The alarm service and the coordinator get it as a plain
         // ValueListenable, so neither imports the alarm-audio feature.
         ChangeNotifierProvider<DefaultRingSound>.value(value: defaultRingSound),
-        // Camera, photo and PDF receipt reading for the Returns tab. Created
+        // Camera, photo and PDF receipt reading for the Receipts tab. Created
         // here because it is platform wiring: the feature sees only the
         // interface, and tests supply a fake.
         Provider<ReceiptCapture>(create: (_) => DeviceReceiptCapture(logger)),
@@ -359,7 +359,7 @@ class MyApp extends StatelessWidget {
         // Return and warranty deadlines on the schedule. Bridged here so that
         // `schedule` never imports `purchases` (plan 0001, D4): the schedule
         // knows only ScheduleDeadlines. Rebuilt when the purchases or the
-        // sample-content switch change, the same filter the Returns tab uses.
+        // sample-content switch change, the same filter the Receipts tab uses.
         ProxyProvider2<PurchaseProvider, SettingsProvider, ScheduleDeadlines>(
           update: (_, purchases, settings, __) => PurchaseScheduleDeadlines(
             purchases.purchases,

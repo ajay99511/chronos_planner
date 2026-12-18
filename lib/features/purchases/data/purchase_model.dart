@@ -33,6 +33,12 @@ abstract final class PurchaseLimits {
   static const int maxItemName = 200;
   static const int maxStore = 100;
   static const int maxNotes = 1000;
+  static const int maxOrderNumber = 64;
+  static const int minQuantity = 1;
+  static const int maxQuantity = 999;
+
+  /// $1,000,000 in cents: a sanity bound, not a policy.
+  static const int maxPriceCents = 100000000;
   static const int minReturnWindowDays = 1;
   static const int maxReturnWindowDays = 365;
   static const int minWarrantyMonths = 1;
@@ -58,6 +64,9 @@ ValidationFailure? validatePurchaseFields({
   required int? returnWindowDays,
   required int? warrantyMonths,
   required int returnLeadDays,
+  String orderNumber = '',
+  int quantity = 1,
+  int? priceCents,
 }) {
   final name = itemName.trim();
   if (name.isEmpty || name.length > PurchaseLimits.maxItemName) {
@@ -88,10 +97,26 @@ ValidationFailure? validatePurchaseFields({
       returnLeadDays > PurchaseLimits.maxLeadDays) {
     return const ValidationFailure('Reminder lead must be 1 to 30 days.');
   }
+  if (orderNumber.length > PurchaseLimits.maxOrderNumber) {
+    return const ValidationFailure('Order number is too long (64 max).');
+  }
+  if (quantity < PurchaseLimits.minQuantity ||
+      quantity > PurchaseLimits.maxQuantity) {
+    return const ValidationFailure('Quantity must be 1 to 999.');
+  }
+  if (priceCents != null &&
+      (priceCents < 0 || priceCents > PurchaseLimits.maxPriceCents)) {
+    return const ValidationFailure('Price must be between 0 and 1,000,000.');
+  }
   return null;
 }
 
-/// Something bought that may need returning, or is under warranty.
+/// One product on a receipt, which may need returning or is under warranty.
+///
+/// Called a purchase in code and storage (those names ship to devices); the
+/// app calls the screen Receipts. Items from one receipt share a
+/// [receiptId]; each keeps its own date, window, warranty and status, so one
+/// product can go back while another is kept.
 ///
 /// Deadlines are **derived**, never stored: [returnBy] and [warrantyEndsOn]
 /// are computed from [startDate], so editing the window can never leave a
@@ -112,6 +137,10 @@ class Purchase {
     this.remindersEnabled = true,
     this.returnLeadDays = PurchaseLimits.defaultLeadDays,
     this.isDemo = false,
+    this.receiptId,
+    this.orderNumber = '',
+    this.quantity = 1,
+    this.priceCents,
   });
 
   /// Validates and builds a new purchase with a fresh id.
@@ -129,6 +158,10 @@ class Purchase {
     bool remindersEnabled = true,
     int returnLeadDays = PurchaseLimits.defaultLeadDays,
     bool isDemo = false,
+    String? receiptId,
+    String orderNumber = '',
+    int quantity = 1,
+    int? priceCents,
     DateTime? now,
   }) {
     final failure = validatePurchaseFields(
@@ -138,6 +171,9 @@ class Purchase {
       returnWindowDays: returnWindowDays,
       warrantyMonths: warrantyMonths,
       returnLeadDays: returnLeadDays,
+      orderNumber: orderNumber.trim(),
+      quantity: quantity,
+      priceCents: priceCents,
     );
     if (failure != null) return Failure(failure);
     final stamp = now ?? DateTime.now();
@@ -153,6 +189,10 @@ class Purchase {
         remindersEnabled: remindersEnabled,
         returnLeadDays: returnLeadDays,
         isDemo: isDemo,
+        receiptId: receiptId,
+        orderNumber: orderNumber.trim(),
+        quantity: quantity,
+        priceCents: priceCents,
         createdAt: stamp,
         updatedAt: stamp,
       ),
@@ -183,8 +223,28 @@ class Purchase {
   /// Days before [returnBy] that the first return nudge arrives.
   final int returnLeadDays;
   final bool isDemo;
+
+  /// The receipt this item was bought on, shared by every item from it; null
+  /// for an item that is a receipt of its own. Use [receiptKey] to group.
+  final String? receiptId;
+
+  /// The retailer's order or receipt number, for the returns desk.
+  final String orderNumber;
+
+  /// How many of this product were bought.
+  final int quantity;
+
+  /// What was paid for this line — every unit of it — in cents, or null
+  /// when not recorded. A line price because that is what receipts print
+  /// next to an item. For the returns desk and a receipt's total; nothing
+  /// that matters depends on it.
+  final int? priceCents;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// What items from one receipt share: [receiptId], or this item's own id
+  /// when it has none — so an item can start a receipt others join.
+  String get receiptKey => receiptId ?? id;
 
   /// The last day a return is accepted, **inclusive**, or null.
   ///
@@ -249,6 +309,10 @@ class Purchase {
     bool? remindersEnabled,
     int? returnLeadDays,
     bool? isDemo,
+    String? Function()? receiptId,
+    String? orderNumber,
+    int? quantity,
+    int? Function()? priceCents,
     DateTime? updatedAt,
   }) {
     return Purchase(
@@ -265,6 +329,10 @@ class Purchase {
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
       returnLeadDays: returnLeadDays ?? this.returnLeadDays,
       isDemo: isDemo ?? this.isDemo,
+      receiptId: receiptId != null ? receiptId() : this.receiptId,
+      orderNumber: orderNumber ?? this.orderNumber,
+      quantity: quantity ?? this.quantity,
+      priceCents: priceCents != null ? priceCents() : this.priceCents,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -285,11 +353,15 @@ class Purchase {
           remindersEnabled == other.remindersEnabled &&
           returnLeadDays == other.returnLeadDays &&
           isDemo == other.isDemo &&
+          receiptId == other.receiptId &&
+          orderNumber == other.orderNumber &&
+          quantity == other.quantity &&
+          priceCents == other.priceCents &&
           createdAt == other.createdAt &&
           updatedAt == other.updatedAt;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
         id,
         itemName,
         store,
@@ -301,9 +373,13 @@ class Purchase {
         remindersEnabled,
         returnLeadDays,
         isDemo,
+        receiptId,
+        orderNumber,
+        quantity,
+        priceCents,
         createdAt,
         updatedAt,
-      );
+      ]);
 
   @override
   String toString() => 'Purchase($id, $itemName, ${status.name})';
@@ -334,4 +410,51 @@ List<Purchase> sortPurchases(Iterable<Purchase> purchases, CalendarDate today) {
     return byRecent != 0 ? byRecent : byName(a, b);
   });
   return [...active, ...closed];
+}
+
+/// The items of one receipt, in list order.
+@immutable
+class ReceiptGroup {
+  const ReceiptGroup(this.items);
+
+  /// Never empty.
+  final List<Purchase> items;
+
+  String get key => items.first.receiptKey;
+  String get store => items.first.store;
+  String get orderNumber => items
+      .map((p) => p.orderNumber)
+      .firstWhere((o) => o.isNotEmpty, orElse: () => '');
+
+  /// The earliest date on the receipt.
+  CalendarDate get date => items
+      .map((p) => p.startDate)
+      .reduce((a, b) => a.compareTo(b) <= 0 ? a : b);
+
+  /// Units across every item: two of one product and one of another is 3.
+  int get unitCount => items.fold(0, (n, p) => n + p.quantity);
+
+  /// Sum of the priced lines, or null when no line has a price.
+  int? get totalCents {
+    int? total;
+    for (final p in items) {
+      final line = p.priceCents;
+      if (line != null) total = (total ?? 0) + line;
+    }
+    return total;
+  }
+
+  /// Whether some item has no price, so [totalCents] is a partial sum.
+  bool get totalIsPartial =>
+      totalCents != null && items.any((p) => p.priceCents == null);
+}
+
+/// Groups an already-sorted list by receipt, keeping its order: a receipt
+/// sits where its first item sorts, and its items keep their relative order.
+List<ReceiptGroup> groupByReceipt(Iterable<Purchase> sorted) {
+  final groups = <String, List<Purchase>>{};
+  for (final p in sorted) {
+    groups.putIfAbsent(p.receiptKey, () => []).add(p);
+  }
+  return [for (final items in groups.values) ReceiptGroup(items)];
 }

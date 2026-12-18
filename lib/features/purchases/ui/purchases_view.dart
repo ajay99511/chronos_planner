@@ -6,6 +6,7 @@ import 'package:chronosky/design_system/empty_state.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
+import 'package:chronosky/features/purchases/receipts/receipt_import.dart';
 import 'package:chronosky/features/purchases/receipts/receipt_parser.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
@@ -43,7 +44,8 @@ String purchaseStatusLine(Purchase p, CalendarDate today) {
   return AppStrings.warrantyCountdown(p.warrantyDaysLeft(today)!);
 }
 
-/// The Returns tab: what was bought, and how long is left to change your mind.
+/// The Receipts tab: what was bought, and how long is left to change your
+/// mind. Items from one receipt are shown together under its header.
 class PurchasesView extends StatefulWidget {
   const PurchasesView({super.key, this.today});
 
@@ -178,12 +180,12 @@ class _PurchasesViewState extends State<PurchasesView>
       messenger.showSnackBar(
         SnackBar(
           content: const Text(
-            'No receipt details found in that text. Add the purchase by '
-            'hand instead.',
+            'No receipt details found in that text. Add the items by hand '
+            'instead.',
           ),
           action: SnackBarAction(
             label: 'Add',
-            onPressed: () => PurchaseSheet.show(context),
+            onPressed: _addReceipt,
           ),
         ),
       );
@@ -200,7 +202,27 @@ class _PurchasesViewState extends State<PurchasesView>
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          added == 1 ? 'Added 1 purchase.' : 'Added $added purchases.',
+          added == 1 ? 'Added 1 item.' : 'Added $added items.',
+        ),
+      ),
+    );
+  }
+
+  /// Opens the add sheet — for a new receipt, or to join [addingTo]'s — and
+  /// offers to add the next item of the same receipt once one is saved, so
+  /// entering a receipt of several products is a loop, not a hunt.
+  Future<void> _addReceipt({Purchase? addingTo}) async {
+    final added = await PurchaseSheet.show(context, addingTo: addingTo);
+    if (added == null || !mounted) return;
+    setState(() => _filter = PurchaseFilter.active);
+    _showSnack(
+      SnackBar(
+        backgroundColor: AppColors.surfaceLight,
+        content: Text('Added ${added.itemName}.'),
+        action: SnackBarAction(
+          key: const Key('add-another-item'),
+          label: 'Add another',
+          onPressed: () => _addReceipt(addingTo: added),
         ),
       ),
     );
@@ -226,6 +248,19 @@ class _PurchasesViewState extends State<PurchasesView>
         if (!p.isActive(today)) p,
     ];
     final shown = _filter == PurchaseFilter.active ? active : closed;
+    // Whole receipts, for the header's count and total: a receipt whose items
+    // are split between Active and Closed still says what it held.
+    final receipts = {
+      for (final g in groupByReceipt(visible)) g.key: g,
+    };
+    final entries = <Object>[
+      for (final group in groupByReceipt(shown))
+        if (receipts[group.key]!.items.length > 1) ...[
+          receipts[group.key]!,
+          for (final p in group.items) (p, true),
+        ] else
+          (group.items.single, false),
+    ];
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -242,7 +277,7 @@ class _PurchasesViewState extends State<PurchasesView>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Returns',
+                        'Receipts',
                         style: AppTextStyles.heading1.copyWith(
                           fontSize: AppResponsive.heading1Size(context),
                         ),
@@ -257,10 +292,10 @@ class _PurchasesViewState extends State<PurchasesView>
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Tooltip(
-                  message: 'Add from a receipt',
+                  message: 'Read a receipt',
                   child: Semantics(
                     button: true,
-                    label: 'Add from a receipt',
+                    label: 'Read a receipt',
                     excludeSemantics: true,
                     child: NeoButton(
                       key: const Key('import-receipt'),
@@ -268,7 +303,7 @@ class _PurchasesViewState extends State<PurchasesView>
                       height: 48,
                       onPressed: _importReceipt,
                       child: const Icon(
-                        Icons.receipt_long_outlined,
+                        Icons.document_scanner_outlined,
                         color: Colors.white,
                       ),
                     ),
@@ -276,16 +311,16 @@ class _PurchasesViewState extends State<PurchasesView>
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Tooltip(
-                  message: 'Add purchase',
+                  message: 'Add receipt',
                   child: Semantics(
                     button: true,
-                    label: 'Add purchase',
+                    label: 'Add receipt',
                     excludeSemantics: true,
                     child: NeoButton(
                       key: const Key('add-purchase'),
                       width: 48,
                       height: 48,
-                      onPressed: () => PurchaseSheet.show(context),
+                      onPressed: _addReceipt,
                       child: const Icon(Icons.add_rounded, color: Colors.white),
                     ),
                   ),
@@ -322,7 +357,7 @@ class _PurchasesViewState extends State<PurchasesView>
             Padding(
               padding: AppResponsive.horizontalPadding(context),
               child: Text(
-                'Could not load your purchases. Retrying…',
+                'Could not load your receipts. Retrying…',
                 style: AppTextStyles.bodySmall
                     .copyWith(color: Colors.orangeAccent),
               ),
@@ -340,25 +375,51 @@ class _PurchasesViewState extends State<PurchasesView>
                           AppResponsive.pagePadding(context),
                           AppSpacing.xl,
                         ),
-                        itemCount: shown.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: AppSpacing.sm),
+                        itemCount: entries.length,
+                        separatorBuilder: (_, i) => SizedBox(
+                          // Items of one receipt sit closer together than
+                          // separate receipts, so the grouping reads at a
+                          // glance.
+                          height: _isGroupedItem(entries[i + 1])
+                              ? AppSpacing.xs
+                              : AppSpacing.sm,
+                        ),
                         itemBuilder: (context, i) {
-                          final p = shown[i];
+                          final entry = entries[i];
+                          if (entry is ReceiptGroup) {
+                            return _ReceiptHeader(
+                              key: ValueKey('receipt-${entry.key}'),
+                              receipt: entry,
+                              onAddItem: () =>
+                                  _addReceipt(addingTo: entry.items.first),
+                            );
+                          }
+                          final (p, grouped) = entry as (Purchase, bool);
                           final row = _PurchaseRow(
                             key: ValueKey(p.id),
                             purchase: p,
                             today: today,
+                            grouped: grouped,
                             onOpen: () =>
                                 PurchaseSheet.show(context, editing: p),
                             onStatus: (s) => _setStatus(p, s),
                             onDelete: () => _delete(p),
+                            onAddToReceipt: () => _addReceipt(addingTo: p),
                           );
-                          if (p.status != PurchaseStatus.open) return row;
-                          return _SwipeToDecide(
-                            key: ValueKey('swipe-${p.id}'),
-                            onDecided: (s) => _setStatus(p, s),
-                            child: row,
+                          final child = p.status != PurchaseStatus.open
+                              ? row
+                              : _SwipeToDecide(
+                                  key: ValueKey('swipe-${p.id}'),
+                                  onDecided: (s) => _setStatus(p, s),
+                                  child: row,
+                                );
+                          if (!grouped) return child;
+                          // Indented under its receipt's header.
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              left: AppSpacing.md,
+                            ),
+                            child: child,
                           );
                         },
                       ),
@@ -368,6 +429,9 @@ class _PurchasesViewState extends State<PurchasesView>
     );
   }
 }
+
+/// Whether a list entry is an item shown under its receipt's header.
+bool _isGroupedItem(Object entry) => entry is (Purchase, bool) && entry.$2;
 
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
@@ -410,18 +474,19 @@ class _EmptyState extends StatelessWidget {
       (PurchaseFilter.active, false) => (
           '🧾',
           'Never miss a return window',
-          'Add something you just bought, with its return window or '
-              'warranty. You will get a nudge before the deadline.',
+          'Add a receipt, or read one from a photo or PDF. Each item gets '
+              'its return window or warranty, and a nudge before the '
+              'deadline.',
         ),
       (PurchaseFilter.active, true) => (
           '✅',
           'Nothing needs attention',
-          'Every purchase is returned, kept or past its deadlines.',
+          'Every item is returned, kept or past its deadlines.',
         ),
       (PurchaseFilter.closed, _) => (
           '📦',
           'Nothing closed yet',
-          'Purchases you return or keep, and expired windows, end up here.',
+          'Items you return or keep, and expired windows, end up here.',
         ),
     };
     return ListView(
@@ -505,8 +570,83 @@ class _SwipeToDecide extends StatelessWidget {
   }
 }
 
+/// What a receipt of several items shows above them: where and when, the
+/// order number, how many items, and the total paid when prices are known.
+class _ReceiptHeader extends StatelessWidget {
+  const _ReceiptHeader({
+    super.key,
+    required this.receipt,
+    required this.onAddItem,
+  });
+
+  final ReceiptGroup receipt;
+  final VoidCallback onAddItem;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = receipt.date;
+    final total = receipt.totalCents;
+    final line = [
+      DateFormat.yMMMd().format(DateTime(date.year, date.month, date.day)),
+      AppStrings.receiptItemCount(receipt.unitCount),
+      if (total != null)
+        receipt.totalIsPartial
+            ? '${formatPriceCents(total)}+'
+            : formatPriceCents(total),
+      if (receipt.orderNumber.isNotEmpty) 'Order ${receipt.orderNumber}',
+    ].join(' · ');
+    final title = receipt.store.isEmpty ? 'Receipt' : receipt.store;
+
+    return Semantics(
+      container: true,
+      header: true,
+      label: 'Receipt: $title, $line',
+      child: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.xs),
+        child: Row(
+          children: [
+            const ExcludeSemantics(
+              child: Text('🧾', style: TextStyle(fontSize: 18)),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.label
+                          .copyWith(color: AppColors.textPrimary),
+                    ),
+                    Text(
+                      line,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodySmall
+                          .copyWith(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              key: ValueKey('receipt-add-${receipt.key}'),
+              tooltip: 'Add an item to this receipt',
+              icon: const Icon(Icons.add_circle_outline, color: Colors.white70),
+              onPressed: onAddItem,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Actions offered from a row's menu.
-enum _RowAction { edit, returned, kept, reopen, delete }
+enum _RowAction { edit, addToReceipt, returned, kept, reopen, delete }
 
 class _PurchaseRow extends StatelessWidget {
   const _PurchaseRow({
@@ -516,6 +656,8 @@ class _PurchaseRow extends StatelessWidget {
     required this.onOpen,
     required this.onStatus,
     required this.onDelete,
+    required this.onAddToReceipt,
+    this.grouped = false,
   });
 
   final Purchase purchase;
@@ -523,6 +665,10 @@ class _PurchaseRow extends StatelessWidget {
   final VoidCallback onOpen;
   final ValueChanged<PurchaseStatus> onStatus;
   final VoidCallback onDelete;
+  final VoidCallback onAddToReceipt;
+
+  /// Under a receipt header, which already says the store, date and order.
+  final bool grouped;
 
   /// Within this many days a return is shown as urgent. The words already
   /// say how close it is; the colour only reinforces it.
@@ -538,8 +684,13 @@ class _PurchaseRow extends StatelessWidget {
       DateTime(p.startDate.year, p.startDate.month, p.startDate.day),
     );
     final subtitle = [
-      if (p.store.isNotEmpty) p.store,
-      bought,
+      if (p.quantity > 1) 'Qty ${p.quantity}',
+      if (p.priceCents != null) formatPriceCents(p.priceCents!),
+      if (!grouped) ...[
+        if (p.store.isNotEmpty) p.store,
+        bought,
+        if (p.orderNumber.isNotEmpty) 'Order ${p.orderNumber}',
+      ],
       if (p.isDemo) 'Sample',
     ].join(' · ');
 
@@ -613,6 +764,7 @@ class _PurchaseRow extends StatelessWidget {
                   icon: const Icon(Icons.more_vert, color: Colors.white70),
                   onSelected: (action) => switch (action) {
                     _RowAction.edit => onOpen(),
+                    _RowAction.addToReceipt => onAddToReceipt(),
                     _RowAction.returned => onStatus(PurchaseStatus.returned),
                     _RowAction.kept => onStatus(PurchaseStatus.kept),
                     _RowAction.reopen => onStatus(PurchaseStatus.open),
@@ -622,6 +774,10 @@ class _PurchaseRow extends StatelessWidget {
                     const PopupMenuItem(
                       value: _RowAction.edit,
                       child: Text('Edit'),
+                    ),
+                    const PopupMenuItem(
+                      value: _RowAction.addToReceipt,
+                      child: Text('Add item to this receipt'),
                     ),
                     if (p.status != PurchaseStatus.returned)
                       const PopupMenuItem(

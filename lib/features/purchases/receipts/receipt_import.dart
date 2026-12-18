@@ -3,28 +3,33 @@ import 'package:intl/intl.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 
-/// Notes saved with a purchase created from a receipt: what a return desk
-/// asks for, so the user does not have to find the receipt again.
+/// [cents] as money for showing at the counter, e.g. `$1,299.99`.
 ///
-/// The price lives here rather than in a column of its own (the table has
-/// none, deliberately — see plan Q9): it is for showing at the counter, not
-/// for arithmetic.
-String receiptItemNotes({
-  String? orderNumber,
-  int quantity = 1,
-  int? priceCents,
-}) {
-  final parts = <String>[
-    if (orderNumber != null && orderNumber.isNotEmpty) 'Order $orderNumber',
-    if (quantity > 1) 'Qty $quantity',
-    if (priceCents != null)
-      NumberFormat.simpleCurrency(locale: 'en_US').format(priceCents / 100),
-  ];
-  final notes = parts.join(' · ');
-  return notes.length <= PurchaseLimits.maxNotes
-      ? notes
-      : notes.substring(0, PurchaseLimits.maxNotes);
+/// US dollars, matching the US-only store presets (plan 0001). Kept in one
+/// place so a later locale change is one edit.
+String formatPriceCents(int cents) =>
+    NumberFormat.simpleCurrency(locale: 'en_US').format(cents / 100);
+
+/// A parsed quantity clamped to what an item can hold, so one misread
+/// "Qty 1200" from OCR does not reject the whole receipt.
+int clampQuantity(int quantity) => quantity.clamp(
+      PurchaseLimits.minQuantity,
+      PurchaseLimits.maxQuantity,
+    );
+
+/// A parsed order number trimmed to what an item can hold.
+String fitOrderNumber(String? orderNumber) {
+  final o = (orderNumber ?? '').trim();
+  return o.length <= PurchaseLimits.maxOrderNumber
+      ? o
+      : o.substring(0, PurchaseLimits.maxOrderNumber);
 }
+
+/// A parsed price, or null when it is outside what an item can hold.
+int? fitPriceCents(int? cents) =>
+    cents == null || cents < 0 || cents > PurchaseLimits.maxPriceCents
+        ? null
+        : cents;
 
 /// Whether [existing] already tracks this item from this receipt.
 ///

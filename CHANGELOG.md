@@ -18,6 +18,15 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Returns is now Receipts, and a receipt can hold several items.** Items
+  from one receipt show together under a header with the store, date,
+  order number, item count and total. Each item can have a quantity and the
+  price paid, and is still returned or kept on its own. After adding an
+  item, "Add another" puts the next one on the same receipt; the header's +
+  does the same later. Reading a receipt saves its items as one receipt,
+  with the order number, quantity and price in their own fields rather than
+  in the notes. Existing items are kept as they are, each its own receipt.
+
 - **One ring sound for everything.** Profile → Ring sound sets the song
   that alarms, timers and reminders set to Ring play. Pick it once, hear it
   with "Hear it", or go back to the device's alarm sound. An item with its

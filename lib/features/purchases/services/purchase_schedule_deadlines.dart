@@ -6,7 +6,7 @@ import 'package:chronosky/features/schedule/ui/deadline_chips.dart';
 ///
 /// A deadline is shown while it can still be acted on: the last day to
 /// return while the purchase is undecided, and the warranty's end unless the
-/// item went back. The same rules as the Returns tab and its reminders, so
+/// item went back. The same rules as the Receipts tab and its reminders, so
 /// the three never disagree. Built once per change to the purchases and
 /// indexed by day, since the schedule asks once per day it draws.
 class PurchaseScheduleDeadlines implements ScheduleDeadlines {

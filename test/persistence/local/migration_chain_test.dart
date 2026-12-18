@@ -407,6 +407,68 @@ void main() {
     expect(await db.customSelect('SELECT * FROM tasks').get(), hasLength(1));
   });
 
+  test('a v14 purchase gains the v15 receipt columns, defaulted', () async {
+    final db = await upgradedFromV1();
+    addTearDown(db.close);
+    // A device on v14: purchases as v13 made it, with one row in it.
+    await db.customStatement('DROP TABLE purchases');
+    await db.customStatement('''
+      CREATE TABLE purchases (
+        id TEXT NOT NULL PRIMARY KEY,
+        item_name TEXT NOT NULL,
+        store TEXT NOT NULL DEFAULT '',
+        start_date TEXT NOT NULL,
+        return_window_days INTEGER NULL,
+        warranty_months INTEGER NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'open',
+        reminders_enabled INTEGER NOT NULL DEFAULT 1,
+        return_lead_days INTEGER NOT NULL DEFAULT 3,
+        created_at INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL DEFAULT 0,
+        is_demo INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+    await db.customStatement(
+      'INSERT INTO purchases (id, item_name, start_date, return_window_days) '
+      "VALUES ('old', 'Mug', '2026-12-01', 30)",
+    );
+
+    await db.migration.onUpgrade(db.createMigrator(), 14, db.schemaVersion);
+
+    expect(
+      await columnsOf(db, 'purchases'),
+      containsAll(['receipt_id', 'order_number', 'quantity', 'price_cents']),
+    );
+    final row = await db
+        .customSelect(
+          'SELECT receipt_id, order_number, quantity, price_cents '
+          "FROM purchases WHERE id = 'old'",
+        )
+        .getSingle();
+    expect(
+      row.read<String?>('receipt_id'),
+      null,
+      reason: 'an existing item is a receipt of its own',
+    );
+    expect(row.read<String>('order_number'), '');
+    expect(row.read<int>('quantity'), 1);
+    expect(row.read<int?>('price_cents'), null);
+
+    await expectLater(
+      db.customStatement(
+        'INSERT INTO purchases (id, item_name, start_date, '
+        "return_window_days, quantity) VALUES ('bad', 'Mug', '2026-12-01', "
+        '30, 0)',
+      ),
+      throwsA(isA<Exception>()),
+      reason: 'the quantity CHECK must exist for upgraded databases too',
+    );
+
+    // Idempotent, as a half-applied upgrade re-runs from the same version.
+    await db.migration.onUpgrade(db.createMigrator(), 14, db.schemaVersion);
+  });
+
   test('re-running the whole chain is a no-op', () async {
     final db = await upgradedFromV1();
     addTearDown(db.close);

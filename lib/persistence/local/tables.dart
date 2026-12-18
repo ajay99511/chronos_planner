@@ -264,6 +264,21 @@ class Purchases extends Table {
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
   BoolColumn get isDemo => boolean().withDefault(const Constant(false))();
 
+  /// v15: the receipt this item shares with others; null for an item that
+  /// is its own receipt. Not a foreign key: a receipt is the group, not a
+  /// row, so deleting the first item must not take the others with it.
+  TextColumn get receiptId => text().nullable()();
+
+  /// v15: the retailer's order or receipt number.
+  TextColumn get orderNumber => text().withDefault(const Constant(''))();
+
+  /// v15: units bought of this product.
+  IntColumn get quantity => integer().withDefault(const Constant(1))();
+
+  /// v15: what was paid for the line (all units) in cents; null when not
+  /// recorded.
+  IntColumn get priceCents => integer().nullable()();
+
   /// Mirrors `validatePurchaseFields` (ADR 0004). Inline literals for the
   /// reason given on [Tasks.customConstraints]: drift's generator emits a
   /// `const` reference as no constraint at all.
@@ -284,6 +299,9 @@ class Purchases extends Table {
         'CHECK (return_window_days IS NOT NULL OR warranty_months IS NOT NULL)',
         "CHECK (status IN ('open', 'returned', 'kept'))",
         'CHECK (return_lead_days BETWEEN 1 AND 30)',
+        'CHECK (length(order_number) <= 64)',
+        'CHECK (quantity BETWEEN 1 AND 999)',
+        'CHECK (price_cents IS NULL OR price_cents BETWEEN 0 AND 100000000)',
       ];
 
   @override

@@ -85,6 +85,10 @@ Purchase purchaseFixture({
   bool remindersEnabled = true,
   int returnLeadDays = 3,
   bool isDemo = false,
+  String? receiptId,
+  String orderNumber = '',
+  int quantity = 1,
+  int? priceCents,
   DateTime? updatedAt,
 }) =>
     Purchase(
@@ -98,6 +102,10 @@ Purchase purchaseFixture({
       remindersEnabled: remindersEnabled,
       returnLeadDays: returnLeadDays,
       isDemo: isDemo,
+      receiptId: receiptId,
+      orderNumber: orderNumber,
+      quantity: quantity,
+      priceCents: priceCents,
       createdAt: DateTime(2026, 12, 1),
       updatedAt: updatedAt ?? DateTime(2026, 12, 1),
     );
