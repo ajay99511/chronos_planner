@@ -11,7 +11,7 @@ What the app does, where each capability lives, and how capabilities depend on e
 flowchart LR
   subgraph plan["Plan the week"]
     schedule["Rolling-week schedule<br/><small>21 files · 12 tests</small>"]
-    calendars["Phone calendars on the schedule<br/><small>3 files · 2 tests</small>"]
+    calendars["Phone calendars on the schedule<br/><small>4 files · 3 tests</small>"]
     work_plans["WorkPlans (templates)<br/><small>7 files · 4 tests</small>"]
   end
   subgraph act["Get it done"]
@@ -180,11 +180,13 @@ Shows events from the calendars on the phone -- including every Google account a
 - **Decisions:** [0020](../../docs/decisions/0020-phone-calendars-not-google-sign-in.md)
 - **Risk:** The phone's Calendar Provider / EventKit only; nothing signs in to Google, so an account not added to the phone cannot show. Reading is platform wiring (device_calendar_plus, pre-1.0, behind the DeviceCalendars seam) that only a device can verify: two Google accounts, a revoked permission, all-day and multi-day events, and a time-zone change.
 
-<details><summary>3 source · 2 test · 2 asset files</summary>
+<details><summary>4 source · 3 test · 2 asset files</summary>
 
 - [`lib/features/calendars/services/device_calendars.dart`](../../lib/features/calendars/services/device_calendars.dart)
+- [`lib/features/calendars/state/calendar_providers.dart`](../../lib/features/calendars/state/calendar_providers.dart)
 - [`lib/features/calendars/state/phone_calendars_provider.dart`](../../lib/features/calendars/state/phone_calendars_provider.dart)
 - [`lib/features/calendars/ui/phone_calendars_control.dart`](../../lib/features/calendars/ui/phone_calendars_control.dart)
+- 🧪 [`test/features/calendars/state/calendar_providers_test.dart`](../../test/features/calendars/state/calendar_providers_test.dart)
 - 🧪 [`test/features/calendars/state/phone_calendars_provider_test.dart`](../../test/features/calendars/state/phone_calendars_provider_test.dart)
 - 🧪 [`test/features/calendars/ui/phone_calendars_control_test.dart`](../../test/features/calendars/ui/phone_calendars_control_test.dart)
 - 📦 [`android/app/src/main/AndroidManifest.xml`](../../android/app/src/main/AndroidManifest.xml)
@@ -695,6 +697,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/analytics/ui/insights_screen.dart`](../../lib/features/analytics/ui/insights_screen.dart) | [`analytics`](#analytics) |
 | [`lib/features/analytics/ui/insights_summary_card.dart`](../../lib/features/analytics/ui/insights_summary_card.dart) | [`analytics`](#analytics) |
 | [`lib/features/calendars/services/device_calendars.dart`](../../lib/features/calendars/services/device_calendars.dart) | [`calendars`](#calendars) |
+| [`lib/features/calendars/state/calendar_providers.dart`](../../lib/features/calendars/state/calendar_providers.dart) | [`calendars`](#calendars) |
 | [`lib/features/calendars/state/phone_calendars_provider.dart`](../../lib/features/calendars/state/phone_calendars_provider.dart) | [`calendars`](#calendars) |
 | [`lib/features/calendars/ui/phone_calendars_control.dart`](../../lib/features/calendars/ui/phone_calendars_control.dart) | [`calendars`](#calendars) |
 | [`lib/features/demo_data/data/demo_todo_items.dart`](../../lib/features/demo_data/data/demo_todo_items.dart) | [`demo-data`](#demo-data) |

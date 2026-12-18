@@ -12,8 +12,7 @@ import 'package:chronosky/features/alarms/services/alarm_scheduler_service.dart'
 import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
 import 'package:chronosky/features/alarm_audio/state/default_ring_sound.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
-import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
-import 'package:chronosky/features/schedule/ui/calendar_events_strip.dart';
+import 'package:chronosky/features/calendars/state/calendar_providers.dart';
 import 'package:chronosky/features/notifications/services/local_scheduled_notifier.dart';
 import 'package:chronosky/features/purchases/services/device_receipt_capture.dart';
 import 'package:chronosky/core/logger.dart';
@@ -331,26 +330,11 @@ class MyApp extends StatelessWidget {
         // The alarm service and the coordinator get it as a plain
         // ValueListenable, so neither imports the alarm-audio feature.
         ChangeNotifierProvider<DefaultRingSound>.value(value: defaultRingSound),
-        // The phone's calendars on the schedule (ADR 0020). Off until the
-        // user turns it on in Profile; loading only reads the saved choice.
-        ChangeNotifierProvider<PhoneCalendarsProvider>(
-          create: (_) {
-            final calendars = PhoneCalendarsProvider(
-              device: PluginDeviceCalendars.forThisPlatform(),
-              prefRepo: prefRepo,
-              logger: logger,
-            );
-            unawaited(calendars.load());
-            return calendars;
-          },
-        ),
-        // The schedule sees only ScheduleCalendarEvents, as it sees only
-        // ScheduleDeadlines, so it never imports the calendars feature.
-        ProxyProvider<PhoneCalendarsProvider, ScheduleCalendarEvents>(
-          update: (_, calendars, __) => calendars,
-          // The same object each time, so the default identity check would
-          // never tell the schedule that the events changed.
-          updateShouldNotify: (_, __) => true,
+        // The phone's calendars on the schedule (ADR 0020).
+        ...calendarProviders(
+          device: PluginDeviceCalendars.forThisPlatform(),
+          prefRepo: prefRepo,
+          logger: logger,
         ),
         // Camera, photo and PDF receipt reading for the Receipts tab. Created
         // here because it is platform wiring: the feature sees only the

@@ -14,8 +14,7 @@ import 'package:chronosky/persistence/preference_repository.dart';
 /// Read-only. Every Google (or other) account added to the phone appears
 /// with its own calendars, which is how several accounts are supported
 /// without Chronos signing in to any of them.
-class PhoneCalendarsProvider extends ChangeNotifier
-    implements ScheduleCalendarEvents {
+class PhoneCalendarsProvider extends ChangeNotifier {
   PhoneCalendarsProvider({
     required DeviceCalendars device,
     required Logger logger,
@@ -218,9 +217,16 @@ class PhoneCalendarsProvider extends ChangeNotifier
     if (!_disposed) notifyListeners();
   }
 
-  @override
+  /// The events on [date]'s calendar day.
   List<ScheduleCalendarEvent> on(DateTime date) =>
       _byDay[DateTime(date.year, date.month, date.day)] ?? const [];
+
+  /// What the schedule reads: an immutable snapshot, a new one per change.
+  ///
+  /// Not `this`: this class is a [ChangeNotifier], and handing a Listenable
+  /// to a plain Provider is an error (provider's debug check), and would not
+  /// rebuild the schedule anyway. A fresh snapshot does both right.
+  ScheduleCalendarEvents get schedule => CalendarEventsSnapshot(_byDay);
 
   void _setBusy(bool value) {
     if (_disposed) return;
@@ -312,4 +318,16 @@ Map<DateTime, List<ScheduleCalendarEvent>> groupEventsByDay(
     });
   }
   return byDay;
+}
+
+/// A read-only view of the events by day, for the schedule.
+@immutable
+class CalendarEventsSnapshot implements ScheduleCalendarEvents {
+  const CalendarEventsSnapshot(this._byDay);
+
+  final Map<DateTime, List<ScheduleCalendarEvent>> _byDay;
+
+  @override
+  List<ScheduleCalendarEvent> on(DateTime date) =>
+      _byDay[DateTime(date.year, date.month, date.day)] ?? const [];
 }
