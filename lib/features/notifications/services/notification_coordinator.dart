@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
 import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/design_system/app_notices.dart';
 import 'package:chronosky/features/notifications/services/notification_source.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notifier.dart';
@@ -97,6 +98,10 @@ class NotificationCoordinator extends ChangeNotifier {
   /// user getting there first is the case that matters.
   bool _toneResolved = false;
   bool _disposed = false;
+
+  /// What the user is told when the OS schedule could not be updated.
+  static const String schedulingFailedMessage =
+      "Couldn't set your alarms and reminders. Reopen Chronos to try again.";
 
   /// Preference key for the chosen reminder tone.
   static const String reminderTonePrefKey = 'reminder_tone';
@@ -238,6 +243,7 @@ class NotificationCoordinator extends ChangeNotifier {
       _logger.error(
         'Giving up on the $source stream; notifications will not be scheduled',
       );
+      AppNotices.error(schedulingFailedMessage);
       return;
     }
     final delay = _retryBaseDelay * (1 << _retryAttempt);
@@ -317,6 +323,9 @@ class NotificationCoordinator extends ChangeNotifier {
         e,
         stackTrace,
       );
+      // The one failure here the user must hear about: they believe their
+      // alarms and reminders are set.
+      AppNotices.error(schedulingFailedMessage);
     }
   }
 

@@ -24,6 +24,9 @@ import 'package:chronosky/features/purchases/services/purchase_schedule_deadline
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
 import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
 import 'package:chronosky/design_system/app_theme.dart';
+import 'package:chronosky/design_system/app_notices.dart';
+import 'package:chronosky/design_system/section_error_view.dart';
+import 'package:chronosky/app/startup_failure_app.dart';
 import 'package:chronosky/persistence/local/app_database.dart';
 import 'package:chronosky/persistence/local/migration_helper.dart';
 import 'package:chronosky/persistence/local_preference_repository.dart';
@@ -116,6 +119,11 @@ void main() async {
   // without awaiting, so a throw that escapes a repository surfaces here and
   // nowhere else — previously it was discarded and the user was left looking
   // at an optimistic update that never persisted.
+  //
+  // And nothing may take the rest of the app down with it (ADR 0008
+  // amendment): a widget that fails to build shows SectionErrorView in its
+  // own space, and anything else uncaught is logged and told to the user as
+  // a toast, while every other screen keeps working.
   FlutterError.onError = (details) {
     logger.error(
       'Uncaught framework error',
@@ -123,11 +131,14 @@ void main() async {
       details.stack,
     );
     FlutterError.presentError(details);
+    if (AppNotices.shouldToast(details)) AppNotices.unexpected();
   };
   PlatformDispatcher.instance.onError = (error, stack) {
     logger.error('Uncaught async error', error, stack);
+    AppNotices.unexpected();
     return true; // handled: reporting it is the recovery
   };
+  ErrorWidget.builder = SectionErrorView.builder;
 
   logger.info('App starting...');
 
@@ -151,7 +162,16 @@ void main() async {
     await windowManager.setPreventClose(true);
   }
 
-  final deps = await composeDependencies(logger: logger);
+  // Opening the database is the one failure nothing can work without. It
+  // used to leave a blank window; now it says so and offers to try again.
+  final AppDependencies deps;
+  try {
+    deps = await composeDependencies(logger: logger);
+  } catch (e, stackTrace) {
+    logger.error('Could not open Chronos data at startup', e, stackTrace);
+    runApp(StartupFailureApp(error: e, onRetry: main));
+    return;
+  }
 
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
     windowManager.addListener(
@@ -410,6 +430,9 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Chronos',
         debugShowCheckedModeBanner: false,
+        // Lets services and global handlers show an error toast without a
+        // BuildContext (AppNotices).
+        scaffoldMessengerKey: AppNotices.messengerKey,
         localizationsDelegates: const [
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,

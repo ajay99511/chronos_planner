@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
 import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/design_system/app_notices.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
 import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
@@ -440,6 +442,30 @@ void main() {
       scheduleStream.add([dayWithReminder()]);
 
       await expectLater(pumpEventQueue(), completes);
+    });
+
+    testWidgets('a failed sync tells the user their alarms may not go off',
+        (tester) async {
+      addTearDown(AppNotices.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          scaffoldMessengerKey: AppNotices.messengerKey,
+          home: const Scaffold(body: SizedBox()),
+        ),
+      );
+      final subject = coordinator(withNotifier: _FailingNotifier());
+      addTearDown(subject.dispose);
+
+      await tester.runAsync(() async {
+        scheduleStream.add([dayWithReminder()]);
+        await pumpEventQueue();
+      });
+      await tester.pump();
+
+      expect(
+        find.text(NotificationCoordinator.schedulingFailedMessage),
+        findsOneWidget,
+      );
     });
 
     test('a stream error resubscribes, so scheduling keeps working', () async {

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/design_system/app_notices.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
 import 'package:chronosky/features/schedule/ui/calendar_events_strip.dart';
 import 'package:chronosky/persistence/preference_repository.dart';
@@ -184,6 +185,7 @@ class PhoneCalendarsProvider extends ChangeNotifier {
     } catch (e, stackTrace) {
       _logger.error('Could not refresh phone calendars', e, stackTrace);
       _error = 'Could not read your calendars.';
+      AppNotices.error(_error!);
     } finally {
       _setBusy(false);
     }
@@ -213,6 +215,7 @@ class PhoneCalendarsProvider extends ChangeNotifier {
     } catch (e, stackTrace) {
       _logger.error('Could not read calendar events', e, stackTrace);
       _error = 'Could not read your calendar events.';
+      AppNotices.error(_error!);
     }
     if (!_disposed) notifyListeners();
   }

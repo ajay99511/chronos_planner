@@ -34,10 +34,10 @@ flowchart LR
     demo_data["Sample content<br/><small>2 files · 3 tests</small>"]
   end
   subgraph foundation["Foundation"]
-    app_shell["App shell #amp; composition<br/><small>3 files · 4 tests</small>"]
+    app_shell["App shell #amp; composition<br/><small>4 files · 5 tests</small>"]
     persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
     core["Core utilities<br/><small>2 files · 2 tests</small>"]
-    design_system["Design system #amp; accessibility<br/><small>6 files · 8 tests</small>"]
+    design_system["Design system #amp; accessibility<br/><small>8 files · 10 tests</small>"]
     domain["Domain vocabulary<br/><small>6 files · 4 tests</small>"]
     dev_tooling["Developer tooling<br/><small>0 files · 2 tests</small>"]
   end
@@ -515,14 +515,16 @@ Boots the app, wires repositories, services and providers together, and hosts na
 
 - **Decisions:** [0003](../../docs/decisions/0003-database-singleton-and-composition-seam.md)
 
-<details><summary>3 source · 4 test files</summary>
+<details><summary>4 source · 5 test files</summary>
 
 - [`lib/app/feature_tabs.dart`](../../lib/app/feature_tabs.dart)
 - [`lib/app/home_screen.dart`](../../lib/app/home_screen.dart)
+- [`lib/app/startup_failure_app.dart`](../../lib/app/startup_failure_app.dart)
 - [`lib/main.dart`](../../lib/main.dart)
 - 🧪 [`test/app/bootstrap_test.dart`](../../test/app/bootstrap_test.dart)
 - 🧪 [`test/app/feature_tabs_test.dart`](../../test/app/feature_tabs_test.dart)
 - 🧪 [`test/app/navigation_contrast_test.dart`](../../test/app/navigation_contrast_test.dart)
+- 🧪 [`test/app/startup_failure_app_test.dart`](../../test/app/startup_failure_app_test.dart)
 - 🧪 [`test/app/widget_test.dart`](../../test/app/widget_test.dart)
 
 </details>
@@ -591,20 +593,24 @@ Theme, motion (respects reduce-motion), glass and neo components, the user-facin
 
 - **Decisions:** [0007](../../docs/decisions/0007-i18n-seam-without-localisation.md), [0018](../../docs/decisions/0018-bundled-font-and-text-contrast-floor.md), [0019](../../docs/decisions/0019-feature-folders.md)
 
-<details><summary>6 source · 8 test · 8 asset files</summary>
+<details><summary>8 source · 10 test · 8 asset files</summary>
 
+- [`lib/design_system/app_notices.dart`](../../lib/design_system/app_notices.dart)
 - [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart)
 - [`lib/design_system/empty_state.dart`](../../lib/design_system/empty_state.dart)
 - [`lib/design_system/glass_container.dart`](../../lib/design_system/glass_container.dart)
 - [`lib/design_system/motion.dart`](../../lib/design_system/motion.dart)
 - [`lib/design_system/neo_button.dart`](../../lib/design_system/neo_button.dart)
+- [`lib/design_system/section_error_view.dart`](../../lib/design_system/section_error_view.dart)
 - [`lib/design_system/strings.dart`](../../lib/design_system/strings.dart)
 - 🧪 [`test/design_system/accessibility_all_screens_test.dart`](../../test/design_system/accessibility_all_screens_test.dart)
 - 🧪 [`test/design_system/accessibility_test.dart`](../../test/design_system/accessibility_test.dart)
+- 🧪 [`test/design_system/app_notices_test.dart`](../../test/design_system/app_notices_test.dart)
 - 🧪 [`test/design_system/empty_state_test.dart`](../../test/design_system/empty_state_test.dart)
 - 🧪 [`test/design_system/min_font_size_test.dart`](../../test/design_system/min_font_size_test.dart)
 - 🧪 [`test/design_system/readable_color_test.dart`](../../test/design_system/readable_color_test.dart)
 - 🧪 [`test/design_system/responsive_layout_test.dart`](../../test/design_system/responsive_layout_test.dart)
+- 🧪 [`test/design_system/section_error_view_test.dart`](../../test/design_system/section_error_view_test.dart)
 - 🧪 [`test/design_system/strings_test.dart`](../../test/design_system/strings_test.dart)
 - 🧪 [`test/design_system/text_scale_clamp_test.dart`](../../test/design_system/text_scale_clamp_test.dart)
 - 📦 [`assets/fonts/Inter-Black.ttf`](../../assets/fonts/Inter-Black.ttf)
@@ -668,13 +674,16 @@ Every source file under `lib/` and the feature(s) it belongs to.
 |---|---|
 | [`lib/app/feature_tabs.dart`](../../lib/app/feature_tabs.dart) | [`app-shell`](#app-shell) |
 | [`lib/app/home_screen.dart`](../../lib/app/home_screen.dart) | [`app-shell`](#app-shell) |
+| [`lib/app/startup_failure_app.dart`](../../lib/app/startup_failure_app.dart) | [`app-shell`](#app-shell) |
 | [`lib/core/logger.dart`](../../lib/core/logger.dart) | [`core`](#core) |
 | [`lib/core/result.dart`](../../lib/core/result.dart) | [`core`](#core) |
+| [`lib/design_system/app_notices.dart`](../../lib/design_system/app_notices.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/empty_state.dart`](../../lib/design_system/empty_state.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/glass_container.dart`](../../lib/design_system/glass_container.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/motion.dart`](../../lib/design_system/motion.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/neo_button.dart`](../../lib/design_system/neo_button.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/section_error_view.dart`](../../lib/design_system/section_error_view.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/strings.dart`](../../lib/design_system/strings.dart) | [`design-system`](#design-system) |
 | [`lib/domain/calendar_date.dart`](../../lib/domain/calendar_date.dart) | [`domain`](#domain) |
 | [`lib/domain/clock_time.dart`](../../lib/domain/clock_time.dart) | [`domain`](#domain) |

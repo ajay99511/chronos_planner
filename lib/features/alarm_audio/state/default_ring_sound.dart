@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/design_system/app_notices.dart';
 import 'package:chronosky/persistence/preference_repository.dart';
 
 /// The song everything that rings plays when it has no song of its own.
@@ -88,9 +89,16 @@ class DefaultRingSound extends ChangeNotifier
       final result = await repo.set(key, v);
       result.fold(
         onSuccess: (_) => null,
-        onFailure: (failure) => _logger.error(
-          'Could not save the default ring sound: ${failure.message}',
-        ),
+        onFailure: (failure) {
+          _logger.error(
+            'Could not save the default ring sound: ${failure.message}',
+          );
+          // It still applies until the app closes; say it will not last.
+          AppNotices.error(
+            "Couldn't save the ring sound. It will reset when Chronos "
+            'restarts.',
+          );
+        },
       );
     }
   }

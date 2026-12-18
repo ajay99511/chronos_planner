@@ -18,6 +18,14 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **One failure no longer breaks the rest.** If part of a screen cannot be
+  shown, only that part says so ("This part couldn't be shown") and
+  everything else keeps working. Unexpected errors show a short message
+  instead of failing silently, and alarms that could not be set, calendars
+  that could not be read, or a ring sound that could not be saved each say
+  so. If Chronos cannot open its data at startup, it says so and offers to
+  try again instead of showing a blank window.
+
 - **Your calendars on your schedule.** Profile → Calendars shows events from
   the calendars on your phone — every Google account you have added to it,
   and any other calendar account — on each day of the schedule, so you can
