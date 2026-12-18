@@ -18,6 +18,13 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Your calendars on your schedule.** Profile → Calendars shows events from
+  the calendars on your phone — every Google account you have added to it,
+  and any other calendar account — on each day of the schedule, so you can
+  plan around meetings. Choose which calendars show, per account. Read-only:
+  Chronos never changes your calendar, and nothing leaves the phone. Android
+  and iPhone.
+
 - **Returns is now Receipts, and a receipt can hold several items.** Items
   from one receipt show together under a header with the store, date,
   order number, item count and total. Each item can have a quantity and the

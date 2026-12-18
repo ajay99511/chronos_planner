@@ -7,6 +7,7 @@ import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
 import 'package:chronosky/features/schedule/ui/add_task_sheet.dart';
 import 'package:chronosky/features/schedule/ui/day_complete_celebration.dart';
 import 'package:chronosky/features/schedule/ui/day_selector_strip.dart';
+import 'package:chronosky/features/schedule/ui/calendar_events_strip.dart';
 import 'package:chronosky/features/schedule/ui/deadline_chips.dart';
 import 'package:chronosky/features/schedule/ui/schedule_backdrop.dart';
 import 'package:chronosky/features/schedule/ui/schedule_header.dart';
@@ -372,6 +373,12 @@ class _ScheduleViewState extends State<ScheduleView> {
                 date: date,
                 centered: ScheduleHeader.isCompact(context),
               ),
+            ),
+            // Events from the phone's calendars (every account on it),
+            // read-only; nothing when calendars are not connected.
+            Selector<ScheduleStateProvider, DateTime>(
+              selector: (_, p) => p.selectedDay.date,
+              builder: (context, date, __) => CalendarEventsStrip(date: date),
             ),
             const SizedBox(height: 24),
             Expanded(

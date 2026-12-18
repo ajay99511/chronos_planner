@@ -23,6 +23,7 @@ This document tracks all direct dependencies in the `chronosky` application.
 | `google_mlkit_text_recognition` | ^1.0.3 | On-device receipt OCR, Android/iOS (ADR 0016) | 2026-12-01 |
 | `image_picker` | ^1.2.4 | Receipt photo from camera or gallery (ADR 0016) | 2026-12-01 |
 | `pdfrx` | ^3.0.0 | Text from PDF invoices via PDFium (ADR 0016) | 2026-12-01 |
+| `device_calendar_plus` | ^0.12.0 | Read the phone's calendars (every account on it) for the schedule, Android/iOS (ADR 0020) | 2026-12-18 |
 
 ## Dev Dependencies
 

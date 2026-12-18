@@ -44,6 +44,10 @@
         tools:node="remove" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Phone calendars on the schedule (ADR 0020). Chronos only reads, but
+         device_calendar_plus asks for "full" access, which needs both. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <application
         android:label="Chronos"

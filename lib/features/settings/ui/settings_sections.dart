@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:chronosky/features/alarm_audio/ui/default_ring_sound_control.dart';
+import 'package:chronosky/features/calendars/ui/phone_calendars_control.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/domain/reminder_lead.dart';
@@ -10,8 +11,8 @@ import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/features/notifications/ui/notification_permission_banner.dart';
 
-/// The app's settings: reminder sound, ring sound, reminder default, and
-/// sample content.
+/// The app's settings: reminder sound, ring sound, calendars, reminder
+/// default, and sample content.
 ///
 /// Deliberately small. Each row here exists because the setting cannot
 /// sensibly live anywhere else — a reminder tone is global by nature, the
@@ -39,6 +40,8 @@ class SettingsSections extends StatelessWidget {
         _ReminderToneSection(),
         SizedBox(height: AppSpacing.lg),
         _RingSoundSection(),
+        SizedBox(height: AppSpacing.lg),
+        _CalendarsSection(),
         SizedBox(height: AppSpacing.lg),
         _DefaultLeadSection(),
         SizedBox(height: AppSpacing.lg),
@@ -105,6 +108,23 @@ class _Section extends StatelessWidget {
           child,
         ],
       ),
+    );
+  }
+}
+
+/// The phone's calendars — every account on it — shown on the schedule.
+class _CalendarsSection extends StatelessWidget {
+  const _CalendarsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _Section(
+      icon: Icons.calendar_month_outlined,
+      title: 'Calendars',
+      subtitle: 'Show events from the calendars on this phone, including '
+          'every Google account added to it, on your schedule. Read-only; '
+          'nothing leaves the phone.',
+      child: PhoneCalendarsControl(),
     );
   }
 }

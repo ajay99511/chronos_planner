@@ -61,6 +61,37 @@ features:
       - test/features/schedule/**
     adrs: [4]
 
+  - id: calendars
+    name: Phone calendars on the schedule
+    area: plan
+    summary: >
+      Shows events from the calendars on the phone -- including every Google
+      account added to it -- on the schedule's day view, read-only, under the
+      day's deadline chips. Off until turned on in Profile -> Calendars,
+      which asks for calendar access once, lists calendars grouped by
+      account with a switch each (calendars the phone hides start hidden),
+      and points to Settings after a permanent refusal. Loads a week back
+      and three weeks ahead; re-reads on resume. Reaches the schedule only
+      through the ScheduleCalendarEvents seam, so schedule never imports it.
+    entry: Profile -> Calendars; event rows on a schedule day
+    status: beta
+    depends_on: [schedule]
+    files:
+      - lib/features/calendars/**
+    tests:
+      - test/features/calendars/**
+    assets:
+      - android/app/src/main/AndroidManifest.xml
+      - ios/Runner/Info.plist
+    adrs: [20]
+    risk: >
+      The phone's Calendar Provider / EventKit only; nothing signs in to
+      Google, so an account not added to the phone cannot show. Reading is
+      platform wiring (device_calendar_plus, pre-1.0, behind the
+      DeviceCalendars seam) that only a device can verify: two Google
+      accounts, a revoked permission, all-day and multi-day events, and a
+      time-zone change.
+
   - id: work-plans
     name: WorkPlans (templates)
     area: plan
@@ -299,10 +330,11 @@ features:
     summary: >
       The Profile tab: a weekly insights summary that opens the full Insights
       screen, then the settings -- reminder sound, the app-wide ring sound,
+      which phone calendars show on the schedule,
       default reminder lead time for new reminders, and the sample-content
       switch. Named for the accounts it will hold later.
     entry: Profile tab
-    depends_on: [workspace, notifications, analytics, alarm-audio]
+    depends_on: [workspace, notifications, analytics, alarm-audio, calendars]
     files:
       - lib/features/settings/**
     tests:

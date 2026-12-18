@@ -1,0 +1,57 @@
+# 0020 — Calendars come from the phone, not from a Google sign-in
+
+**Status:** Accepted.
+
+**Decision:** Chronos shows calendar events by reading the phone's own
+calendar store (Android's Calendar Provider, iOS EventKit) through
+`device_calendar_plus`, read-only. Every account added to the phone — any
+number of Google accounts, Exchange, iCloud, local — shows with its own
+calendars. Chronos does not sign in to Google and does not call the Google
+Calendar API.
+
+## Context
+
+Users asked for Google Calendar, including more than one account. Two ways
+to get there were compared (2026-12-17):
+
+| | Phone calendars (chosen) | Google sign-in + Calendar API |
+|---|---|---|
+| Several accounts | Free: whatever is on the phone | Per-account sign-in and token handling, which `google_sign_in` 7 does not document for this |
+| Google review | None | Calendar read is a *sensitive* scope: verification (privacy policy, domain, demo video) before release; capped at 100 test users until then |
+| Background refresh | The phone syncs | Long-lived tokens need a server to exchange a one-time code; Chronos has none |
+| Fit | On-device (ADR 0016), Android-first (ADR 0010) | Adds accounts, a backend and a privacy-policy burden |
+
+## Rules
+
+- **Off until asked.** Nothing is read until the user taps "Show my
+  calendars" in Profile → Calendars, which is also the only place the
+  permission prompt is shown. Loading at startup only reads the saved choice
+  and the current permission, which never prompts.
+- **Read-only.** Events are shown on the schedule day, under the deadline
+  chips; they are not tasks, are not reminded, and are not stored. Android
+  still declares `WRITE_CALENDAR`, because the plugin's "full" access
+  requires both permissions; Chronos never writes.
+- **Choice per calendar.** Calendars are grouped by account with a switch
+  each. The user's off-switches are stored (`phone_calendars_hidden`), so a
+  calendar added to the phone later shows by default; calendars the phone
+  itself hides start hidden (`phone_calendars_shown` records the opt-ins).
+- **A window, not everything.** A week back and three weeks ahead, re-read on
+  app resume, because events change in other apps and access can be revoked
+  in Settings. Revoked access shows nothing and keeps the choice.
+- **A seam both ways.** The schedule sees only `ScheduleCalendarEvents`
+  (as it sees only `ScheduleDeadlines`), and the plugin sits behind
+  `DeviceCalendars`, so the pre-1.0 package can be replaced without touching
+  the screens.
+
+## Consequences
+
+- An account the user has not added to the phone cannot show. The Profile
+  section says where to add one.
+- Nothing here works on desktop or web; the section says so instead of
+  offering a button that cannot work.
+- **Unverified here:** reading real calendars needs a device: two Google
+  accounts, a permanent refusal and Settings, an all-day trip, an event
+  across midnight, a time-zone change. The grouping and state are
+  unit-tested; the platform calls are not.
+- Revisit with the Google API only if users need accounts that are not on
+  their phone, or Chronos gains a server for other reasons.

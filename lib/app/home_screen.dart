@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
 import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
 import 'package:chronosky/features/alarms/services/alarm_scheduler_service.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
@@ -56,6 +57,9 @@ class _ChronosHomeState extends State<ChronosHome> with WidgetsBindingObserver {
       // that have since passed, and a rolling window still anchored to
       // yesterday. Both need a re-subscribe, not just a recompute.
       context.read<NotificationCoordinator>().refresh();
+      // Events change in other apps, and calendar access can be revoked in
+      // settings while away. Nullable: a host without calendars skips it.
+      Provider.of<PhoneCalendarsProvider?>(context, listen: false)?.refresh();
     }
   }
 

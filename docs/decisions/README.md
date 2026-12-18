@@ -47,3 +47,4 @@ anyone who actually knows.
 | [0017](0017-alarms-ring-with-the-os.md) | Alarms, timers and ringing reminders ring with the OS, in one Alarms list | Accepted |
 | [0018](0018-bundled-font-and-text-contrast-floor.md) | Inter is bundled; text has a contrast and size floor | Accepted |
 | [0019](0019-feature-folders.md) | `lib/` is organised by feature, not by layer | Accepted |
+| [0020](0020-phone-calendars-not-google-sign-in.md) | Calendars come from the phone, not from a Google sign-in | Accepted |

@@ -5,6 +5,7 @@ import 'package:chronosky/features/alarm_audio/services/alarm_output.dart';
 import 'package:chronosky/features/alarms/services/alarm_scheduler_service.dart';
 import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
 import 'package:chronosky/features/alarm_audio/state/default_ring_sound.dart';
+import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
 import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
 import 'package:chronosky/features/purchases/services/receipt_capture.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
+import 'fake_device_calendars.dart';
 import 'fake_purchase_repository.dart';
 import 'mocks.dart';
 
@@ -41,6 +43,7 @@ Future<void> pumpWithProviders(
   PurchaseProvider? purchaseProvider,
   ReceiptCapture? receiptCapture,
   DefaultRingSound? defaultRingSound,
+  PhoneCalendarsProvider? phoneCalendars,
   Size surfaceSize = const Size(1200, 900),
   bool reduceMotion = false,
 }) async {
@@ -57,6 +60,11 @@ Future<void> pumpWithProviders(
         // this. The default is the device's sound, as on a fresh install.
         ChangeNotifierProvider<DefaultRingSound>.value(
           value: defaultRingSound ?? _inertDefaultRingSound(),
+        ),
+        // The Profile tab's calendars section reads this. The default has
+        // never been turned on, as on a fresh install.
+        ChangeNotifierProvider<PhoneCalendarsProvider>.value(
+          value: phoneCalendars ?? _inertPhoneCalendars(),
         ),
         // The Returns tab offers receipt import. Inert unless a test supplies
         // a fake, so nothing reaches a real picker.
@@ -146,6 +154,16 @@ DefaultRingSound _inertDefaultRingSound() {
   final sound = DefaultRingSound(logger: const NoOpLogger());
   addTearDown(sound.dispose);
   return sound;
+}
+
+/// Phone calendars that were never turned on, over an in-memory phone.
+PhoneCalendarsProvider _inertPhoneCalendars() {
+  final calendars = PhoneCalendarsProvider(
+    device: FakeDeviceCalendars(),
+    logger: const NoOpLogger(),
+  );
+  addTearDown(calendars.dispose);
+  return calendars;
 }
 
 /// Purchases over an empty in-memory store.
