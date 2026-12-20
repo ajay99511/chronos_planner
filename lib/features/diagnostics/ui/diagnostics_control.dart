@@ -86,6 +86,10 @@ class DiagnosticsControl extends StatelessWidget {
             TextButton(
               key: const Key('diagnostics-clear'),
               onPressed: count == 0 ? null : log.clear,
+              // The theme's indigo is too dim as text on this card.
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.accentText,
+              ),
               child: const Text('Clear'),
             ),
           ],
