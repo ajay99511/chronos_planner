@@ -48,3 +48,4 @@ anyone who actually knows.
 | [0018](0018-bundled-font-and-text-contrast-floor.md) | Inter is bundled; text has a contrast and size floor | Accepted |
 | [0019](0019-feature-folders.md) | `lib/` is organised by feature, not by layer | Accepted |
 | [0020](0020-phone-calendars-not-google-sign-in.md) | Calendars come from the phone, not from a Google sign-in | Accepted |
+| [0021](0021-release-from-github-actions.md) | Releases are built and published by GitHub Actions, from a merged release PR | Accepted |

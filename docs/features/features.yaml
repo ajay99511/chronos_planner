@@ -467,10 +467,20 @@ features:
     kind: foundation
     summary: >
       Repository tooling that is not shipped: this feature map and its
-      checker. Listed so changes to it show up in `impact` like any other.
+      checker, and the release flow -- CI on master and PRs, a hand-run
+      workflow that opens a release PR (tool/release.dart bumps the version
+      and cuts the CHANGELOG), and a release workflow that builds the signed
+      APK and AAB and publishes a GitHub Release (docs/RELEASING.md).
+      Listed so changes to it show up in `impact` like any other.
     tests:
       - test/tool/**
     assets:
       - tool/feature_map*.dart
+      - tool/release.dart
+      - .github/workflows/ci.yaml
+      - .github/workflows/release-pr.yml
+      - .github/workflows/release.yml
+      - docs/RELEASING.md
       - docs/features/features.yaml
       - docs/features/README.md
+    adrs: [21]

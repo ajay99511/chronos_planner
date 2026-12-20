@@ -1,0 +1,63 @@
+name: Release PR
+
+# Workflow 2 of 3 (docs/RELEASING.md). Run it by hand from the Actions tab
+# when master holds something worth releasing. It bumps the version in
+# pubspec.yaml, moves CHANGELOG.md's [Unreleased] entries under that version,
+# and opens a "Release vX.Y.Z" pull request. Nothing is published until you
+# merge that PR; merging it is what starts the Release workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: >-
+          Which part of the version goes up: patch for fixes, minor for new
+          features, major for changes that break how people use it.
+        type: choice
+        options: [patch, minor, major]
+        default: minor
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# One release PR at a time.
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - uses: dart-lang/setup-dart@v1
+        # tool/release.dart uses dart:io only, so the plain Dart SDK is
+        # enough; no Flutter download or pub get.
+
+      - name: Bump the version and cut the changelog
+        id: prepare
+        run: |
+          version="$(dart tool/release.dart prepare '${{ inputs.bump }}')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          dart tool/release.dart notes "$version" > "$RUNNER_TEMP/notes.md"
+
+      - name: Open the release pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          # A PR opened with the default token does not start CI on itself
+          # (GitHub's rule against workflows triggering workflows). With a
+          # RELEASE_PR_TOKEN secret it does; without one, CI still runs
+          # when the PR is merged. See docs/RELEASING.md, step 4.
+          token: ${{ secrets.RELEASE_PR_TOKEN || github.token }}
+          branch: release/v${{ steps.prepare.outputs.version }}
+          base: master
+          commit-message: 'chore(release): v${{ steps.prepare.outputs.version }}'
+          title: 'Release v${{ steps.prepare.outputs.version }}'
+          labels: release
+          delete-branch: true
+          body-path: ${{ runner.temp }}/notes.md

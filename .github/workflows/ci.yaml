@@ -1,19 +1,27 @@
 name: CI
 
+# Workflow 1 of 3 (docs/RELEASING.md): every direct commit to master, and
+# every pull request, is analyzed and tested. The release workflow also calls
+# this, so nothing is published that would not pass here.
 on:
   push:
     branches: [master]
   pull_request:
+  workflow_call:
 
-# A newer push to the same branch makes the in-flight run obsolete.
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # A newer push to the same branch makes the in-flight run obsolete. Keyed
+    # on the workflow too, so the release's call to this job never cancels
+    # (or is cancelled by) the ordinary push run on the same commit.
+    concurrency:
+      group: ci-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
 
     steps:
       - uses: actions/checkout@v4

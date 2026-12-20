@@ -40,7 +40,7 @@ flowchart LR
     core["Core utilities<br/><small>2 files · 2 tests</small>"]
     design_system["Design system #amp; accessibility<br/><small>8 files · 10 tests</small>"]
     domain["Domain vocabulary<br/><small>6 files · 4 tests</small>"]
-    dev_tooling["Developer tooling<br/><small>0 files · 2 tests</small>"]
+    dev_tooling["Developer tooling<br/><small>0 files · 3 tests</small>"]
   end
   schedule --> work_plans
   schedule --> analytics
@@ -677,17 +677,24 @@ Pure value types with no dependencies, shared across features: clock times and r
 
 `dev-tooling` · Foundation · foundation · **stable**
 
-Repository tooling that is not shipped: this feature map and its checker. Listed so changes to it show up in `impact` like any other.
+Repository tooling that is not shipped: this feature map and its checker, and the release flow -- CI on master and PRs, a hand-run workflow that opens a release PR (tool/release.dart bumps the version and cuts the CHANGELOG), and a release workflow that builds the signed APK and AAB and publishes a GitHub Release (docs/RELEASING.md). Listed so changes to it show up in `impact` like any other.
 
+- **Decisions:** [0021](../../docs/decisions/0021-release-from-github-actions.md)
 
-<details><summary>0 source · 2 test · 4 asset files</summary>
+<details><summary>0 source · 3 test · 9 asset files</summary>
 
 - 🧪 [`test/tool/feature_map_test.dart`](../../test/tool/feature_map_test.dart)
 - 🧪 [`test/tool/folder_layout_test.dart`](../../test/tool/folder_layout_test.dart)
+- 🧪 [`test/tool/release_test.dart`](../../test/tool/release_test.dart)
+- 📦 [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)
+- 📦 [`.github/workflows/release-pr.yml`](../../.github/workflows/release-pr.yml)
+- 📦 [`.github/workflows/release.yml`](../../.github/workflows/release.yml)
+- 📦 [`docs/RELEASING.md`](../../docs/RELEASING.md)
 - 📦 [`docs/features/README.md`](../../docs/features/README.md)
 - 📦 [`docs/features/features.yaml`](../../docs/features/features.yaml)
 - 📦 [`tool/feature_map.dart`](../../tool/feature_map.dart)
 - 📦 [`tool/feature_map_html.dart`](../../tool/feature_map_html.dart)
+- 📦 [`tool/release.dart`](../../tool/release.dart)
 
 </details>
 
