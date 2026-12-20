@@ -1,7 +1,7 @@
 # Plan 0002 — Fail locally, say what failed
 
-**Status:** Phases 1 and 2 done (2026-12-18, 2026-12-19); phase 3 needs a
-decision.
+**Status:** Phases 1–3 done (2026-12-18, 2026-12-19); remote crash
+reporting still needs a decision.
 **Decision record:** ADR 0008, amendment of 2026-12-18.
 
 ## The rule
@@ -77,13 +77,16 @@ Not done: an app-level test that one tab failing leaves another tab working.
 Flutter confines a build error to its widget (`section_error_view_test`
 shows this), so it was left for the device checks.
 
-## Phase 3 — knowing it happened (needs a decision)
+## Phase 3 — knowing it happened (local log done; remote needs a decision)
 
-Logs only reach a developer with the device attached; ADR 0008 is still
-open on remote reporting. Smallest step that keeps data on the device: a
-rotating local log file and a "Copy diagnostics" button in Profile, so a
-user can send it when they report a problem. Remote crash reporting
-(Crashlytics/Sentry) sends data off the device and needs your call.
+Done: the local option, which sends nothing. `DiagnosticsLog` keeps the
+last 300 warnings and errors in a file in the app's support directory;
+Profile → Diagnostics copies them as a report or clears them (ADR 0008
+amendment, 2026-12-19). Tests in `test/features/diagnostics/`, including a
+file that cannot be written.
+
+Open: remote crash reporting (Crashlytics/Sentry) sends data off the
+device and needs the owner's call.
 
 ## Verify on a device
 

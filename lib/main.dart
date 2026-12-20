@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -13,6 +14,7 @@ import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
 import 'package:chronosky/features/alarm_audio/state/default_ring_sound.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
 import 'package:chronosky/features/calendars/state/calendar_providers.dart';
+import 'package:chronosky/features/diagnostics/services/diagnostics_log.dart';
 import 'package:chronosky/features/notifications/services/local_scheduled_notifier.dart';
 import 'package:chronosky/features/purchases/services/device_receipt_capture.dart';
 import 'package:chronosky/core/logger.dart';
@@ -108,12 +110,31 @@ Future<AppDependencies> composeDependencies({
   );
 }
 
+/// The diagnostics log in the app's private support directory, or in
+/// memory when that cannot be opened.
+Future<DiagnosticsLog> _openDiagnostics() async {
+  if (kIsWeb) return DiagnosticsLog.inMemory();
+  try {
+    return await DiagnosticsLog.open(await getApplicationSupportDirectory());
+  } catch (e) {
+    debugPrint('Diagnostics log unavailable, keeping it in memory: $e');
+    return DiagnosticsLog.inMemory();
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AppTheme.registerFontLicenses();
 
-  // Initialize Logger
-  final logger = createLogger(debugMode: kDebugMode);
+  // Problems are also kept on the phone, for "Copy diagnostics" in Profile
+  // (plan 0002, phase 3). If its file cannot be opened it keeps them in
+  // memory: diagnostics must never be why the app fails to start.
+  final diagnostics = await _openDiagnostics();
+  diagnostics.startSession(DateTime.now());
+  final logger = RecordingLogger(
+    createLogger(debugMode: kDebugMode),
+    diagnostics,
+  );
 
   // Nothing may fail silently. Several write paths are fired from UI callbacks
   // without awaiting, so a throw that escapes a repository surfaces here and
@@ -233,6 +254,7 @@ void main() async {
       purchaseRepo: deps.purchaseRepo,
       audioStore: audioStore,
       defaultRingSound: defaultRingSound,
+      diagnostics: diagnostics,
       ringer: ringer,
       logger: logger,
     ),
@@ -322,6 +344,7 @@ class MyApp extends StatelessWidget {
   final PurchaseRepository purchaseRepo;
   final AudioStore audioStore;
   final DefaultRingSound defaultRingSound;
+  final DiagnosticsLog diagnostics;
   final AlarmRinger ringer;
   final Logger logger;
 
@@ -334,6 +357,7 @@ class MyApp extends StatelessWidget {
     required this.purchaseRepo,
     required this.audioStore,
     required this.defaultRingSound,
+    required this.diagnostics,
     required this.ringer,
     required this.logger,
   });
@@ -350,6 +374,7 @@ class MyApp extends StatelessWidget {
         // The alarm service and the coordinator get it as a plain
         // ValueListenable, so neither imports the alarm-audio feature.
         ChangeNotifierProvider<DefaultRingSound>.value(value: defaultRingSound),
+        ChangeNotifierProvider<DiagnosticsLog>.value(value: diagnostics),
         // The phone's calendars on the schedule (ADR 0020).
         ...calendarProviders(
           device: PluginDeviceCalendars.forThisPlatform(),

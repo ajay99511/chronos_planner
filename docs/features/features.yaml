@@ -332,13 +332,36 @@ features:
       screen, then the settings -- reminder sound, the app-wide ring sound,
       which phone calendars show on the schedule,
       default reminder lead time for new reminders, and the sample-content
-      switch. Named for the accounts it will hold later.
+      switch, and Diagnostics. Named for the accounts it will hold later.
     entry: Profile tab
-    depends_on: [workspace, notifications, analytics, alarm-audio, calendars]
+    depends_on:
+      [workspace, notifications, analytics, alarm-audio, calendars, diagnostics]
     files:
       - lib/features/settings/**
     tests:
       - test/features/settings/**
+
+  - id: diagnostics
+    name: Diagnostics (recent problems)
+    area: configure
+    summary: >
+      Keeps the last 300 warnings and errors the app logged -- message,
+      error text and a few stack frames, never what the user did -- in a
+      file in the app's private support directory, falling back to memory
+      if that cannot be written. Profile -> Diagnostics shows how many there
+      are, copies them as a report (device and records) for the user to
+      paste into a bug report, and clears them. Nothing is sent anywhere.
+    entry: Profile -> Diagnostics
+    status: beta
+    files:
+      - lib/features/diagnostics/**
+    tests:
+      - test/features/diagnostics/**
+    adrs: [8]
+    risk: >
+      Error text can carry user content (a task title in a failed write, a
+      file path). It stays on the phone and leaves only when the user pastes
+      it; read a report before sharing it publicly.
 
   - id: demo-data
     name: Sample content

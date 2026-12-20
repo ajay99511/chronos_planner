@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:chronosky/features/alarm_audio/ui/default_ring_sound_control.dart';
 import 'package:chronosky/features/calendars/ui/phone_calendars_control.dart';
+import 'package:chronosky/features/diagnostics/ui/diagnostics_control.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/domain/reminder_lead.dart';
@@ -12,7 +13,7 @@ import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/features/notifications/ui/notification_permission_banner.dart';
 
 /// The app's settings: reminder sound, ring sound, calendars, reminder
-/// default, and sample content.
+/// default, sample content, and diagnostics.
 ///
 /// Deliberately small. Each row here exists because the setting cannot
 /// sensibly live anywhere else — a reminder tone is global by nature, the
@@ -46,6 +47,8 @@ class SettingsSections extends StatelessWidget {
         _DefaultLeadSection(),
         SizedBox(height: AppSpacing.lg),
         _DemoDataSection(),
+        SizedBox(height: AppSpacing.lg),
+        _DiagnosticsSection(),
       ],
     );
   }
@@ -125,6 +128,24 @@ class _CalendarsSection extends StatelessWidget {
           'every Google account added to it, on your schedule. Read-only; '
           'nothing leaves the phone.',
       child: PhoneCalendarsControl(),
+    );
+  }
+}
+
+/// Recent problems, for a bug report. Last: it is for when something is
+/// wrong, not something to set.
+class _DiagnosticsSection extends StatelessWidget {
+  const _DiagnosticsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _Section(
+      icon: Icons.bug_report_outlined,
+      title: 'Diagnostics',
+      subtitle: 'If something goes wrong, Chronos notes it here. Copy it '
+          'into your message when you report a problem. It stays on this '
+          'phone unless you paste it somewhere.',
+      child: DiagnosticsControl(),
     );
   }
 }

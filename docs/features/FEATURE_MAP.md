@@ -31,6 +31,7 @@ flowchart LR
   end
   subgraph configure["Configure"]
     settings["Profile #amp; settings<br/><small>3 files · 2 tests</small>"]
+    diagnostics["Diagnostics (recent problems)<br/><small>2 files · 2 tests</small>"]
     demo_data["Sample content<br/><small>2 files · 3 tests</small>"]
   end
   subgraph foundation["Foundation"]
@@ -78,6 +79,7 @@ flowchart LR
   settings --> analytics
   settings --> alarm_audio
   settings --> calendars
+  settings --> diagnostics
   demo_data --> workspace
   persistence --> schedule
   persistence --> work_plans
@@ -96,7 +98,7 @@ _Grey = foundation and shell. Arrows **into** foundation are omitted because eve
 | **Get it done** | Capturing and executing work in the moment -- notes, checklists, timers, alarms, focus. | [Workspace (notes, checklists, items)](#workspace), [Countdown timers](#timers), [Alarms & the Alarms list](#alarms), [Alarm & timer sound](#alarm-audio), [Focus mode](#focus-mode) |
 | **Be reminded** | Reaching the user at the right time with the app closed. Fails silently, so it is the riskiest area. | [Per-task reminders](#task-reminders), [Receipts (returns & warranties)](#purchases), [Notification delivery & tones](#notifications) |
 | **Reflect** | Turning what happened into insight that improves the next plan. | [Insights & energy peaks](#analytics) |
-| **Configure** | User preferences and first-run content. | [Profile & settings](#settings), [Sample content](#demo-data) |
+| **Configure** | User preferences and first-run content. | [Profile & settings](#settings), [Diagnostics (recent problems)](#diagnostics), [Sample content](#demo-data) |
 | **Foundation** | Cross-cutting infrastructure every feature may use. Not user-facing. | [App shell & composition](#app-shell), [Local persistence](#persistence), [Core utilities](#core), [Design system & accessibility](#design-system), [Domain vocabulary](#domain), [Developer tooling](#dev-tooling) |
 
 ## Findings
@@ -469,10 +471,10 @@ Efficiency score, category distribution and daily progress for the week, plus en
 
 `settings` · Configure · feature · **stable**
 
-The Profile tab: a weekly insights summary that opens the full Insights screen, then the settings -- reminder sound, the app-wide ring sound, which phone calendars show on the schedule, default reminder lead time for new reminders, and the sample-content switch. Named for the accounts it will hold later.
+The Profile tab: a weekly insights summary that opens the full Insights screen, then the settings -- reminder sound, the app-wide ring sound, which phone calendars show on the schedule, default reminder lead time for new reminders, and the sample-content switch, and Diagnostics. Named for the accounts it will hold later.
 
 - **Where users meet it:** Profile tab
-- **Depends on:** [`workspace`](#workspace), [`notifications`](#notifications), [`analytics`](#analytics), [`alarm-audio`](#alarm-audio), [`calendars`](#calendars)
+- **Depends on:** [`workspace`](#workspace), [`notifications`](#notifications), [`analytics`](#analytics), [`alarm-audio`](#alarm-audio), [`calendars`](#calendars), [`diagnostics`](#diagnostics)
 
 <details><summary>3 source · 2 test files</summary>
 
@@ -481,6 +483,27 @@ The Profile tab: a weekly insights summary that opens the full Insights screen, 
 - [`lib/features/settings/ui/settings_sections.dart`](../../lib/features/settings/ui/settings_sections.dart)
 - 🧪 [`test/features/settings/state/settings_provider_test.dart`](../../test/features/settings/state/settings_provider_test.dart)
 - 🧪 [`test/features/settings/ui/profile_view_test.dart`](../../test/features/settings/ui/profile_view_test.dart)
+
+</details>
+
+<a id="diagnostics"></a>
+### Diagnostics (recent problems)
+
+`diagnostics` · Configure · feature · **beta**
+
+Keeps the last 300 warnings and errors the app logged -- message, error text and a few stack frames, never what the user did -- in a file in the app's private support directory, falling back to memory if that cannot be written. Profile -> Diagnostics shows how many there are, copies them as a report (device and records) for the user to paste into a bug report, and clears them. Nothing is sent anywhere.
+
+- **Where users meet it:** Profile -> Diagnostics
+- **Used by:** [`settings`](#settings)
+- **Decisions:** [0008](../../docs/decisions/0008-error-reporting-sink.md)
+- **Risk:** Error text can carry user content (a task title in a failed write, a file path). It stays on the phone and leaves only when the user pastes it; read a report before sharing it publicly.
+
+<details><summary>2 source · 2 test files</summary>
+
+- [`lib/features/diagnostics/services/diagnostics_log.dart`](../../lib/features/diagnostics/services/diagnostics_log.dart)
+- [`lib/features/diagnostics/ui/diagnostics_control.dart`](../../lib/features/diagnostics/ui/diagnostics_control.dart)
+- 🧪 [`test/features/diagnostics/services/diagnostics_log_test.dart`](../../test/features/diagnostics/services/diagnostics_log_test.dart)
+- 🧪 [`test/features/diagnostics/ui/diagnostics_control_test.dart`](../../test/features/diagnostics/ui/diagnostics_control_test.dart)
 
 </details>
 
@@ -710,6 +733,8 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/calendars/state/phone_calendars_provider.dart`](../../lib/features/calendars/state/phone_calendars_provider.dart) | [`calendars`](#calendars) |
 | [`lib/features/calendars/ui/phone_calendars_control.dart`](../../lib/features/calendars/ui/phone_calendars_control.dart) | [`calendars`](#calendars) |
 | [`lib/features/demo_data/data/demo_todo_items.dart`](../../lib/features/demo_data/data/demo_todo_items.dart) | [`demo-data`](#demo-data) |
+| [`lib/features/diagnostics/services/diagnostics_log.dart`](../../lib/features/diagnostics/services/diagnostics_log.dart) | [`diagnostics`](#diagnostics) |
+| [`lib/features/diagnostics/ui/diagnostics_control.dart`](../../lib/features/diagnostics/ui/diagnostics_control.dart) | [`diagnostics`](#diagnostics) |
 | [`lib/features/focus_mode/ui/focus_hud.dart`](../../lib/features/focus_mode/ui/focus_hud.dart) | [`focus-mode`](#focus-mode) |
 | [`lib/features/notifications/services/alarm_ringer.dart`](../../lib/features/notifications/services/alarm_ringer.dart) | [`notifications`](#notifications) |
 | [`lib/features/notifications/services/local_scheduled_notifier.dart`](../../lib/features/notifications/services/local_scheduled_notifier.dart) | [`notifications`](#notifications) |

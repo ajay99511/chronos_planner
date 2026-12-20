@@ -18,6 +18,11 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Diagnostics, for reporting a problem.** Profile → Diagnostics shows how
+  many problems Chronos has noted recently, copies them so you can paste
+  them into a bug report, and clears them. Only errors are noted, never what
+  you did, and nothing leaves the phone unless you paste it somewhere.
+
 - **One failure no longer breaks the rest.** If part of a screen cannot be
   shown, only that part says so ("This part couldn't be shown") and
   everything else keeps working. Unexpected errors show a short message
