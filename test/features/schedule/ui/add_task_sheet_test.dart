@@ -1,7 +1,10 @@
 import 'package:chronosky/features/schedule/data/task_model.dart';
 import 'package:chronosky/features/analytics/state/analytics_provider.dart';
 import 'package:chronosky/features/schedule/ui/add_task_sheet.dart';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/mocks.dart';
@@ -46,6 +49,26 @@ void main() {
   }
 
   group('editing a task', () {
+    testWidgets('the save button\'s label is readable on its fill',
+        (tester) async {
+      await pumpSheet(tester, editing: taskFixture());
+
+      final label = find.text('SAVE CHANGES');
+      final drawn =
+          tester.renderObject<RenderParagraph>(label).text.style!.color!;
+      final button = tester.widget<ElevatedButton>(
+        find.ancestor(of: label, matching: find.byType(ElevatedButton)),
+      );
+      final fill = button.style!.backgroundColor!.resolve({})!;
+
+      double contrast(Color a, Color b) {
+        final la = a.computeLuminance(), lb = b.computeLuminance();
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
+      }
+
+      expect(contrast(drawn, fill), greaterThanOrEqualTo(4.5));
+    });
+
     testWidgets('shows the task\'s own start and end time', (tester) async {
       await pumpSheet(
         tester,

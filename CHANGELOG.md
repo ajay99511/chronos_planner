@@ -218,6 +218,9 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **The task sheet's Save button shows its label again.** "Save changes" and
+  "Create task" were drawn in the same indigo as the button, so it read as an
+  empty bar. The button is now light blue with dark text.
 - **The app now shows its own typeface.** Release builds could never download
   the Inter font, so the installed app showed the phone's default font
   instead. Inter now ships inside the app and works offline from the first

@@ -37,6 +37,14 @@ class AppColors {
   static const Color neonPurple = Color(0xFFA855F7);
   static const Color neonCyan = Color(0xFF06B6D4);
 
+  /// Fill for a sheet's main action ("Save changes", "Create task").
+  ///
+  /// A light sky blue that stands out from the dark indigo panels around it,
+  /// drawn with [onAction] text (10.9:1). An indigo fill left the label in
+  /// the theme's indigo primary, so the button read as an empty bar.
+  static const Color action = Color(0xFF7DD3FC);
+  static const Color onAction = background;
+
   /// Accent for small text on [background].
   ///
   /// [neonBlue] is a saturated indigo: excellent as a fill or on large type,

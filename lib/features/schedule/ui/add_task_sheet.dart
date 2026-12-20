@@ -718,7 +718,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
         Navigator.pop(context);
       },
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.neonBlue,
+        backgroundColor: AppColors.action,
+        foregroundColor: AppColors.onAction,
         padding: const EdgeInsets.symmetric(vertical: 16),
       ),
       child: Text(
