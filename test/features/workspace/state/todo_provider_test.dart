@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/mocks.dart';
+import '../../../helpers/notice_host.dart';
 
 void main() {
   late TodoProvider provider;
@@ -15,6 +16,8 @@ void main() {
   late StreamController<List<TodoItem>> timersController;
   late StreamController<List<TodoItem>> listsController;
   late StreamController<List<TodoItem>> alarmsController;
+
+  setUpAll(registerCommonFallbacks);
 
   setUp(() {
     mockTodoRepo = MockTodoRepository();
@@ -98,7 +101,11 @@ void main() {
 
       notesController.addError(Exception('transient failure'));
       await Future<void>.delayed(const Duration(milliseconds: 1));
-      expect(provider.errorMessage, contains('transient failure'));
+      expect(
+        provider.errorMessage,
+        TodoProvider.loadFailedMessage('notes', retrying: true),
+        reason: "the user is told what failed, not the exception's text",
+      );
 
       await Future<void>.delayed(const Duration(milliseconds: 60));
 
@@ -128,6 +135,85 @@ void main() {
       expect(provider.retryAttempts, TodoProvider.maxSubscribeRetries);
 
       provider.dispose();
+    });
+
+    test('a recovered stream clears its load message', () async {
+      provider = TodoProvider(
+        mockTodoRepo,
+        prefRepo: mockPrefRepo,
+        retryBaseDelay: const Duration(milliseconds: 5),
+      );
+
+      notesController.addError(Exception('blip'));
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+      expect(provider.errorMessage, isNotNull);
+
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      notesController.add(const []);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(provider.errorMessage, isNull);
+      provider.dispose();
+    });
+
+    test('after the last retry it says to reopen the app', () async {
+      provider = TodoProvider(
+        mockTodoRepo,
+        prefRepo: mockPrefRepo,
+        retryBaseDelay: const Duration(milliseconds: 2),
+      );
+
+      for (var i = 0; i <= TodoProvider.maxSubscribeRetries; i++) {
+        notesController.addError(Exception('still down'));
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      }
+
+      expect(
+        provider.errorMessage,
+        TodoProvider.loadFailedMessage('notes', retrying: false),
+      );
+      provider.dispose();
+    });
+
+    test('a rejected save says so in words, not the storage error', () async {
+      when(() => mockTodoRepo.addTodo(any())).thenAnswer(
+        (_) async => const Failure(
+          DatabaseFailure('Database operation failed', 'SqliteException(5)'),
+        ),
+      );
+      provider = TodoProvider(mockTodoRepo, prefRepo: mockPrefRepo);
+
+      await provider.addNote('Groceries');
+
+      expect(provider.errorMessage, TodoProvider.writeFailedMessage);
+      provider.dispose();
+    });
+
+    test('a validation failure keeps its own message', () async {
+      when(() => mockTodoRepo.addTodo(any())).thenAnswer(
+        (_) async => const Failure(ValidationFailure('Title is too long.')),
+      );
+      provider = TodoProvider(mockTodoRepo, prefRepo: mockPrefRepo);
+
+      await provider.addNote('Groceries');
+
+      expect(provider.errorMessage, 'Title is too long.');
+      provider.dispose();
+    });
+
+    testWidgets('an alarm order that cannot be saved says so', (tester) async {
+      await pumpNoticeHost(tester);
+      when(() => mockPrefRepo.set(any(), any())).thenAnswer(
+        (_) async => const Failure(DatabaseFailure('disk full')),
+      );
+      provider = TodoProvider(mockTodoRepo, prefRepo: mockPrefRepo);
+      addTearDown(provider.dispose);
+
+      await tester.runAsync(() => provider.setAlarmSort(AlarmSort.timeOfDay));
+      await tester.pump();
+
+      expect(provider.alarmSort, AlarmSort.timeOfDay, reason: 'still applied');
+      expect(find.text(TodoProvider.sortNotSavedMessage), findsOneWidget);
     });
 
     test('alarms getter sorts by the selected sort order', () async {

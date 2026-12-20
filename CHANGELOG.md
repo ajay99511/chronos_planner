@@ -25,6 +25,10 @@ observable effect are left to the git history, which is where they belong.
   that could not be read, or a ring sound that could not be saved each say
   so. If Chronos cannot open its data at startup, it says so and offers to
   try again instead of showing a blank window.
+  A setting or alarm order that could not be saved now says it will reset
+  on restart, and Workspace says "Couldn't save that change" or "Couldn't
+  load your notes. Trying again…" instead of a raw storage error; the
+  message clears itself once loading recovers.
 
 - **Your calendars on your schedule.** Profile → Calendars shows events from
   the calendars on your phone — every Google account you have added to it,

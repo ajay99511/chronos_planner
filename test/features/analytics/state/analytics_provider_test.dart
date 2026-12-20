@@ -26,6 +26,12 @@ class _StubIntelligence extends IntelligenceService {
   List<Task> lastHistory = const [];
 }
 
+class _FailingIntelligence extends IntelligenceService {
+  @override
+  Future<Map<int, double>> getEnergyPeaks(List<Task> history) async =>
+      throw StateError('isolate died');
+}
+
 void main() {
   late MockScheduleRepository scheduleRepo;
   late MockTemplateRepository templateRepo;
@@ -61,6 +67,26 @@ void main() {
     await pumpEventQueue();
     return schedule;
   }
+
+  group('when energy peaks fail', () {
+    test('the week metrics are still right and nothing escapes', () async {
+      final provider = AnalyticsProvider(
+        await loadedSchedule(
+          tasksToday: [taskFixture(id: 'a', completed: true)],
+        ),
+        scheduleRepo,
+        _FailingIntelligence(),
+      );
+      addTearDown(provider.dispose);
+
+      // An escaped error would fail this test as an uncaught async error.
+      await pumpEventQueue();
+
+      expect(provider.energyPeaks, isEmpty);
+      expect(provider.totalTasks, 1);
+      expect(provider.completedTasks, 1);
+    });
+  });
 
   group('week metrics', () {
     test('counts tasks and completions across the loaded week', () async {

@@ -1,6 +1,7 @@
 # Plan 0002 — Fail locally, say what failed
 
-**Status:** Phase 1 done (2026-12-18); phases 2–3 proposed.
+**Status:** Phases 1 and 2 done (2026-12-18, 2026-12-19); phase 3 needs a
+decision.
 **Decision record:** ADR 0008, amendment of 2026-12-18.
 
 ## The rule
@@ -38,7 +39,7 @@ error during a build cannot cause a second one.
 - Fixed on the way: the calendars wiring that crashed the schedule in debug
   is now one tested function (`calendarProviders`).
 
-## Phase 2 — audit each feature (proposed)
+## Phase 2 — audit each feature (done)
 
 Go feature by feature (`features.yaml` order) and, for each, answer four
 questions with a test, not a reading:
@@ -59,6 +60,22 @@ questions with a test, not a reading:
 platform seam that fails, and a widget test that the screen shows the
 message while another tab still works. The fakes exist for most features
 already (`FakePurchaseRepository`, `FakeDeviceCalendars`, mocks).
+
+### What the audit found (2026-12-19)
+
+| Question | Finding | Fix and test |
+|---|---|---|
+| Writes | Schedule, plan templates and Receipts already roll back and say so. **Settings** switches failed silently and reverted on restart. **Workspace** showed "Database operation failed". The **alarm order** was saved without checking. | Settings and alarm order toast that the change won't last; Workspace says "Couldn't save that change", keeping validation messages. Tests in `settings_provider_test`, `todo_provider_test`. |
+| Streams | Workspace retried with backoff but showed the raw exception, and the message never cleared after recovery. Analytics has no stream; Settings has none. | Plain message, "Trying again…" then "Reopen Chronos", cleared on recovery. Tests in `todo_provider_test`. |
+| Platform calls | Camera/OCR/PDF, song picker, audio and calendar reads were wrapped. The calendar **Settings** link was not. | Caught, with a toast saying where to go. Test in `phone_calendars_provider_test`. |
+| Startup work | Every `unawaited` at launch catches inside or works through `Result`s. **Energy peaks** (Insights) could throw into the global handler, and notify after dispose. | Caught and logged; the chart keeps its last peaks. Test in `analytics_provider_test`, which fails without the fix. |
+
+`test/helpers/notice_host.dart` mounts the toast host so a provider test can
+assert the message the user sees.
+
+Not done: an app-level test that one tab failing leaves another tab working.
+Flutter confines a build error to its widget (`section_error_view_test`
+shows this), so it was left for the device checks.
 
 ## Phase 3 — knowing it happened (needs a decision)
 

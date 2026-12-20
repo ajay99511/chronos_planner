@@ -163,7 +163,20 @@ class PhoneCalendarsProvider extends ChangeNotifier {
   }
 
   /// Opens the phone's settings for this app, after a permanent refusal.
-  Future<void> openSettings() => _device.openSettings();
+  /// Some phones refuse to open them; then the user is told where to go.
+  Future<void> openSettings() async {
+    try {
+      await _device.openSettings();
+    } catch (e, stackTrace) {
+      _logger.warning('Could not open app settings: $e', e, stackTrace);
+      AppNotices.error(settingsUnavailableMessage);
+    }
+  }
+
+  /// Said when the phone will not open this app's settings page.
+  static const String settingsUnavailableMessage =
+      "Couldn't open Settings. Open your phone's Settings, find Chronos, "
+      'and allow access to Calendar.';
 
   /// Re-reads access, calendars and events. Call on app resume: events
   /// change in other apps, and access can be revoked in settings.

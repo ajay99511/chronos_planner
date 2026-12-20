@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/design_system/app_notices.dart';
 import 'package:chronosky/persistence/preference_repository.dart';
 import 'package:chronosky/features/workspace/data/todo_repository.dart';
 import 'package:chronosky/features/demo_data/data/demo_todo_items.dart';
@@ -98,21 +99,31 @@ class SettingsProvider extends ChangeNotifier {
     );
   }
 
-  Future<void> _write(String key, String value) async {
+  /// Saves [key]. [tell] is false for bookkeeping the user never set,
+  /// whose failure they could not act on.
+  Future<void> _write(String key, String value, {bool tell = true}) async {
     final result = await _prefRepo.set(key, value);
     result.fold(
       onSuccess: (_) => null,
-      onFailure: (failure) =>
-          _logger.error('Could not persist $key: ${failure.message}'),
+      onFailure: (failure) {
+        _logger.error('Could not persist $key: ${failure.message}');
+        if (tell) AppNotices.error(notSavedMessage);
+      },
     );
   }
+
+  /// Said when a setting could not be saved. It still applies now; it is
+  /// only lost on restart, and the user should know before relying on it.
+  static const String notSavedMessage =
+      "Couldn't save that setting. It will go back to how it was when "
+      'Chronos restarts.';
 
   /// Shows or hides sample content everywhere at once.
   Future<void> setDemoVisible(bool visible) async {
     if (visible == _demoVisible) return;
     _demoVisible = visible;
     // Optimistic: the switch is the feedback, so it moves now and the write
-    // follows. A failed write is logged and the setting reverts on next
+    // follows. A failed write says so, and the setting reverts on next
     // launch, which is better than a switch that lags behind the finger.
     notifyListeners();
     await _write(demoVisiblePrefKey, visible.toString());
@@ -148,6 +159,6 @@ class SettingsProvider extends ChangeNotifier {
         ),
       );
     }
-    await _write(demoSeededPrefKey, 'true');
+    await _write(demoSeededPrefKey, 'true', tell: false);
   }
 }

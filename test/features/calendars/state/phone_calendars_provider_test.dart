@@ -9,6 +9,7 @@ import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart
 
 import '../../../helpers/fake_device_calendars.dart';
 import '../../../helpers/mocks.dart';
+import '../../../helpers/notice_host.dart';
 
 void main() {
   // Two Google accounts on one phone, one hidden calendar.
@@ -199,6 +200,21 @@ void main() {
     expect(calendars.enabled, isFalse);
     expect(calendars.on(DateTime(2026, 12, 18)), isEmpty);
     expect(stored[PhoneCalendarsProvider.enabledPrefKey], 'false');
+  });
+
+  testWidgets('a phone that will not open Settings says where to go',
+      (tester) async {
+    await pumpNoticeHost(tester);
+    phone.settingsFail = true;
+    final calendars = subject();
+
+    await tester.runAsync(calendars.openSettings);
+    await tester.pump();
+
+    expect(
+      find.text(PhoneCalendarsProvider.settingsUnavailableMessage),
+      findsOneWidget,
+    );
   });
 
   group('groupEventsByDay', () {

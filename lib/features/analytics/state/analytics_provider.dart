@@ -46,9 +46,12 @@ class AnalyticsProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _stateProvider.removeListener(_onScheduleChanged);
     super.dispose();
   }
+
+  bool _disposed = false;
 
   // ── Public getters (read memoized values) ──
   int get totalTasks => _totalTasks;
@@ -156,11 +159,17 @@ class AnalyticsProvider extends ChangeNotifier {
       }
 
       final peaks = await _intel.getEnergyPeaks(merged.values.toList());
+      if (_disposed) return;
       _energyPeaks = peaks;
       notifyListeners();
+    } catch (e) {
+      // The chart keeps the last peaks it had; the rest of Insights is
+      // computed apart from this and stays correct. Not toasted: nothing the
+      // user did failed, and nothing they could do would fix it.
+      debugPrint('AnalyticsProvider: energy peaks failed: $e');
     } finally {
       _peaksInFlight = false;
-      if (_peaksDirty) {
+      if (_peaksDirty && !_disposed) {
         _peaksDirty = false;
         unawaited(_recomputeEnergyPeaks());
       }

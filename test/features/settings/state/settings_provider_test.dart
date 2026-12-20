@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/mocks.dart';
+import '../../../helpers/notice_host.dart';
 
 void main() {
   late MockPreferenceRepository prefRepo;
@@ -63,6 +64,24 @@ void main() {
       expect(subject.demoVisible, isFalse);
       verify(() => prefRepo.set(SettingsProvider.demoVisiblePrefKey, 'false'))
           .called(1);
+    });
+
+    testWidgets('a switch that cannot be saved says it will not last',
+        (tester) async {
+      await pumpNoticeHost(tester);
+      when(() => prefRepo.set(any(), any())).thenAnswer(
+        (_) async => const Failure(DatabaseFailure('disk full')),
+      );
+      final subject = build();
+
+      await tester.runAsync(() async {
+        await pumpEventQueue();
+        await subject.setDemoVisible(false);
+      });
+      await tester.pump();
+
+      expect(subject.demoVisible, isFalse, reason: 'applies for now');
+      expect(find.text(SettingsProvider.notSavedMessage), findsOneWidget);
     });
 
     test('setting the value it already has writes nothing', () async {

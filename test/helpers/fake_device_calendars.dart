@@ -34,7 +34,13 @@ class FakeDeviceCalendars implements DeviceCalendars {
   }
 
   @override
-  Future<void> openSettings() async => settingsOpened++;
+  Future<void> openSettings() async {
+    if (settingsFail) throw StateError('no settings activity');
+    settingsOpened++;
+  }
+
+  /// Whether [openSettings] throws, as some phones' settings intents do.
+  bool settingsFail = false;
 
   @override
   Future<List<PhoneCalendar>> calendars() async => _calendars;

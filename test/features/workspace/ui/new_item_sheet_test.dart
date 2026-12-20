@@ -150,7 +150,9 @@ void main() {
 
       // The sheet used to close over the top of the failure, so a save that
       // did not happen looked exactly like one that did.
-      expect(find.text('Disk is full'), findsOneWidget);
+      // In words the user can act on, not the storage layer's.
+      expect(find.text(TodoProvider.writeFailedMessage), findsOneWidget);
+      expect(find.text('Disk is full'), findsNothing);
       expect(find.byType(NewItemSheet), findsOneWidget);
     });
 

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:chronosky/core/result.dart';
+import 'package:chronosky/design_system/app_notices.dart';
 import 'package:chronosky/features/workspace/data/todo_item_model.dart' as domain;
 import 'package:chronosky/persistence/preference_repository.dart';
 import 'package:chronosky/features/workspace/data/todo_repository.dart';
@@ -104,6 +105,9 @@ class TodoProvider extends ChangeNotifier {
   int _retryAttempt = 0;
   bool _disposed = false;
 
+  /// Whether [errorMessage] is a load message rather than a write one.
+  bool _loadFailing = false;
+
   /// Resubscribe attempts made since the last successful emission.
   @visibleForTesting
   int get retryAttempts => _retryAttempt;
@@ -139,8 +143,26 @@ class TodoProvider extends ChangeNotifier {
     if (sort == _alarmSort) return;
     _alarmSort = sort;
     notifyListeners();
-    await _prefRepo.set(_alarmSortPrefKey, sort.name);
+    final result = await _prefRepo.set(_alarmSortPrefKey, sort.name);
+    // The list is already in the new order; only remembering it failed.
+    if (result is Failure) AppNotices.error(sortNotSavedMessage);
   }
+
+  /// Said when a save, edit or delete is rejected by storage. A
+  /// [ValidationFailure] keeps its own message: it says what to change.
+  static const String writeFailedMessage =
+      "Couldn't save that change. Please try again.";
+
+  /// Said when the chosen alarm order could not be remembered.
+  static const String sortNotSavedMessage =
+      "Couldn't remember the alarm order. It will reset when Chronos "
+      'restarts.';
+
+  /// Said while a list cannot be read; [type] is plural ("notes").
+  static String loadFailedMessage(String type, {required bool retrying}) =>
+      retrying
+          ? "Couldn't load your $type. Trying again…"
+          : "Couldn't load your $type. Reopen Chronos to try again.";
 
   void _subscribe() {
     _notesSub?.cancel();
@@ -150,22 +172,22 @@ class TodoProvider extends ChangeNotifier {
 
     _notesSub = _repository.watchByType(domain.TodoItemType.note).listen(
       (items) => _apply(() => _notes = items),
-      onError: (Object e) => _handleStreamError('Notes', e),
+      onError: (Object e) => _handleStreamError('notes', e),
     );
 
     _timersSub = _repository.watchByType(domain.TodoItemType.timer).listen(
       (items) => _apply(() => _timers = items),
-      onError: (Object e) => _handleStreamError('Timers', e),
+      onError: (Object e) => _handleStreamError('timers', e),
     );
 
     _listsSub = _repository.watchByType(domain.TodoItemType.list).listen(
       (items) => _apply(() => _lists = items),
-      onError: (Object e) => _handleStreamError('Lists', e),
+      onError: (Object e) => _handleStreamError('lists', e),
     );
 
     _alarmsSub = _repository.watchByType(domain.TodoItemType.alarm).listen(
       (items) => _apply(() => _alarms = items),
-      onError: (Object e) => _handleStreamError('Alarms', e),
+      onError: (Object e) => _handleStreamError('alarms', e),
     );
   }
 
@@ -176,15 +198,26 @@ class TodoProvider extends ChangeNotifier {
     if (_disposed) return;
     assign();
     _retryAttempt = 0;
+    // A load message is about the stream, so recovery clears it; a write
+    // failure shown meanwhile stays until the next write.
+    if (_loadFailing) {
+      _loadFailing = false;
+      _errorMessage = null;
+    }
     notifyListeners();
   }
 
   void _handleStreamError(String type, Object error) {
     if (_disposed) return;
-    _errorMessage = 'Error loading $type: $error';
+    // The cause is for the log, not the user: an exception's text means
+    // nothing to them and can carry file paths.
+    debugPrint('TodoProvider: loading $type failed: $error');
+    final retrying = _retryAttempt < maxSubscribeRetries;
+    _loadFailing = true;
+    _errorMessage = loadFailedMessage(type, retrying: retrying);
     notifyListeners();
 
-    if (_retryAttempt >= maxSubscribeRetries) return;
+    if (!retrying) return;
 
     // Held in a cancellable Timer rather than Future.delayed: an uncancellable
     // retry outlives dispose(), resubscribes to all four streams (leaking
@@ -216,7 +249,8 @@ class TodoProvider extends ChangeNotifier {
     result.fold(
       onSuccess: (_) => _errorMessage = null,
       onFailure: (f) {
-        _errorMessage = f.message;
+        _loadFailing = false;
+        _errorMessage = f is ValidationFailure ? f.message : writeFailedMessage;
         notifyListeners();
       },
     );
