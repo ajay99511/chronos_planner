@@ -39,6 +39,18 @@ class FakeDeviceCalendars implements DeviceCalendars {
     settingsOpened++;
   }
 
+  /// Events shown with [openEvent], in order.
+  final List<String> opened = [];
+
+  /// Whether [openEvent] throws, as for an event deleted meanwhile.
+  bool openFails = false;
+
+  @override
+  Future<void> openEvent(String id) async {
+    if (openFails) throw StateError('event not found');
+    opened.add(id);
+  }
+
   /// Whether [openSettings] throws, as some phones' settings intents do.
   bool settingsFail = false;
 

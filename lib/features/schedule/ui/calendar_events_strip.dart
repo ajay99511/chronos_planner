@@ -68,13 +68,17 @@ class ScheduleCalendarEvent {
 abstract interface class ScheduleCalendarEvents {
   /// What is on [date]'s calendar day, all-day events first, then by start.
   List<ScheduleCalendarEvent> on(DateTime date);
+
+  /// Opens [event] in the calendar it lives in. Reports its own failure.
+  Future<void> open(ScheduleCalendarEvent event);
 }
 
 /// Read-only rows for the phone-calendar events on [date]. Nothing when
 /// there are none, or when no [ScheduleCalendarEvents] is registered.
 ///
 /// Read-only on purpose: Chronos shows a meeting so the day can be planned
-/// around it; the event is edited in the calendar it lives in.
+/// around it. Tapping one opens it in the calendar it lives in, to edit
+/// there.
 class CalendarEventsStrip extends StatelessWidget {
   const CalendarEventsStrip({super.key, required this.date});
 
@@ -86,12 +90,13 @@ class CalendarEventsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<ScheduleCalendarEvent> events;
+    final ScheduleCalendarEvents source;
     try {
-      events = context.watch<ScheduleCalendarEvents>().on(date);
+      source = context.watch<ScheduleCalendarEvents>();
     } on ProviderNotFoundException {
       return const SizedBox.shrink();
     }
+    final events = source.on(date);
     if (events.isEmpty) return const SizedBox.shrink();
     final shown = events.take(maxShown).toList();
     final hidden = events.length - shown.length;
@@ -102,7 +107,8 @@ class CalendarEventsStrip extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final event in shown) _EventRow(event),
+          for (final event in shown)
+            _EventRow(event, onTap: () => source.open(event)),
           if (hidden > 0)
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -119,9 +125,10 @@ class CalendarEventsStrip extends StatelessWidget {
 }
 
 class _EventRow extends StatelessWidget {
-  const _EventRow(this.event);
+  const _EventRow(this.event, {required this.onTap});
 
   final ScheduleCalendarEvent event;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -137,52 +144,64 @@ class _EventRow extends StatelessWidget {
 
     return Semantics(
       container: true,
+      button: true,
       label: 'Calendar event: ${event.title}, $time, from $source',
+      hint: 'Opens in your calendar',
       child: ExcludeSemantics(
-        child: Container(
-          key: Key('calendar-event-${event.id}'),
-          margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: 6,
-          ),
-          decoration: BoxDecoration(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          child: Material(
             color: AppColors.surfaceLight.withValues(alpha: 0.25),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border(left: BorderSide(color: dot, width: 3)),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.event_outlined,
-                size: 14,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: Key('calendar-event-${event.id}'),
+              onTap: onTap,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: dot, width: 3)),
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      event.title.isEmpty ? '(No title)' : event.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: AppColors.textPrimary),
+                    const Icon(
+                      Icons.event_outlined,
+                      size: 14,
+                      color: AppColors.textSecondary,
                     ),
-                    Text(
-                      '$time · $source',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            event.title.isEmpty ? '(No title)' : event.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.bodySmall
+                                .copyWith(color: AppColors.textPrimary),
+                          ),
+                          Text(
+                            '$time · $source',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

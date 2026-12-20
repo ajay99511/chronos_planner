@@ -38,8 +38,9 @@ observable effect are left to the git history, which is where they belong.
 - **Your calendars on your schedule.** Profile → Calendars shows events from
   the calendars on your phone — every Google account you have added to it,
   and any other calendar account — on each day of the schedule, so you can
-  plan around meetings. Choose which calendars show, per account. Read-only:
-  Chronos never changes your calendar, and nothing leaves the phone. Android
+  plan around meetings. Choose which calendars show, per account. Tap an
+  event to open it in your calendar app, to see or edit it there. Chronos
+  itself never changes your calendar, and nothing leaves the phone. Android
   and iPhone.
 
 - **Returns is now Receipts, and a receipt can hold several items.** Items
@@ -50,6 +51,9 @@ observable effect are left to the git history, which is where they belong.
   does the same later. Reading a receipt saves its items as one receipt,
   with the order number, quantity and price in their own fields rather than
   in the notes. Existing items are kept as they are, each its own receipt.
+  The header's pencil edits the receipt as a whole: its store and order
+  number change on every item at once, and so does the date if you change
+  it (deadlines move with it). A failed save changes nothing.
 
 - **One ring sound for everything.** Profile → Ring sound sets the song
   that alarms, timers and reminders set to Ring play. Pick it once, hear it

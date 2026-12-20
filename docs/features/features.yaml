@@ -70,7 +70,8 @@ features:
       day's deadline chips. Off until turned on in Profile -> Calendars,
       which asks for calendar access once, lists calendars grouped by
       account with a switch each (calendars the phone hides start hidden),
-      and points to Settings after a permanent refusal. Loads a week back
+      and points to Settings after a permanent refusal. Tapping an event
+      opens it in the phone's calendar app, then re-reads. Loads a week back
       and three weeks ahead; re-reads on resume. Reaches the schedule only
       through the ScheduleCalendarEvents seam, so schedule never imports it.
     entry: Profile -> Calendars; event rows on a schedule day
@@ -235,7 +236,8 @@ features:
       count and total; each item keeps its own date, window, warranty and
       status, plus an optional quantity and line price. "Add another" after
       saving, or the header's add button, adds the next item to the same
-      receipt. Add an item with just a name, a date and a window; the list shows the soonest
+      receipt. The header's edit button changes the store, order number
+      and (only if changed) date on every item in one transaction. Add an item with just a name, a date and a window; the list shows the soonest
       live deadline first, counted in words ("Last day to return is today").
       Mark it returned or kept, edit it, or delete it with undo. Deadlines
       are derived from the purchase date, never stored. With reminders on

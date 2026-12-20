@@ -202,6 +202,38 @@ void main() {
     expect(stored[PhoneCalendarsProvider.enabledPrefKey], 'false');
   });
 
+  test('opening an event shows it, then re-reads the calendars', () async {
+    final calendars = subject();
+    await calendars.connect();
+    phone.eventList = const [];
+
+    await calendars.schedule.open(calendars.on(DateTime(2026, 12, 18))[1]);
+
+    expect(phone.opened, ['standup']);
+    expect(
+      calendars.on(DateTime(2026, 12, 18)),
+      isEmpty,
+      reason: 'deleted in the calendar app while it was open',
+    );
+  });
+
+  testWidgets('an event that cannot be opened says so', (tester) async {
+    await pumpNoticeHost(tester);
+    phone.openFails = true;
+    final calendars = subject();
+    await tester.runAsync(calendars.connect);
+
+    await tester.runAsync(
+      () => calendars.openEvent('standup'),
+    );
+    await tester.pump();
+
+    expect(
+      find.text(PhoneCalendarsProvider.openEventFailedMessage),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a phone that will not open Settings says where to go',
       (tester) async {
     await pumpNoticeHost(tester);

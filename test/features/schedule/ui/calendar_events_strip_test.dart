@@ -9,8 +9,13 @@ class _Events implements ScheduleCalendarEvents {
   _Events(this.events);
   final List<ScheduleCalendarEvent> events;
 
+  final List<String> opened = [];
+
   @override
   List<ScheduleCalendarEvent> on(DateTime date) => events;
+
+  @override
+  Future<void> open(ScheduleCalendarEvent event) async => opened.add(event.id);
 }
 
 void main() {
@@ -57,6 +62,22 @@ void main() {
       find.bySemanticsLabel(RegExp('Calendar event: Event b')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('tapping an event opens it in the calendar', (tester) async {
+    final events = _Events([event('a'), event('b')]);
+    await pump(
+      tester,
+      Provider<ScheduleCalendarEvents>.value(
+        value: events,
+        child: CalendarEventsStrip(date: day),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('calendar-event-b')));
+    await tester.pump();
+
+    expect(events.opened, ['b']);
   });
 
   testWidgets('a busy day collapses the rest', (tester) async {

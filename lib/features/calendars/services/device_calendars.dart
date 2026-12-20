@@ -81,6 +81,10 @@ abstract interface class DeviceCalendars {
   /// Opens the app's system settings, the only way back from [denied].
   Future<void> openSettings();
 
+  /// Shows the occurrence [id] in the phone's own calendar screen, where it
+  /// can be edited. Completes when that screen is closed.
+  Future<void> openEvent(String id);
+
   Future<List<PhoneCalendar>> calendars();
 
   /// Occurrences overlapping `[from, to)` on [calendarIds].
@@ -103,6 +107,9 @@ class UnavailableDeviceCalendars implements DeviceCalendars {
 
   @override
   Future<void> openSettings() async {}
+
+  @override
+  Future<void> openEvent(String id) async {}
 
   @override
   Future<List<PhoneCalendar>> calendars() async => const [];
@@ -155,6 +162,11 @@ class PluginDeviceCalendars implements DeviceCalendars {
 
   @override
   Future<void> openSettings() => _calendar.openAppSettings();
+
+  // The view screen, not the editor: Android's Google Calendar opens a
+  // blank new event for `edit: true`, and the view screen offers Edit.
+  @override
+  Future<void> openEvent(String id) => _calendar.showEventModal(id);
 
   @override
   Future<List<PhoneCalendar>> calendars() async => [

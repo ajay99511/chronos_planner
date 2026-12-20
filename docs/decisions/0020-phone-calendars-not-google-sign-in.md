@@ -55,3 +55,13 @@ to get there were compared (2026-12-17):
   unit-tested; the platform calls are not.
 - Revisit with the Google API only if users need accounts that are not on
   their phone, or Chronos gains a server for other reasons.
+
+## Amendment (2026-12-19): tapping an event opens it in the calendar app
+
+Tapping an event on the schedule opens it in the phone's own calendar screen
+(`showEventModal`, the view screen rather than the editor, because Google
+Calendar on Android opens a blank event for the editor). Any edit happens
+there, by the calendar app; Chronos still writes nothing to calendars, so
+the read-only decision stands. Chronos re-reads when that screen closes. It
+needs full calendar access, which "Show my calendars" already asks for. A
+failure (event deleted meanwhile, another modal open) is a toast.

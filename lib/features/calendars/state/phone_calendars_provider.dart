@@ -242,7 +242,26 @@ class PhoneCalendarsProvider extends ChangeNotifier {
   /// Not `this`: this class is a [ChangeNotifier], and handing a Listenable
   /// to a plain Provider is an error (provider's debug check), and would not
   /// rebuild the schedule anyway. A fresh snapshot does both right.
-  ScheduleCalendarEvents get schedule => CalendarEventsSnapshot(_byDay);
+  ScheduleCalendarEvents get schedule =>
+      CalendarEventsSnapshot(_byDay, opener: openEvent);
+
+  /// Opens the occurrence [id] in the phone's calendar app, then re-reads:
+  /// it may have been edited or deleted there.
+  Future<void> openEvent(String id) async {
+    try {
+      await _device.openEvent(id);
+    } catch (e, stackTrace) {
+      _logger.warning('Could not open calendar event: $e', e, stackTrace);
+      AppNotices.error(openEventFailedMessage);
+      return;
+    }
+    await refresh();
+  }
+
+  /// Said when the phone's calendar app will not show the event.
+  static const String openEventFailedMessage =
+      "Couldn't open that event. It may have been deleted, or your calendar "
+      'app is busy.';
 
   void _setBusy(bool value) {
     if (_disposed) return;
@@ -339,9 +358,17 @@ Map<DateTime, List<ScheduleCalendarEvent>> groupEventsByDay(
 /// A read-only view of the events by day, for the schedule.
 @immutable
 class CalendarEventsSnapshot implements ScheduleCalendarEvents {
-  const CalendarEventsSnapshot(this._byDay);
+  const CalendarEventsSnapshot(
+    this._byDay, {
+    Future<void> Function(String)? opener,
+  }) : _opener = opener;
 
   final Map<DateTime, List<ScheduleCalendarEvent>> _byDay;
+  final Future<void> Function(String id)? _opener;
+
+  @override
+  Future<void> open(ScheduleCalendarEvent event) async =>
+      _opener?.call(event.id);
 
   @override
   List<ScheduleCalendarEvent> on(DateTime date) =>
