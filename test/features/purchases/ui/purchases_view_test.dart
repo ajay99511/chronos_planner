@@ -396,6 +396,53 @@ void main() {
       );
     });
 
+    testWidgets("the header's edit button renames the store on every item",
+        (tester) async {
+      final repo = await pump(
+        tester,
+        purchases: [
+          purchaseFixture(id: 'a', itemName: 'Charger', receiptId: 'r'),
+          purchaseFixture(id: 'b', itemName: 'Mouse', receiptId: 'r'),
+        ],
+      );
+
+      await tester.tap(find.byKey(const ValueKey('receipt-edit-r')));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit receipt'), findsOneWidget);
+      expect(find.text('Changes here apply to all 2 items.'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('receipt-store')), 'Target');
+      await tester.ensureVisible(find.byKey(const Key('receipt-save')));
+      await tester.tap(find.byKey(const Key('receipt-save')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit receipt'), findsNothing);
+      expect(repo.all.map((p) => p.store), everyElement('Target'));
+    });
+
+    testWidgets('a receipt that cannot be saved keeps the sheet open',
+        (tester) async {
+      final repo = await pump(
+        tester,
+        purchases: [
+          purchaseFixture(id: 'a', itemName: 'Charger', receiptId: 'r'),
+          purchaseFixture(id: 'b', itemName: 'Mouse', receiptId: 'r'),
+        ],
+      );
+      repo.failWrites = const DatabaseFailure('disk full');
+
+      await tester.tap(find.byKey(const ValueKey('receipt-edit-r')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('receipt-store')), 'Target');
+      await tester.ensureVisible(find.byKey(const Key('receipt-save')));
+      await tester.tap(find.byKey(const Key('receipt-save')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit receipt'), findsOneWidget);
+      expect(find.textContaining('Nothing was changed'), findsOneWidget);
+      expect(repo.all.map((p) => p.store), everyElement('Amazon'));
+    });
+
     testWidgets("the header's add button joins the new item to the receipt",
         (tester) async {
       final repo = await pump(

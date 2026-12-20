@@ -16,6 +16,7 @@ import 'package:chronosky/design_system/neo_button.dart';
 import 'package:chronosky/features/notifications/ui/notification_permission_banner.dart';
 import 'package:chronosky/features/purchases/ui/receipt_review_screen.dart';
 import 'package:chronosky/features/purchases/ui/purchase_sheet.dart';
+import 'package:chronosky/features/purchases/ui/receipt_sheet.dart';
 import 'package:chronosky/features/purchases/ui/receipt_import_sheet.dart';
 
 /// Which part of the list is showing.
@@ -392,6 +393,7 @@ class _PurchasesViewState extends State<PurchasesView>
                               receipt: entry,
                               onAddItem: () =>
                                   _addReceipt(addingTo: entry.items.first),
+                              onEdit: () => ReceiptSheet.show(context, entry),
                             );
                           }
                           final (p, grouped) = entry as (Purchase, bool);
@@ -577,10 +579,12 @@ class _ReceiptHeader extends StatelessWidget {
     super.key,
     required this.receipt,
     required this.onAddItem,
+    required this.onEdit,
   });
 
   final ReceiptGroup receipt;
   final VoidCallback onAddItem;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -631,6 +635,12 @@ class _ReceiptHeader extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+            IconButton(
+              key: ValueKey('receipt-edit-${receipt.key}'),
+              tooltip: 'Edit receipt',
+              icon: const Icon(Icons.edit_outlined, color: Colors.white70),
+              onPressed: onEdit,
             ),
             IconButton(
               key: ValueKey('receipt-add-${receipt.key}'),

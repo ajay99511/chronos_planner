@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:chronosky/core/result.dart';
+import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/features/purchases/data/purchase_repository.dart';
 
@@ -83,6 +84,28 @@ class PurchaseProvider extends ChangeNotifier {
   /// Saves edits, stamping [Purchase.updatedAt].
   Future<Result<void>> save(Purchase purchase) =>
       _repository.update(purchase.copyWith(updatedAt: _clock()));
+
+  /// Changes what a whole receipt shares — its store, order number and,
+  /// when [date] is given, the date every item counts from — in one write,
+  /// so it never ends up half-changed. Return and warranty deadlines follow
+  /// the new date, because they are derived from it.
+  Future<Result<void>> saveReceipt(
+    ReceiptGroup receipt, {
+    required String store,
+    required String orderNumber,
+    CalendarDate? date,
+  }) {
+    final now = _clock();
+    return _repository.updateAll([
+      for (final p in receipt.items)
+        p.copyWith(
+          store: store,
+          orderNumber: orderNumber,
+          startDate: date,
+          updatedAt: now,
+        ),
+    ]);
+  }
 
   /// Marks a purchase returned, kept, or open again.
   ///

@@ -14,6 +14,10 @@ abstract class PurchaseRepository {
   /// Replaces an existing purchase, validated the same way as [add].
   Future<Result<void>> update(Purchase purchase);
 
+  /// Replaces several purchases together: all of them, or none. For edits
+  /// to a whole receipt, which must never leave it half-changed.
+  Future<Result<void>> updateAll(List<Purchase> purchases);
+
   /// Removes a purchase. Removing one that does not exist is not an error.
   Future<Result<void>> delete(String id);
 }

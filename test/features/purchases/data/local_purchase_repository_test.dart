@@ -83,6 +83,36 @@ void main() {
       expect(await repo.update(purchaseFixture()), isA<Failure<void>>());
     });
 
+    test('updateAll changes every item together', () async {
+      await repo.add(purchaseFixture(id: 'a', receiptId: 'r'));
+      await repo.add(purchaseFixture(id: 'b', receiptId: 'r'));
+
+      final result = await repo.updateAll([
+        purchaseFixture(id: 'a', receiptId: 'r', store: 'Best Buy'),
+        purchaseFixture(id: 'b', receiptId: 'r', store: 'Best Buy'),
+      ]);
+
+      expect(result, isA<Success<void>>());
+      final stores = (await repo.watchAll().first).map((p) => p.store);
+      expect(stores, everyElement('Best Buy'));
+    });
+
+    test('updateAll changes nothing if one item is missing', () async {
+      await repo.add(purchaseFixture(id: 'a', receiptId: 'r'));
+
+      final result = await repo.updateAll([
+        purchaseFixture(id: 'a', receiptId: 'r', store: 'Best Buy'),
+        purchaseFixture(id: 'gone', receiptId: 'r', store: 'Best Buy'),
+      ]);
+
+      expect(result, isA<Failure<void>>());
+      expect(
+        (await repo.watchAll().first).single.store,
+        'Amazon',
+        reason: 'the first replacement is rolled back',
+      );
+    });
+
     test('deleting a missing purchase is not an error', () async {
       expect(await repo.delete('nope'), isA<Success<void>>());
     });

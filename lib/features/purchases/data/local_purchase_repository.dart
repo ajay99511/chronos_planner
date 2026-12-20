@@ -45,6 +45,23 @@ class LocalPurchaseRepository implements PurchaseRepository {
   }
 
   @override
+  Future<Result<void>> updateAll(List<Purchase> purchases) async {
+    for (final p in purchases) {
+      final invalid = _validate(p);
+      if (invalid != null) return Failure(invalid);
+    }
+    return guardDb(
+      () => _dao.transaction(() async {
+        for (final p in purchases) {
+          final found = await _dao.replacePurchase(_toCompanion(p));
+          // Throwing rolls back the ones already replaced.
+          if (!found) throw StateError('No purchase with id ${p.id} to update');
+        }
+      }),
+    );
+  }
+
+  @override
   Future<Result<void>> delete(String id) =>
       guardDb(() async => _dao.deleteById(id));
 

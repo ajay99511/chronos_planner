@@ -64,6 +64,22 @@ class FakePurchaseRepository implements PurchaseRepository {
       _write(purchase, mustExist: true);
 
   @override
+  Future<Result<void>> updateAll(List<Purchase> purchases) async {
+    final failure = failWrites;
+    if (failure != null) return Failure(failure);
+    for (final p in purchases) {
+      if (!_byId.containsKey(p.id)) {
+        return Failure(DatabaseFailure('id ${p.id} missing'));
+      }
+    }
+    for (final p in purchases) {
+      _byId[p.id] = p;
+    }
+    _emit();
+    return const Success(null);
+  }
+
+  @override
   Future<Result<void>> delete(String id) async {
     final failure = failWrites;
     if (failure != null) return Failure(failure);
