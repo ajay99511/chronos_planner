@@ -23,7 +23,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Receipts (returns #amp; warranties)<br/><small>19 files · 14 tests</small>"]
+    purchases["Receipts (returns #amp; warranties)<br/><small>21 files · 17 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>10 files · 6 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -375,7 +375,7 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md)
 - **Risk:** Table, column and status names ship to devices (schema v13, receipt columns v15) -- the tab says Receipts but code and storage stay `purchases`; renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
-<details><summary>19 source · 14 test · 2 asset files</summary>
+<details><summary>21 source · 17 test · 2 asset files</summary>
 
 - [`lib/features/purchases/data/demo_purchases.dart`](../../lib/features/purchases/data/demo_purchases.dart)
 - [`lib/features/purchases/data/local_purchase_repository.dart`](../../lib/features/purchases/data/local_purchase_repository.dart)
@@ -391,11 +391,13 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - [`lib/features/purchases/services/purchase_schedule_deadlines.dart`](../../lib/features/purchases/services/purchase_schedule_deadlines.dart)
 - [`lib/features/purchases/services/receipt_capture.dart`](../../lib/features/purchases/services/receipt_capture.dart)
 - [`lib/features/purchases/state/purchase_provider.dart`](../../lib/features/purchases/state/purchase_provider.dart)
+- [`lib/features/purchases/ui/purchase_cards.dart`](../../lib/features/purchases/ui/purchase_cards.dart)
 - [`lib/features/purchases/ui/purchase_sheet.dart`](../../lib/features/purchases/ui/purchase_sheet.dart)
 - [`lib/features/purchases/ui/purchases_view.dart`](../../lib/features/purchases/ui/purchases_view.dart)
 - [`lib/features/purchases/ui/receipt_import_sheet.dart`](../../lib/features/purchases/ui/receipt_import_sheet.dart)
 - [`lib/features/purchases/ui/receipt_review_screen.dart`](../../lib/features/purchases/ui/receipt_review_screen.dart)
 - [`lib/features/purchases/ui/receipt_sheet.dart`](../../lib/features/purchases/ui/receipt_sheet.dart)
+- [`lib/features/purchases/ui/receipts_summary.dart`](../../lib/features/purchases/ui/receipts_summary.dart)
 - 🧪 [`test/features/purchases/data/demo_purchases_test.dart`](../../test/features/purchases/data/demo_purchases_test.dart)
 - 🧪 [`test/features/purchases/data/local_purchase_repository_test.dart`](../../test/features/purchases/data/local_purchase_repository_test.dart)
 - 🧪 [`test/features/purchases/data/purchase_model_test.dart`](../../test/features/purchases/data/purchase_model_test.dart)
@@ -407,8 +409,11 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - 🧪 [`test/features/purchases/services/purchase_schedule_deadlines_test.dart`](../../test/features/purchases/services/purchase_schedule_deadlines_test.dart)
 - 🧪 [`test/features/purchases/state/purchase_provider_test.dart`](../../test/features/purchases/state/purchase_provider_test.dart)
 - 🧪 [`test/features/purchases/ui/parse_price_cents_test.dart`](../../test/features/purchases/ui/parse_price_cents_test.dart)
+- 🧪 [`test/features/purchases/ui/purchase_cards_test.dart`](../../test/features/purchases/ui/purchase_cards_test.dart)
 - 🧪 [`test/features/purchases/ui/purchases_view_test.dart`](../../test/features/purchases/ui/purchases_view_test.dart)
 - 🧪 [`test/features/purchases/ui/receipt_import_sheet_test.dart`](../../test/features/purchases/ui/receipt_import_sheet_test.dart)
+- 🧪 [`test/features/purchases/ui/receipts_accessibility_test.dart`](../../test/features/purchases/ui/receipts_accessibility_test.dart)
+- 🧪 [`test/features/purchases/ui/receipts_summary_test.dart`](../../test/features/purchases/ui/receipts_summary_test.dart)
 - 🧪 [`test/features/purchases/ui/return_window_hint_test.dart`](../../test/features/purchases/ui/return_window_hint_test.dart)
 - 📦 [`android/app/proguard-rules.pro`](../../android/app/proguard-rules.pro)
 - 📦 [`ios/Runner/Info.plist`](../../ios/Runner/Info.plist)
@@ -793,11 +798,13 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/purchases/services/purchase_schedule_deadlines.dart`](../../lib/features/purchases/services/purchase_schedule_deadlines.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/services/receipt_capture.dart`](../../lib/features/purchases/services/receipt_capture.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/state/purchase_provider.dart`](../../lib/features/purchases/state/purchase_provider.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/purchase_cards.dart`](../../lib/features/purchases/ui/purchase_cards.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/purchase_sheet.dart`](../../lib/features/purchases/ui/purchase_sheet.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/purchases_view.dart`](../../lib/features/purchases/ui/purchases_view.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/receipt_import_sheet.dart`](../../lib/features/purchases/ui/receipt_import_sheet.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/receipt_review_screen.dart`](../../lib/features/purchases/ui/receipt_review_screen.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/receipt_sheet.dart`](../../lib/features/purchases/ui/receipt_sheet.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/receipts_summary.dart`](../../lib/features/purchases/ui/receipts_summary.dart) | [`purchases`](#purchases) |
 | [`lib/features/schedule/data/day_plan_model.dart`](../../lib/features/schedule/data/day_plan_model.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/data/local_schedule_repository.dart`](../../lib/features/schedule/data/local_schedule_repository.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/data/schedule_repository.dart`](../../lib/features/schedule/data/schedule_repository.dart) | [`schedule`](#schedule) |

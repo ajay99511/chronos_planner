@@ -18,6 +18,16 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **A clearer Receipts tab.** A summary card at the top says how many
+  returns close this week, how much you could still get back, and the next
+  deadline, in orange when one closes within three days. Each item shows a
+  ring of the time left with the days in its middle, and items from one
+  receipt sit together in one card. A search box (items, stores, order
+  numbers) appears once you have more than six receipts, and the first
+  visit offers "Read a receipt" and "Add by hand" as buttons with words.
+  Screen readers can mark an item returned or kept from their actions menu,
+  as a swipe does.
+
 - **Choose any reminder sound.** Profile → Reminder sound now offers your
   phone's own notification sounds (Android's sound picker) and songs from
   your files, as well as the bundled tones. A chosen sound plays once —
@@ -263,6 +273,14 @@ observable effect are left to the git history, which is where they belong.
   switch statements that could disagree.
 
 ### Fixed
+
+- **Receipts: buttons readable on the review and paste screens.** "Bought
+  or delivered", "Add another item", "Add N items", "Back", "Paste" and
+  "Read" were drawn in the theme's indigo, or black on indigo, at 2.8:1 to
+  3.3:1 contrast; they now meet WCAG AA.
+- **Receipts: a list that cannot be read no longer says "Retrying…"
+  forever.** Once the automatic retries are spent it says so and offers
+  "Try again".
 
 - **The task sheet's Save button shows its label again.** "Save changes" and
   "Create task" were drawn in the same indigo as the button, so it read as an

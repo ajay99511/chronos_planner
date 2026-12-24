@@ -32,6 +32,7 @@ class PurchaseProvider extends ChangeNotifier {
   StreamSubscription<List<Purchase>>? _sub;
   Timer? _retryTimer;
   int _retryAttempt = 0;
+  bool _gaveUp = false;
   bool _disposed = false;
 
   List<Purchase> _purchases = const [];
@@ -68,14 +69,29 @@ class PurchaseProvider extends ChangeNotifier {
   void _handleStreamError(Object error) {
     if (_disposed) return;
     _loadError = 'Could not load purchases: $error';
+    _gaveUp = _retryAttempt >= maxSubscribeRetries;
     notifyListeners();
-    if (_retryAttempt >= maxSubscribeRetries) return;
+    if (_gaveUp) return;
     final delay = _retryBaseDelay * (1 << _retryAttempt);
     _retryAttempt++;
     _retryTimer?.cancel();
     _retryTimer = Timer(delay, () {
       if (!_disposed) _subscribe();
     });
+  }
+
+  /// Whether the provider is still trying to read the list on its own after
+  /// a failure. False once the retries are used up: the screen then offers
+  /// [retry] rather than promising a retry that will not come.
+  bool get retrying => _loadError != null && !_gaveUp;
+
+  /// Tries to read the list again now, starting a fresh round of retries.
+  void retry() {
+    if (_disposed) return;
+    _retryTimer?.cancel();
+    _retryAttempt = 0;
+    _gaveUp = false;
+    _subscribe();
   }
 
   /// Stores a new purchase.

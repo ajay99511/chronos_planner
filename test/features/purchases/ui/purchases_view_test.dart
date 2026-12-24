@@ -14,6 +14,17 @@ import '../../../helpers/fake_purchase_repository.dart';
 import '../../../helpers/mocks.dart';
 import '../../../helpers/widget_harness.dart';
 
+/// Never manages to read the list until [healed].
+class _UnreadableRepository extends FakePurchaseRepository {
+  _UnreadableRepository(super.initial);
+
+  bool healed = false;
+
+  @override
+  Stream<List<Purchase>> watchAll() =>
+      healed ? super.watchAll() : Stream.error(StateError('disk unavailable'));
+}
+
 /// The Returns tab, end to end over an in-memory store: what the user sees,
 /// in what order, and that every action actually lands.
 void main() {
@@ -26,9 +37,10 @@ void main() {
     WidgetTester tester, {
     List<Purchase> purchases = const [],
     bool demoVisible = true,
+    FakePurchaseRepository? repository,
   }) async {
-    final repo = FakePurchaseRepository(purchases);
-    final provider = PurchaseProvider(repo);
+    final repo = repository ?? FakePurchaseRepository(purchases);
+    final provider = PurchaseProvider(repo, retryBaseDelay: Duration.zero);
     addTearDown(provider.dispose);
 
     final prefRepo = MockPreferenceRepository();
@@ -38,7 +50,8 @@ void main() {
     stubTodoRepoEmpty(todoRepo);
     stubScheduleRepoSuccess(scheduleRepo);
     stubTemplateAndPrefsSuccess(templateRepo, prefRepo);
-    when(() => prefRepo.get(any())).thenAnswer((_) async => const Success(null));
+    when(() => prefRepo.get(any()))
+        .thenAnswer((_) async => const Success(null));
     when(() => prefRepo.get(SettingsProvider.demoVisiblePrefKey))
         .thenAnswer((_) async => Success(demoVisible.toString()));
     when(() => prefRepo.set(any(), any()))
@@ -82,9 +95,24 @@ void main() {
     await pump(
       tester,
       purchases: [
-        purchaseFixture(id: 'a', itemName: 'Sooner', startDate: dec1, returnWindowDays: 15),
-        purchaseFixture(id: 'b', itemName: 'Urgent', startDate: dec1, returnWindowDays: 10),
-        purchaseFixture(id: 'c', itemName: 'Last', startDate: dec1, returnWindowDays: 9),
+        purchaseFixture(
+          id: 'a',
+          itemName: 'Sooner',
+          startDate: dec1,
+          returnWindowDays: 15,
+        ),
+        purchaseFixture(
+          id: 'b',
+          itemName: 'Urgent',
+          startDate: dec1,
+          returnWindowDays: 10,
+        ),
+        purchaseFixture(
+          id: 'c',
+          itemName: 'Last',
+          startDate: dec1,
+          returnWindowDays: 9,
+        ),
       ],
     );
 
@@ -129,8 +157,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PurchaseSheet), findsOneWidget);
-    expect(find.textContaining('Add a return window or a warranty'),
-        findsOneWidget,);
+    expect(
+      find.textContaining('Add a return window or a warranty'),
+      findsOneWidget,
+    );
     expect(repo.all, isEmpty);
   });
 
@@ -210,8 +240,10 @@ void main() {
     await tester.tap(find.text('Mark returned'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Could not save that change. Please try again.'),
-        findsOneWidget,);
+    expect(
+      find.text('Could not save that change. Please try again.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('sample purchases hide with the demo switch', (tester) async {
@@ -220,7 +252,12 @@ void main() {
       demoVisible: false,
       purchases: [
         purchaseFixture(id: 'mine', itemName: 'Mine', startDate: dec1),
-        purchaseFixture(id: 'demo', itemName: 'Sample TV', startDate: dec1, isDemo: true),
+        purchaseFixture(
+          id: 'demo',
+          itemName: 'Sample TV',
+          startDate: dec1,
+          isDemo: true,
+        ),
       ],
     );
 
@@ -259,8 +296,7 @@ void main() {
     expect(repo.all.single.remindersEnabled, isTrue);
   });
 
-  testWidgets('reminders can be switched off for one purchase',
-      (tester) async {
+  testWidgets('reminders can be switched off for one purchase', (tester) async {
     final repo = await pump(tester);
 
     await tester.tap(find.byKey(const Key('add-purchase')));
@@ -326,8 +362,7 @@ void main() {
     expect(repo.all.single.status, PurchaseStatus.kept);
   });
 
-  testWidgets('a store preset fills the store and the window',
-      (tester) async {
+  testWidgets('a store preset fills the store and the window', (tester) async {
     final repo = await pump(tester);
 
     await tester.tap(find.byKey(const Key('add-purchase')));
@@ -503,5 +538,105 @@ void main() {
       expect(find.text('Kettle'), findsOneWidget);
       expect(find.text('Mugs'), findsOneWidget);
     });
+  });
+
+  group('the summary at the top', () {
+    testWidgets('says how many returns close this week, and what they cost',
+        (tester) async {
+      await pump(
+        tester,
+        purchases: [
+          purchaseFixture(
+            id: 'a',
+            itemName: 'Lamp',
+            startDate: dec1,
+            returnWindowDays: 11,
+            priceCents: 4999,
+          ),
+          purchaseFixture(id: 'b', startDate: dec1, returnWindowDays: 40),
+        ],
+      );
+      expect(find.text('1 return closes this week'), findsOneWidget);
+      expect(find.text(r'$49.99+ still refundable'), findsOneWidget);
+      expect(find.text('Next: Lamp, in 2 days'), findsOneWidget);
+    });
+
+    testWidgets('is one sentence to a screen reader', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester, purchases: [purchaseFixture(startDate: dec1)]);
+      expect(
+        find.bySemanticsLabel(
+          RegExp(r'^1 return still open\. Next: Headphones, in 21 days$'),
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('is not shown when nothing is open', (tester) async {
+      await pump(tester);
+      expect(find.byKey(const Key('receipts-summary-headline')), findsNothing);
+    });
+  });
+
+  group('search', () {
+    List<Purchase> many() => [
+          for (var i = 0; i < PurchasesView.searchThreshold; i++)
+            purchaseFixture(id: 'p$i', itemName: 'Item $i'),
+          purchaseFixture(
+            id: 'tv',
+            itemName: 'Television',
+            store: 'Best Buy',
+            orderNumber: 'BB-77',
+          ),
+        ];
+
+    testWidgets('is offered only once the list is long', (tester) async {
+      await pump(tester, purchases: [purchaseFixture()]);
+      expect(find.byKey(const Key('purchases-search')), findsNothing);
+    });
+
+    testWidgets('finds by store or order number, and says when nothing does',
+        (tester) async {
+      await pump(tester, purchases: many());
+      await tester.enterText(
+        find.byKey(const Key('purchases-search')),
+        'bb-77',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Television'), findsOneWidget);
+      expect(find.text('Item 0'), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const Key('purchases-search')),
+        'nothing like it',
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Nothing matches'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Item 0'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the first visit offers both ways in, in words', (tester) async {
+    await pump(tester);
+    expect(find.byKey(const Key('empty-import-receipt')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('empty-add-purchase')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PurchaseSheet), findsOneWidget);
+  });
+
+  testWidgets('a list that cannot be read offers to try again', (tester) async {
+    final repo = _UnreadableRepository([purchaseFixture(startDate: dec1)]);
+    await pump(tester, repository: repo);
+    expect(find.text("Couldn't load your receipts."), findsOneWidget);
+
+    repo.healed = true;
+    await tester.tap(find.byKey(const Key('purchases-retry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('purchases-load-error')), findsNothing);
+    expect(find.text('Headphones'), findsOneWidget);
   });
 }

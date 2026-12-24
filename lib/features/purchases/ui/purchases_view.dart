@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'package:chronosky/design_system/empty_state.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
-import 'package:chronosky/features/purchases/receipts/receipt_import.dart';
 import 'package:chronosky/features/purchases/receipts/receipt_parser.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
 import 'package:chronosky/features/settings/state/settings_provider.dart';
-import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/design_system/neo_button.dart';
+import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/features/notifications/ui/notification_permission_banner.dart';
 import 'package:chronosky/features/purchases/ui/receipt_review_screen.dart';
 import 'package:chronosky/features/purchases/ui/purchase_sheet.dart';
 import 'package:chronosky/features/purchases/ui/receipt_sheet.dart';
 import 'package:chronosky/features/purchases/ui/receipt_import_sheet.dart';
+import 'package:chronosky/features/purchases/ui/purchase_cards.dart';
+import 'package:chronosky/features/purchases/ui/receipts_summary.dart';
 
 /// Which part of the list is showing.
 enum PurchaseFilter {
@@ -28,27 +29,14 @@ enum PurchaseFilter {
   closed,
 }
 
-/// The one-line status for a purchase, as of [today].
-///
-/// The row's meaning is carried by this text, never by colour alone.
-String purchaseStatusLine(Purchase p, CalendarDate today) {
-  if (p.status == PurchaseStatus.returned) return 'Returned';
-  if (p.isReturnOpen(today)) {
-    return AppStrings.returnCountdown(p.returnDaysLeft(today)!);
-  }
-  if (p.hasLiveWarranty(today)) {
-    return AppStrings.warrantyCountdown(p.warrantyDaysLeft(today)!);
-  }
-  if (p.status == PurchaseStatus.kept) return 'Kept';
-  final returnLeft = p.returnDaysLeft(today);
-  if (returnLeft != null) return AppStrings.returnCountdown(returnLeft);
-  return AppStrings.warrantyCountdown(p.warrantyDaysLeft(today)!);
-}
-
 /// The Receipts tab: what was bought, and how long is left to change your
 /// mind. Items from one receipt are shown together under its header.
 class PurchasesView extends StatefulWidget {
   const PurchasesView({super.key, this.today});
+
+  /// More receipts than this and a search box appears: about what one phone
+  /// screen shows.
+  static const int searchThreshold = 6;
 
   /// Overrides today's date; for tests.
   final CalendarDate? today;
@@ -61,6 +49,10 @@ class _PurchasesViewState extends State<PurchasesView>
     with WidgetsBindingObserver {
   PurchaseFilter _filter = PurchaseFilter.active;
 
+  /// What the search box holds, trimmed and lower-cased.
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
   @override
   void initState() {
     super.initState();
@@ -70,6 +62,7 @@ class _PurchasesViewState extends State<PurchasesView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _search.dispose();
     super.dispose();
   }
 
@@ -229,6 +222,12 @@ class _PurchasesViewState extends State<PurchasesView>
     );
   }
 
+  void _setFilter(PurchaseFilter filter) {
+    if (filter == _filter) return;
+    HapticFeedback.selectionClick();
+    setState(() => _filter = filter);
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PurchaseProvider>();
@@ -240,12 +239,16 @@ class _PurchasesViewState extends State<PurchasesView>
         if (demoVisible || !p.isDemo) p,
     ];
     final sorted = sortPurchases(visible, today);
-    final active = [
+    final matching = [
       for (final p in sorted)
+        if (purchaseMatches(p, _query)) p,
+    ];
+    final active = [
+      for (final p in matching)
         if (p.isActive(today)) p,
     ];
     final closed = [
-      for (final p in sorted)
+      for (final p in matching)
         if (!p.isActive(today)) p,
     ];
     final shown = _filter == PurchaseFilter.active ? active : closed;
@@ -254,14 +257,49 @@ class _PurchasesViewState extends State<PurchasesView>
     final receipts = {
       for (final g in groupByReceipt(visible)) g.key: g,
     };
-    final entries = <Object>[
-      for (final group in groupByReceipt(shown))
-        if (receipts[group.key]!.items.length > 1) ...[
-          receipts[group.key]!,
-          for (final p in group.items) (p, true),
-        ] else
-          (group.items.single, false),
-    ];
+    final summary = ReceiptsSummary.of(visible, today);
+    final searchable =
+        visible.length > PurchasesView.searchThreshold || _query.isNotEmpty;
+    final pad = AppResponsive.pagePadding(context);
+
+    // One child per receipt rather than one column of them all, so the
+    // list builds only what is on screen however many receipts there are.
+    final List<Widget> body;
+    if (!provider.loaded) {
+      body = [if (provider.loadError == null) const _LoadingList()];
+    } else if (shown.isEmpty) {
+      body = [
+        if (_query.isNotEmpty)
+          _NoMatches(query: _search.text.trim())
+        else
+          _EmptyState(
+            filter: _filter,
+            hasAny: visible.isNotEmpty,
+            onImport: _importReceipt,
+            onAdd: _addReceipt,
+          ),
+      ];
+    } else {
+      body = [
+        for (final group in groupByReceipt(shown))
+          Padding(
+            key: ValueKey('entry-${group.key}'),
+            padding: EdgeInsets.fromLTRB(pad, 0, pad, AppSpacing.sm + 2),
+            child: receipts[group.key]!.items.length > 1
+                ? _ReceiptCard(
+                    receipt: receipts[group.key]!,
+                    shownItems: group.items,
+                    rowFor: (p) => _row(p, today, grouped: true),
+                    onAddItem: () => _addReceipt(
+                      addingTo: receipts[group.key]!.items.first,
+                    ),
+                    onEdit: () =>
+                        ReceiptSheet.show(context, receipts[group.key]!),
+                  )
+                : _row(group.items.single, today),
+          ),
+      ];
+    }
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -269,7 +307,7 @@ class _PurchasesViewState extends State<PurchasesView>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: AppResponsive.screenPadding(context),
+            padding: EdgeInsets.fromLTRB(pad, pad, pad, AppSpacing.md),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -277,10 +315,13 @@ class _PurchasesViewState extends State<PurchasesView>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Receipts',
-                        style: AppTextStyles.heading1.copyWith(
-                          fontSize: AppResponsive.heading1Size(context),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Receipts',
+                          style: AppTextStyles.heading1.copyWith(
+                            fontSize: AppResponsive.heading1Size(context),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -292,148 +333,206 @@ class _PurchasesViewState extends State<PurchasesView>
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                Tooltip(
-                  message: 'Read a receipt',
-                  child: Semantics(
-                    button: true,
-                    label: 'Read a receipt',
-                    excludeSemantics: true,
-                    child: NeoButton(
-                      key: const Key('import-receipt'),
-                      width: 48,
-                      height: 48,
-                      onPressed: _importReceipt,
-                      child: const Icon(
-                        Icons.document_scanner_outlined,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
+                _HeaderAction(
+                  key: const Key('import-receipt'),
+                  label: 'Read a receipt',
+                  icon: Icons.document_scanner_outlined,
+                  onPressed: _importReceipt,
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Tooltip(
-                  message: 'Add receipt',
-                  child: Semantics(
-                    button: true,
-                    label: 'Add receipt',
-                    excludeSemantics: true,
-                    child: NeoButton(
-                      key: const Key('add-purchase'),
-                      width: 48,
-                      height: 48,
-                      onPressed: _addReceipt,
-                      child: const Icon(Icons.add_rounded, color: Colors.white),
+                _HeaderAction(
+                  key: const Key('add-purchase'),
+                  label: 'Add receipt',
+                  icon: Icons.add_rounded,
+                  onPressed: _addReceipt,
+                ),
+              ],
+            ),
+          ),
+          // Everything below the title scrolls as one: the summary, search
+          // and filters would otherwise leave no room for the list on a
+          // small phone at a large text size.
+          Expanded(
+            child: ListView(
+              key: const Key('purchases-list'),
+              padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+              children: [
+                if (provider.loadError != null)
+                  _LoadErrorBanner(
+                    retrying: provider.retrying,
+                    onRetry: provider.retry,
+                  ),
+                if (provider.loaded && !summary.isEmpty && _query.isEmpty)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(pad, 0, pad, AppSpacing.md),
+                    child: ReceiptsSummaryCard(summary: summary),
+                  ),
+                if (searchable)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(pad, 0, pad, AppSpacing.sm),
+                    child: _SearchField(
+                      controller: _search,
+                      onChanged: (text) =>
+                          setState(() => _query = text.trim().toLowerCase()),
+                      onClear: () => setState(() {
+                        _search.clear();
+                        _query = '';
+                      }),
                     ),
                   ),
+                if (visible.isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: pad),
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        _FilterChip(
+                          label: 'Active (${active.length})',
+                          selected: _filter == PurchaseFilter.active,
+                          onSelected: () => _setFilter(PurchaseFilter.active),
+                        ),
+                        _FilterChip(
+                          label: 'Closed (${closed.length})',
+                          selected: _filter == PurchaseFilter.closed,
+                          onSelected: () => _setFilter(PurchaseFilter.closed),
+                        ),
+                      ],
+                    ),
+                  ),
+                const NotificationPermissionBanner(
+                  message: 'Notifications are off — deadline reminders will '
+                      'not arrive.',
                 ),
+                const SizedBox(height: AppSpacing.sm),
+                ...body,
               ],
             ),
-          ),
-          Padding(
-            padding: AppResponsive.horizontalPadding(context),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: [
-                _FilterChip(
-                  label: 'Active (${active.length})',
-                  selected: _filter == PurchaseFilter.active,
-                  onSelected: () =>
-                      setState(() => _filter = PurchaseFilter.active),
-                ),
-                _FilterChip(
-                  label: 'Closed (${closed.length})',
-                  selected: _filter == PurchaseFilter.closed,
-                  onSelected: () =>
-                      setState(() => _filter = PurchaseFilter.closed),
-                ),
-              ],
-            ),
-          ),
-          const NotificationPermissionBanner(
-            message: 'Notifications are off — deadline reminders will not '
-                'arrive.',
-          ),
-          if (provider.loadError != null)
-            Padding(
-              padding: AppResponsive.horizontalPadding(context),
-              child: Text(
-                'Could not load your receipts. Retrying…',
-                style: AppTextStyles.bodySmall
-                    .copyWith(color: Colors.orangeAccent),
-              ),
-            ),
-          const SizedBox(height: AppSpacing.sm),
-          Expanded(
-            child: !provider.loaded
-                ? const SizedBox.shrink()
-                : shown.isEmpty
-                    ? _EmptyState(filter: _filter, hasAny: visible.isNotEmpty)
-                    : ListView.separated(
-                        padding: EdgeInsets.fromLTRB(
-                          AppResponsive.pagePadding(context),
-                          0,
-                          AppResponsive.pagePadding(context),
-                          AppSpacing.xl,
-                        ),
-                        itemCount: entries.length,
-                        separatorBuilder: (_, i) => SizedBox(
-                          // Items of one receipt sit closer together than
-                          // separate receipts, so the grouping reads at a
-                          // glance.
-                          height: _isGroupedItem(entries[i + 1])
-                              ? AppSpacing.xs
-                              : AppSpacing.sm,
-                        ),
-                        itemBuilder: (context, i) {
-                          final entry = entries[i];
-                          if (entry is ReceiptGroup) {
-                            return _ReceiptHeader(
-                              key: ValueKey('receipt-${entry.key}'),
-                              receipt: entry,
-                              onAddItem: () =>
-                                  _addReceipt(addingTo: entry.items.first),
-                              onEdit: () => ReceiptSheet.show(context, entry),
-                            );
-                          }
-                          final (p, grouped) = entry as (Purchase, bool);
-                          final row = _PurchaseRow(
-                            key: ValueKey(p.id),
-                            purchase: p,
-                            today: today,
-                            grouped: grouped,
-                            onOpen: () =>
-                                PurchaseSheet.show(context, editing: p),
-                            onStatus: (s) => _setStatus(p, s),
-                            onDelete: () => _delete(p),
-                            onAddToReceipt: () => _addReceipt(addingTo: p),
-                          );
-                          final child = p.status != PurchaseStatus.open
-                              ? row
-                              : _SwipeToDecide(
-                                  key: ValueKey('swipe-${p.id}'),
-                                  onDecided: (s) => _setStatus(p, s),
-                                  child: row,
-                                );
-                          if (!grouped) return child;
-                          // Indented under its receipt's header.
-                          return Padding(
-                            padding: const EdgeInsets.only(
-                              left: AppSpacing.md,
-                            ),
-                            child: child,
-                          );
-                        },
-                      ),
           ),
         ],
       ),
     );
   }
+
+  /// One item's row, swipeable while its return is undecided.
+  Widget _row(Purchase p, CalendarDate today, {bool grouped = false}) {
+    final row = PurchaseRow(
+      key: ValueKey(p.id),
+      purchase: p,
+      today: today,
+      grouped: grouped,
+      onOpen: () => PurchaseSheet.show(context, editing: p),
+      onStatus: (s) => _setStatus(p, s),
+      onDelete: () => _delete(p),
+      onAddToReceipt: () => _addReceipt(addingTo: p),
+    );
+    if (p.status != PurchaseStatus.open) return row;
+    return SwipeToDecide(
+      key: ValueKey('swipe-${p.id}'),
+      onDecided: (s) => _setStatus(p, s),
+      child: row,
+    );
+  }
 }
 
-/// Whether a list entry is an item shown under its receipt's header.
-bool _isGroupedItem(Object entry) => entry is (Purchase, bool) && entry.$2;
+/// Whether [p] matches a search for [query] (lower-cased): its name, store,
+/// order number or notes contain it. An empty query matches everything.
+bool purchaseMatches(Purchase p, String query) {
+  if (query.isEmpty) return true;
+  bool has(String field) => field.toLowerCase().contains(query);
+  return has(p.itemName) || has(p.store) || has(p.orderNumber) || has(p.notes);
+}
+
+/// A round 48dp action in the header, labelled for screen readers and on
+/// long-press.
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: NeoButton(
+          width: 48,
+          height: 48,
+          onPressed: onPressed,
+          child: Icon(icon, color: Colors.white),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown once there are more receipts than fit on a screen.
+class _SearchField extends StatelessWidget {
+  const _SearchField({
+    required this.controller,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      key: const Key('purchases-search'),
+      controller: controller,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      style: AppTextStyles.body,
+      decoration: InputDecoration(
+        hintText: 'Search items, stores, order numbers',
+        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textTertiary),
+        prefixIcon:
+            const Icon(Icons.search_rounded, color: AppColors.textTertiary),
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, _) => value.text.isEmpty
+              ? const SizedBox.shrink()
+              : IconButton(
+                  tooltip: 'Clear search',
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                  onPressed: onClear,
+                ),
+        ),
+        filled: true,
+        fillColor: AppColors.surface,
+        isDense: true,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderSide: const BorderSide(color: AppColors.glassBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderSide: const BorderSide(color: AppColors.glassBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderSide: const BorderSide(color: AppColors.accentText),
+        ),
+      ),
+    );
+  }
+}
 
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
@@ -452,6 +551,8 @@ class _FilterChip extends StatelessWidget {
       label: Text(label),
       selected: selected,
       onSelected: (_) => onSelected(),
+      showCheckmark: false,
+      shape: const StadiumBorder(),
       selectedColor: AppColors.neonBlue.withValues(alpha: 0.35),
       backgroundColor: AppColors.surface,
       // Explicit colour: AppTextStyles.chip carries none, and the chip's
@@ -459,16 +560,211 @@ class _FilterChip extends StatelessWidget {
       labelStyle: AppTextStyles.chip.copyWith(
         color: selected ? AppColors.textPrimary : AppColors.textSecondary,
       ),
-      side: const BorderSide(color: Colors.white10),
+      side: BorderSide(
+        color: selected
+            ? AppColors.accentText.withValues(alpha: 0.6)
+            : AppColors.glassBorder,
+      ),
+    );
+  }
+}
+
+/// A receipt of several items: its header and its items in one card, so the
+/// grouping is a shape the eye sees, not an indent it has to notice.
+class _ReceiptCard extends StatelessWidget {
+  const _ReceiptCard({
+    required this.receipt,
+    required this.shownItems,
+    required this.rowFor,
+    required this.onAddItem,
+    required this.onEdit,
+  });
+
+  /// The whole receipt, for the header's count and total.
+  final ReceiptGroup receipt;
+
+  /// Its items in the current filter.
+  final List<Purchase> shownItems;
+  final Widget Function(Purchase) rowFor;
+  final VoidCallback onAddItem;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.xs),
+            child: ReceiptHeader(
+              key: ValueKey('receipt-${receipt.key}'),
+              receipt: receipt,
+              onAddItem: onAddItem,
+              onEdit: onEdit,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          for (final (i, p) in shownItems.indexed) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.xs + 2),
+            rowFor(p),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Placeholder cards while the list is first read, so the screen has its
+/// shape at once instead of flashing empty.
+class _LoadingList extends StatelessWidget {
+  const _LoadingList();
+
+  @override
+  Widget build(BuildContext context) {
+    final pad = AppResponsive.pagePadding(context);
+    return Semantics(
+      label: 'Loading receipts',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: pad),
+          child: Column(
+            children: [
+              for (var i = 0; i < 3; i++)
+                Container(
+                  height: 76,
+                  margin: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    border: Border.all(color: AppColors.glassBorder),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Says the list could not be read, and — once the automatic retries are
+/// spent — offers to try again rather than promising a retry that will not
+/// come.
+class _LoadErrorBanner extends StatelessWidget {
+  const _LoadErrorBanner({required this.retrying, required this.onRetry});
+
+  final bool retrying;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    const amber = Colors.orangeAccent;
+    final fill = Color.alphaBlend(
+      amber.withValues(alpha: 0.12),
+      AppColors.surface,
+    );
+    final pad = AppResponsive.pagePadding(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(pad, 0, pad, AppSpacing.md),
+      child: Semantics(
+        liveRegion: true,
+        child: Container(
+          key: const Key('purchases-load-error'),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xs,
+            AppSpacing.xs,
+            AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: amber.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.cloud_off_rounded,
+                size: 20,
+                color: AppColors.readable(amber, on: fill),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Text(
+                    retrying
+                        ? "Couldn't load your receipts. Trying again…"
+                        : "Couldn't load your receipts.",
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: AppColors.textPrimary),
+                  ),
+                ),
+              ),
+              if (!retrying)
+                TextButton(
+                  key: const Key('purchases-retry'),
+                  onPressed: onRetry,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.readable(amber, on: fill),
+                  ),
+                  child: const Text('Try again'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NoMatches extends StatelessWidget {
+  const _NoMatches({required this.query});
+
+  final String query;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: AppResponsive.screenPadding(context),
+      child: Column(
+        children: [
+          EmptyState(
+            emoji: '🔍',
+            title: 'Nothing matches “$query”',
+            message: 'Try an item name, a store or an order number.',
+            accent: AppColors.neonCyan,
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.filter, required this.hasAny});
+  const _EmptyState({
+    required this.filter,
+    required this.hasAny,
+    required this.onImport,
+    required this.onAdd,
+  });
 
   final PurchaseFilter filter;
   final bool hasAny;
+  final VoidCallback onImport;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -491,329 +787,49 @@ class _EmptyState extends StatelessWidget {
           'Items you return or keep, and expired windows, end up here.',
         ),
     };
-    return ListView(
+    return Padding(
       padding: AppResponsive.screenPadding(context),
-      children: [
-        EmptyState(
-          emoji: emoji,
-          title: title,
-          message: body,
-          accent: AppColors.leisure,
-        ),
-      ],
-    );
-  }
-}
-
-/// Swipe right to mark returned, left to keep.
-///
-/// A shortcut, never the only way: the row's menu offers both, because a
-/// swipe is invisible to a screen reader and awkward with a switch device.
-///
-/// The swipe always springs back (`confirmDismiss` resolves false) and the
-/// row leaves when the list rebuilds from the saved change. Letting
-/// [Dismissible] remove it would race the database: if the rebuild arrived
-/// after the animation, the framework asserts that a dismissed row is still
-/// in the tree.
-class _SwipeToDecide extends StatelessWidget {
-  const _SwipeToDecide({
-    super.key,
-    required this.onDecided,
-    required this.child,
-  });
-
-  final Future<bool> Function(PurchaseStatus status) onDecided;
-  final Widget child;
-
-  Widget _background(Alignment align, IconData icon, String label, Color c) =>
-      Container(
-        alignment: align,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: c.withValues(alpha: 0.25),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: c, size: 20),
-            const SizedBox(width: AppSpacing.sm),
-            Text(label, style: AppTextStyles.bodySmall.copyWith(color: c)),
-          ],
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    return Dismissible(
-      key: key!,
-      background: _background(
-        Alignment.centerLeft,
-        Icons.assignment_return_outlined,
-        'Returned',
-        AppColors.health,
-      ),
-      secondaryBackground: _background(
-        Alignment.centerRight,
-        Icons.check_circle_outline,
-        'Keep',
-        AppColors.neonCyan,
-      ),
-      confirmDismiss: (direction) async {
-        await onDecided(
-          direction == DismissDirection.startToEnd
-              ? PurchaseStatus.returned
-              : PurchaseStatus.kept,
-        );
-        return false;
-      },
-      child: child,
-    );
-  }
-}
-
-/// What a receipt of several items shows above them: where and when, the
-/// order number, how many items, and the total paid when prices are known.
-class _ReceiptHeader extends StatelessWidget {
-  const _ReceiptHeader({
-    super.key,
-    required this.receipt,
-    required this.onAddItem,
-    required this.onEdit,
-  });
-
-  final ReceiptGroup receipt;
-  final VoidCallback onAddItem;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final date = receipt.date;
-    final total = receipt.totalCents;
-    final line = [
-      DateFormat.yMMMd().format(DateTime(date.year, date.month, date.day)),
-      AppStrings.receiptItemCount(receipt.unitCount),
-      if (total != null)
-        receipt.totalIsPartial
-            ? '${formatPriceCents(total)}+'
-            : formatPriceCents(total),
-      if (receipt.orderNumber.isNotEmpty) 'Order ${receipt.orderNumber}',
-    ].join(' · ');
-    final title = receipt.store.isEmpty ? 'Receipt' : receipt.store;
-
-    return Semantics(
-      container: true,
-      header: true,
-      label: 'Receipt: $title, $line',
-      child: Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.xs),
-        child: Row(
-          children: [
-            const ExcludeSemantics(
-              child: Text('🧾', style: TextStyle(fontSize: 18)),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: ExcludeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.label
-                          .copyWith(color: AppColors.textPrimary),
-                    ),
-                    Text(
-                      line,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: AppColors.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            IconButton(
-              key: ValueKey('receipt-edit-${receipt.key}'),
-              tooltip: 'Edit receipt',
-              icon: const Icon(Icons.edit_outlined, color: Colors.white70),
-              onPressed: onEdit,
-            ),
-            IconButton(
-              key: ValueKey('receipt-add-${receipt.key}'),
-              tooltip: 'Add an item to this receipt',
-              icon: const Icon(Icons.add_circle_outline, color: Colors.white70),
-              onPressed: onAddItem,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Actions offered from a row's menu.
-enum _RowAction { edit, addToReceipt, returned, kept, reopen, delete }
-
-class _PurchaseRow extends StatelessWidget {
-  const _PurchaseRow({
-    super.key,
-    required this.purchase,
-    required this.today,
-    required this.onOpen,
-    required this.onStatus,
-    required this.onDelete,
-    required this.onAddToReceipt,
-    this.grouped = false,
-  });
-
-  final Purchase purchase;
-  final CalendarDate today;
-  final VoidCallback onOpen;
-  final ValueChanged<PurchaseStatus> onStatus;
-  final VoidCallback onDelete;
-  final VoidCallback onAddToReceipt;
-
-  /// Under a receipt header, which already says the store, date and order.
-  final bool grouped;
-
-  /// Within this many days a return is shown as urgent. The words already
-  /// say how close it is; the colour only reinforces it.
-  static const int _urgentDays = 3;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = purchase;
-    final status = purchaseStatusLine(p, today);
-    final returnLeft = p.isReturnOpen(today) ? p.returnDaysLeft(today) : null;
-    final urgent = returnLeft != null && returnLeft <= _urgentDays;
-    final bought = DateFormat.yMMMd().format(
-      DateTime(p.startDate.year, p.startDate.month, p.startDate.day),
-    );
-    final subtitle = [
-      if (p.quantity > 1) 'Qty ${p.quantity}',
-      if (p.priceCents != null) formatPriceCents(p.priceCents!),
-      if (!grouped) ...[
-        if (p.store.isNotEmpty) p.store,
-        bought,
-        if (p.orderNumber.isNotEmpty) 'Order ${p.orderNumber}',
-      ],
-      if (p.isDemo) 'Sample',
-    ].join(' · ');
-
-    return Semantics(
-      container: true,
-      label: AppStrings.purchaseRowLabel(
-        itemName: p.itemName,
-        store: p.store,
-        status: status,
-      ),
-      child: Material(
-        color: AppColors.surfaceLight.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          onTap: onOpen,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.xs,
-              AppSpacing.sm,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(
-                color: urgent
-                    ? Colors.orangeAccent.withValues(alpha: 0.6)
-                    : Colors.white10,
-              ),
-            ),
-            child: Row(
+      child: Column(
+        children: [
+          EmptyState(
+            emoji: emoji,
+            title: title,
+            message: body,
+            accent: AppColors.leisure,
+          ),
+          // The first visit is where the two ways in need to be obvious; the
+          // header's icon buttons say nothing until long-pressed.
+          if (!hasAny)
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p.itemName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.body
-                              .copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          status,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: urgent
-                                ? Colors.orangeAccent
-                                : AppColors.accentText,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.bodySmall
-                              .copyWith(color: AppColors.textSecondary),
-                        ),
-                      ],
-                    ),
+                FilledButton.icon(
+                  key: const Key('empty-import-receipt'),
+                  onPressed: onImport,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.action,
+                    foregroundColor: AppColors.onAction,
+                    minimumSize: const Size(0, 48),
                   ),
+                  icon: const Icon(Icons.document_scanner_outlined),
+                  label: const Text('Read a receipt'),
                 ),
-                PopupMenuButton<_RowAction>(
-                  tooltip: 'Actions for ${p.itemName}',
-                  icon: const Icon(Icons.more_vert, color: Colors.white70),
-                  onSelected: (action) => switch (action) {
-                    _RowAction.edit => onOpen(),
-                    _RowAction.addToReceipt => onAddToReceipt(),
-                    _RowAction.returned => onStatus(PurchaseStatus.returned),
-                    _RowAction.kept => onStatus(PurchaseStatus.kept),
-                    _RowAction.reopen => onStatus(PurchaseStatus.open),
-                    _RowAction.delete => onDelete(),
-                  },
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(
-                      value: _RowAction.edit,
-                      child: Text('Edit'),
-                    ),
-                    const PopupMenuItem(
-                      value: _RowAction.addToReceipt,
-                      child: Text('Add item to this receipt'),
-                    ),
-                    if (p.status != PurchaseStatus.returned)
-                      const PopupMenuItem(
-                        value: _RowAction.returned,
-                        child: Text('Mark returned'),
-                      ),
-                    if (p.status == PurchaseStatus.open)
-                      const PopupMenuItem(
-                        value: _RowAction.kept,
-                        child: Text('Keep it'),
-                      ),
-                    if (p.status != PurchaseStatus.open)
-                      const PopupMenuItem(
-                        value: _RowAction.reopen,
-                        child: Text('Mark as undecided'),
-                      ),
-                    const PopupMenuItem(
-                      value: _RowAction.delete,
-                      child: Text('Delete'),
-                    ),
-                  ],
+                OutlinedButton.icon(
+                  key: const Key('empty-add-purchase'),
+                  onPressed: onAdd,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.accentText,
+                    side: const BorderSide(color: AppColors.accentText),
+                    minimumSize: const Size(0, 48),
+                  ),
+                  icon: const Icon(Icons.edit_note_rounded),
+                  label: const Text('Add by hand'),
                 ),
               ],
             ),
-          ),
-        ),
+        ],
       ),
     );
   }

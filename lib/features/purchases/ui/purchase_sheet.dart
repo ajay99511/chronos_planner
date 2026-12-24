@@ -371,20 +371,13 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppSpacing.md),
                 TextField(
                   key: const Key('purchase-store'),
                   controller: _store,
                   textCapitalization: TextCapitalization.words,
                   maxLength: PurchaseLimits.maxStore,
                   decoration: _field('Store (optional)'),
-                ),
-                TextField(
-                  key: const Key('purchase-order'),
-                  controller: _orderNumber,
-                  maxLength: PurchaseLimits.maxOrderNumber,
-                  decoration: _field('Order or receipt number (optional)'),
                 ),
                 _StorePresets(
                   onPicked: (preset) => setState(() {
@@ -471,6 +464,12 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
+                TextField(
+                  key: const Key('purchase-order'),
+                  controller: _orderNumber,
+                  maxLength: PurchaseLimits.maxOrderNumber,
+                  decoration: _field('Order or receipt number (optional)'),
+                ),
                 TextField(
                   key: const Key('purchase-notes'),
                   controller: _notes,
@@ -566,9 +565,8 @@ class _StorePresets extends StatelessWidget {
 /// dropped. A comma is a decimal point only when there is no point.
 int? parsePriceCents(String raw) {
   var text = raw.trim().replaceAll(r'$', '');
-  text = text.contains('.')
-      ? text.replaceAll(',', '')
-      : text.replaceAll(',', '.');
+  text =
+      text.contains('.') ? text.replaceAll(',', '') : text.replaceAll(',', '.');
   if (text.isEmpty) return null;
   final m = RegExp(r'^(\d{1,7})(?:\.(\d{1,2}))?$').firstMatch(text);
   if (m == null) {

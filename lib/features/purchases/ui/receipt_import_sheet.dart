@@ -178,7 +178,16 @@ class _ReceiptImportSheetState extends State<ReceiptImportSheet> {
                   height: 24,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Icon(icon, color: AppColors.accentText),
+              : Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.neonBlue.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Icon(icon, color: AppColors.accentText),
+                ),
           title: Text(
             reading ? 'Reading…' : title,
             style: AppTextStyles.body,
@@ -254,6 +263,10 @@ class _ReceiptImportSheetState extends State<ReceiptImportSheet> {
           alignment: WrapAlignment.end,
           children: [
             TextButton(
+              key: const Key('receipt-paste-back'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.accentText,
+              ),
               onPressed: () => setState(() {
                 _pasting = false;
                 _error = null;
@@ -263,12 +276,20 @@ class _ReceiptImportSheetState extends State<ReceiptImportSheet> {
             OutlinedButton.icon(
               key: const Key('receipt-paste-clipboard'),
               onPressed: _pasteFromClipboard,
+              // The theme's indigo is 2.8:1 as text; these need 4.5.
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.accentText,
+              ),
               icon: const Icon(Icons.content_paste_rounded, size: 18),
               label: const Text('Paste'),
             ),
             FilledButton(
               key: const Key('receipt-paste-read'),
               onPressed: _readPasted,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.action,
+                foregroundColor: AppColors.onAction,
+              ),
               child: const Text('Read'),
             ),
           ],
