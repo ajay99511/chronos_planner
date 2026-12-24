@@ -269,12 +269,24 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     }
   }
 
-  InputDecoration _field(String label, {String? hint, String? helper}) =>
+  /// A field's look. The length limit is still enforced, but its counter
+  /// ("6/100") is hidden: under every box it was noise, and nobody comes
+  /// near 100 characters for a store.
+  InputDecoration _field(
+    String label, {
+    String? hint,
+    String? helper,
+    String? prefix,
+    String? suffix,
+  }) =>
       InputDecoration(
         labelText: label,
         hintText: hint,
         helperText: helper,
         helperMaxLines: 2,
+        prefixText: prefix,
+        suffixText: suffix,
+        counterText: '',
         border: const OutlineInputBorder(),
       );
 
@@ -284,6 +296,10 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     final dateLabel = DateFormat.yMMMEd().format(
       DateTime(_startDate.year, _startDate.month, _startDate.day),
     );
+    final pad = AppResponsive.pagePadding(context);
+    final secondary =
+        AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary);
+    const gap = SizedBox(height: AppSpacing.md);
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -302,209 +318,300 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.9,
           ),
-          child: SingleChildScrollView(
-            padding: AppResponsive.screenPadding(context),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(pad, pad, pad - 8, 0),
+                child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        _isEditing
-                            ? 'Edit item'
-                            : _joining != null
-                                ? 'Add to this receipt'
-                                : 'New receipt',
-                        style: AppTextStyles.heading3,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          _isEditing
+                              ? 'Edit item'
+                              : _joining != null
+                                  ? 'Add to this receipt'
+                                  : 'New receipt',
+                          style: AppTextStyles.heading3,
+                        ),
                       ),
                     ),
                     IconButton(
                       tooltip: 'Close',
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close, color: Colors.white54),
+                      icon: const Icon(
+                        Icons.close,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  key: const Key('purchase-name'),
-                  controller: _name,
-                  autofocus: !_isEditing,
-                  textCapitalization: TextCapitalization.sentences,
-                  maxLength: PurchaseLimits.maxItemName,
-                  decoration: _field('Item', hint: 'e.g. Headphones'),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('purchase-quantity'),
-                        controller: _quantity,
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(pad, AppSpacing.sm, pad, pad),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _SectionLabel('What you bought'),
+                      TextField(
+                        key: const Key('purchase-name'),
+                        controller: _name,
+                        autofocus: !_isEditing,
+                        textCapitalization: TextCapitalization.sentences,
+                        textInputAction: TextInputAction.next,
+                        maxLength: PurchaseLimits.maxItemName,
+                        decoration: _field('Item', hint: 'e.g. Headphones'),
+                      ),
+                      gap,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              key: const Key('purchase-quantity'),
+                              controller: _quantity,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.next,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(3),
+                              ],
+                              decoration: _field('Qty'),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            flex: 2,
+                            child: TextField(
+                              key: const Key('purchase-price'),
+                              controller: _price,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              textInputAction: TextInputAction.next,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'[0-9.,]'),
+                                ),
+                              ],
+                              decoration: _field(
+                                'Price paid (optional)',
+                                hint: '49.99',
+                                prefix: r'$ ',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const _SectionLabel('Where and when'),
+                      TextField(
+                        key: const Key('purchase-store'),
+                        controller: _store,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        maxLength: PurchaseLimits.maxStore,
+                        decoration: _field('Store (optional)'),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      _StorePresets(
+                        onPicked: (preset) => setState(() {
+                          _store.text = preset.store;
+                          _window.text = preset.returnWindowDays.toString();
+                        }),
+                      ),
+                      gap,
+                      Semantics(
+                        button: true,
+                        label:
+                            'Purchase or delivery date, $dateLabel. Change date.',
+                        excludeSemantics: true,
+                        child: OutlinedButton.icon(
+                          key: const Key('purchase-date'),
+                          onPressed: _pickDate,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                            alignment: Alignment.centerLeft,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
+                          ),
+                          icon: const Icon(Icons.event_outlined),
+                          label: Text(
+                            'Bought or delivered: $dateLabel',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      const _SectionLabel('Return and warranty'),
+                      TextField(
+                        key: const Key('purchase-window'),
+                        controller: _window,
                         keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(3),
                         ],
-                        decoration: _field('Qty'),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        key: const Key('purchase-price'),
-                        controller: _price,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                        ],
+                        onChanged: (_) => setState(() {}),
                         decoration: _field(
-                          'Price paid (optional)',
-                          hint: 'e.g. 49.99',
+                          'Return window',
+                          suffix: 'days',
+                          helper: returnWindowHint(_window.text, _startDate),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  key: const Key('purchase-store'),
-                  controller: _store,
-                  textCapitalization: TextCapitalization.words,
-                  maxLength: PurchaseLimits.maxStore,
-                  decoration: _field('Store (optional)'),
-                ),
-                _StorePresets(
-                  onPicked: (preset) => setState(() {
-                    _store.text = preset.store;
-                    _window.text = preset.returnWindowDays.toString();
-                  }),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Semantics(
-                  button: true,
-                  label: 'Purchase or delivery date, $dateLabel. Change date.',
-                  excludeSemantics: true,
-                  child: OutlinedButton.icon(
-                    key: const Key('purchase-date'),
-                    onPressed: _pickDate,
-                    icon: const Icon(Icons.event_outlined),
-                    label: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Bought or delivered: $dateLabel',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  key: const Key('purchase-window'),
-                  controller: _window,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  onChanged: (_) => setState(() {}),
-                  decoration: _field(
-                    'Return window (days)',
-                    helper: returnWindowHint(_window.text, _startDate),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  key: const Key('purchase-warranty'),
-                  controller: _warranty,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: _field('Warranty (months, optional)'),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                SwitchListTile(
-                  key: const Key('purchase-reminders'),
-                  contentPadding: EdgeInsets.zero,
-                  value: _remindersEnabled,
-                  onChanged: (v) => setState(() => _remindersEnabled = v),
-                  title: Text('Remind me', style: AppTextStyles.body),
-                  subtitle: Text(
-                    'Before the last return day and before the warranty ends, '
-                    'at 9 AM.',
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.textSecondary),
-                  ),
-                ),
-                if (_remindersEnabled) ...[
-                  Text(
-                    'First return reminder',
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      for (final days
-                          in {..._leadChoices, _leadDays}.toList()..sort())
-                        ChoiceChip(
-                          label: Text(AppStrings.leadDaysLabel(days)),
-                          selected: _leadDays == days,
-                          onSelected: (_) => setState(() => _leadDays = days),
+                      gap,
+                      TextField(
+                        key: const Key('purchase-warranty'),
+                        controller: _warranty,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        onChanged: (_) => setState(() {}),
+                        decoration: _field(
+                          'Warranty (optional)',
+                          suffix: 'months',
+                          helper: warrantyHint(_warranty.text, _startDate),
                         ),
+                      ),
+                      const _SectionLabel('Reminders'),
+                      SwitchListTile(
+                        key: const Key('purchase-reminders'),
+                        contentPadding: EdgeInsets.zero,
+                        value: _remindersEnabled,
+                        onChanged: (v) => setState(() => _remindersEnabled = v),
+                        title: Text('Remind me', style: AppTextStyles.body),
+                        subtitle: Text(
+                          'Before the last return day and before the '
+                          'warranty ends, at 9 AM.',
+                          style: secondary,
+                        ),
+                      ),
+                      if (_remindersEnabled) ...[
+                        Text('First return reminder', style: secondary),
+                        const SizedBox(height: AppSpacing.xs),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
+                          children: [
+                            for (final days
+                                in {..._leadChoices, _leadDays}.toList()
+                                  ..sort())
+                              ChoiceChip(
+                                label: Text(AppStrings.leadDaysLabel(days)),
+                                selected: _leadDays == days,
+                                onSelected: (_) =>
+                                    setState(() => _leadDays = days),
+                              ),
+                          ],
+                        ),
+                      ],
+                      const _SectionLabel('More details'),
+                      TextField(
+                        key: const Key('purchase-order'),
+                        controller: _orderNumber,
+                        textInputAction: TextInputAction.next,
+                        maxLength: PurchaseLimits.maxOrderNumber,
+                        decoration:
+                            _field('Order or receipt number (optional)'),
+                      ),
+                      gap,
+                      TextField(
+                        key: const Key('purchase-notes'),
+                        controller: _notes,
+                        maxLines: 3,
+                        minLines: 1,
+                        maxLength: PurchaseLimits.maxNotes,
+                        decoration: _field(
+                          'Notes (optional)',
+                          hint: 'Size, colour, where the receipt is',
+                        ),
+                      ),
                     ],
                   ),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  key: const Key('purchase-order'),
-                  controller: _orderNumber,
-                  maxLength: PurchaseLimits.maxOrderNumber,
-                  decoration: _field('Order or receipt number (optional)'),
                 ),
-                TextField(
-                  key: const Key('purchase-notes'),
-                  controller: _notes,
-                  maxLines: 3,
-                  minLines: 1,
-                  maxLength: PurchaseLimits.maxNotes,
-                  decoration: _field(
-                    'Notes (optional)',
-                    hint: 'Size, colour, where the receipt is',
+              ),
+              // The action stays in view: a one-word fix should not need a
+              // scroll to the bottom of the form to save.
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: AppColors.background,
+                  border: Border(top: BorderSide(color: AppColors.glassBorder)),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    pad,
+                    AppSpacing.sm + 4,
+                    pad,
+                    AppSpacing.sm + 4,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_error != null) ...[
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _error!,
+                            key: const Key('purchase-error'),
+                            style: AppTextStyles.bodySmall
+                                .copyWith(color: Colors.orangeAccent),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                      ],
+                      Semantics(
+                        button: true,
+                        label: _isEditing ? 'Save changes' : 'Add item',
+                        excludeSemantics: true,
+                        child: NeoButton(
+                          key: const Key('purchase-save'),
+                          onPressed: _saving ? null : _save,
+                          child: Text(
+                            _isEditing ? 'Save changes' : 'Add item',
+                            style: AppTextStyles.button,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (_error != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      _error!,
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: Colors.orangeAccent),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.lg),
-                Semantics(
-                  button: true,
-                  label: _isEditing ? 'Save changes' : 'Add item',
-                  excludeSemantics: true,
-                  child: NeoButton(
-                    key: const Key('purchase-save'),
-                    onPressed: _saving ? null : _save,
-                    child: Text(
-                      _isEditing ? 'Save changes' : 'Add item',
-                      style: AppTextStyles.button,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small heading over a group of fields, so the form reads as four short
+/// steps rather than one wall of boxes.
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: AppSpacing.lg,
+        bottom: AppSpacing.sm + 4,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text.toUpperCase(),
+          style: AppTextStyles.label,
         ),
       ),
     );
@@ -532,24 +639,32 @@ class _StorePresets extends StatelessWidget {
               AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.xs),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.xs,
-          children: [
-            for (final preset in usStorePresets)
-              Tooltip(
-                message: preset.caveat,
-                child: ActionChip(
-                  label: Text(
-                    AppStrings.storePresetLabel(
-                      store: preset.store,
-                      days: preset.returnWindowDays,
+        // One scrolling row, not a wall: eight stores in a wrap took four
+        // rows and pushed the date and the window off the screen.
+        SizedBox(
+          height: AppResponsive.scaled(context, 48),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: usStorePresets.length,
+            separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
+            itemBuilder: (context, i) {
+              final preset = usStorePresets[i];
+              return Center(
+                child: Tooltip(
+                  message: preset.caveat,
+                  child: ActionChip(
+                    label: Text(
+                      AppStrings.storePresetLabel(
+                        store: preset.store,
+                        days: preset.returnWindowDays,
+                      ),
                     ),
+                    onPressed: () => onPicked(preset),
                   ),
-                  onPressed: () => onPicked(preset),
                 ),
-              ),
-          ],
+              );
+            },
+          ),
         ),
       ],
     );
@@ -596,4 +711,23 @@ String returnWindowHint(String raw, CalendarDate start) {
     DateTime(last.year, last.month, last.day),
   );
   return 'Last day to return: $label. Check your receipt.';
+}
+
+/// The helper line under the warranty field: when cover ends, so the number
+/// of months is checked against a real date, as the return window is.
+String warrantyHint(String raw, CalendarDate start) {
+  final text = raw.trim();
+  if (text.isEmpty) return 'Leave blank if there is none.';
+  final months = int.tryParse(text);
+  if (months == null ||
+      months < PurchaseLimits.minWarrantyMonths ||
+      months > PurchaseLimits.maxWarrantyMonths) {
+    return 'Enter ${PurchaseLimits.minWarrantyMonths} to '
+        '${PurchaseLimits.maxWarrantyMonths} months.';
+  }
+  final end = start.addMonths(months);
+  final label = DateFormat.yMMMEd().format(
+    DateTime(end.year, end.month, end.day),
+  );
+  return 'Covered until $label.';
 }

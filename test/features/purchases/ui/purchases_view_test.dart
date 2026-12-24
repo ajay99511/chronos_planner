@@ -69,6 +69,12 @@ void main() {
     );
     addTearDown(schedule.dispose);
 
+    // A real phone's screen: the sheets size themselves from MediaQuery,
+    // which otherwise stays at the test default (800x600) while only
+    // 411x900 is drawn, leaving part of a sheet off-screen.
+    tester.view.physicalSize = const Size(411, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pumpWithProviders(
       tester,
       PurchasesView(today: today),
@@ -368,7 +374,16 @@ void main() {
     await tester.tap(find.byKey(const Key('add-purchase')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('purchase-name')), 'TV');
-    await tester.ensureVisible(find.text('Walmart · 90 days'));
+    // The presets are one row that scrolls sideways, as a finger would.
+    await tester.dragUntilVisible(
+      find.text('Walmart · 90 days'),
+      find.descendant(
+        of: find.byType(PurchaseSheet),
+        matching: find.byType(ListView),
+      ),
+      const Offset(-120, 0),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Walmart · 90 days'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('purchase-save')));
@@ -638,5 +653,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('purchases-load-error')), findsNothing);
     expect(find.text('Headphones'), findsOneWidget);
+  });
+
+  testWidgets('the item sheet keeps Save in reach without scrolling',
+      (tester) async {
+    await pump(tester, purchases: [purchaseFixture(startDate: dec1)]);
+    await tester.tap(find.text('Headphones'));
+    await tester.pumpAndSettle();
+
+    // No ensureVisible: on a phone-sized screen it is already there.
+    expect(
+      find.byKey(const Key('purchase-save')).hitTestable(),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Earbuds');
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Earbuds'), findsOneWidget);
   });
 }

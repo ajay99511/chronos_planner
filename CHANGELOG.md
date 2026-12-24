@@ -18,6 +18,14 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **A calmer add/edit item form.** The form is grouped under short
+  headings (What you bought, Where and when, Return and warranty,
+  Reminders, More details). Store presets are one row that scrolls
+  sideways instead of four rows of chips. Save stays in view while you
+  scroll. The warranty field says when cover ends ("Covered until …"), as
+  the return window already did. The price shows a `$` and the windows
+  their units, and the character counters under each field are gone.
+
 - **A clearer Receipts tab.** A summary card at the top says how many
   returns close this week, how much you could still get back, and the next
   deadline, in orange when one closes within three days. Each item shows a
