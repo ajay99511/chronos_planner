@@ -115,6 +115,19 @@ void stubScheduleRepoSuccess(
 }) {
   when(() => repo.getUpcomingDays(any()))
       .thenAnswer((_) async => Success(days ?? sevenEmptyDays()));
+  // Another week: seven empty days from the date asked for.
+  when(() => repo.getDaysFrom(any(), any())).thenAnswer((i) async {
+    final from = i.positionalArguments[0] as DateTime;
+    final count = i.positionalArguments[1] as int;
+    return Success([
+      for (var d = 0; d < count; d++)
+        DayPlan(
+          id: 'day-${from.month}-${from.day + d}',
+          date: DateTime(from.year, from.month, from.day + d),
+          tasks: const [],
+        ),
+    ]);
+  });
   when(() => repo.addTaskToDate(any(), any()))
       .thenAnswer((_) async => const Success(null));
   when(() => repo.addTasksToDate(any(), any()))

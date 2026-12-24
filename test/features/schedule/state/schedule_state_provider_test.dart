@@ -14,11 +14,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockScheduleRepo extends Mock implements ScheduleRepository {}
+
 class MockTemplateRepo extends Mock implements TemplateRepository {}
+
 class MockPrefRepo extends Mock implements PreferenceRepository {}
+
 class MockLogger extends Mock implements Logger {}
 
 class FakeTask extends Fake implements Task {}
+
 class FakeTemplate extends Fake implements PlanTemplate {}
 
 void main() {
@@ -42,10 +46,13 @@ void main() {
     mockLogger = MockLogger();
 
     // Default successes
-    when(() => mockScheduleRepo.getUpcomingDays(any()))
-        .thenAnswer((_) async => Success([DayPlan(id: 'd1', date: DateTime.now(), tasks: [])]));
-    when(() => mockTemplateRepo.getAllTemplates())
-        .thenAnswer((_) async => const Success(<PlanTemplate>[])); // Non-const for mutability
+    when(() => mockScheduleRepo.getUpcomingDays(any())).thenAnswer(
+      (_) async =>
+          Success([DayPlan(id: 'd1', date: DateTime.now(), tasks: [])]),
+    );
+    when(() => mockTemplateRepo.getAllTemplates()).thenAnswer(
+      (_) async => const Success(<PlanTemplate>[]),
+    ); // Non-const for mutability
     when(() => mockPrefRepo.get(any()))
         .thenAnswer((_) async => const Success(null));
     when(() => mockPrefRepo.set(any(), any()))
@@ -62,9 +69,9 @@ void main() {
         prefRepo: mockPrefRepo,
         logger: mockLogger,
       );
-      
+
       await provider.loadData();
-      
+
       expect(provider.weekPlan.length, 1);
       expect(provider.weekPlan[0].id, 'd1');
     });
@@ -74,7 +81,7 @@ void main() {
       final day = DayPlan(id: 'd1', date: now, tasks: []);
       when(() => mockScheduleRepo.getUpcomingDays(any()))
           .thenAnswer((_) async => Success([day]));
-      
+
       final completer = Completer<Result<void>>();
       when(() => mockScheduleRepo.addTaskToDate(any(), any()))
           .thenAnswer((_) => completer.future);
@@ -87,10 +94,16 @@ void main() {
       );
       await provider.loadData();
 
-      final task = Task(id: 't1', title: 'New Task', startTime: '09:00', endTime: '10:00', type: TaskType.work);
-      
+      final task = Task(
+        id: 't1',
+        title: 'New Task',
+        startTime: '09:00',
+        endTime: '10:00',
+        type: TaskType.work,
+      );
+
       final future = provider.addTask(task);
-      
+
       expect(provider.weekPlan[0].tasks.length, 1);
       expect(provider.weekPlan[0].tasks[0].id, 't1');
 
@@ -100,13 +113,20 @@ void main() {
 
     test('deleteTask triggers rollback on repository failure', () async {
       final now = DateTime.now();
-      final task = Task(id: 't1', title: 'T1', startTime: '09:00', endTime: '10:00', type: TaskType.work);
+      final task = Task(
+        id: 't1',
+        title: 'T1',
+        startTime: '09:00',
+        endTime: '10:00',
+        type: TaskType.work,
+      );
       final day = DayPlan(id: 'd1', date: now, tasks: [task]);
-      
+
       when(() => mockScheduleRepo.getUpcomingDays(any()))
           .thenAnswer((_) async => Success([day]));
-      when(() => mockScheduleRepo.deleteTask(any(), any()))
-          .thenAnswer((_) async => const Failure(DatabaseFailure('Delete failed')));
+      when(() => mockScheduleRepo.deleteTask(any(), any())).thenAnswer(
+        (_) async => const Failure(DatabaseFailure('Delete failed')),
+      );
 
       provider = ScheduleStateProvider(
         scheduleRepo: mockScheduleRepo,
@@ -473,6 +493,157 @@ void main() {
         await Future<void>.delayed(Duration.zero);
 
         verifyNever(() => mockTemplateRepo.addTemplate(any()));
+      });
+    });
+
+    group('week paging', () {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      List<DayPlan> week(DateTime from, {String tag = 'w', Task? first}) => [
+            for (var i = 0; i < 7; i++)
+              DayPlan(
+                id: '$tag$i',
+                date: DateTime(from.year, from.month, from.day + i),
+                tasks: i == 0 && first != null ? [first] : const [],
+              ),
+          ];
+
+      late ScheduleStateProvider paged;
+
+      setUp(() async {
+        when(() => mockScheduleRepo.getUpcomingDays(any()))
+            .thenAnswer((_) async => Success(week(today, tag: 'now')));
+        when(() => mockScheduleRepo.getDaysFrom(any(), any())).thenAnswer(
+          (i) async => Success(
+            week(i.positionalArguments[0] as DateTime, tag: 'other'),
+          ),
+        );
+        paged = ScheduleStateProvider(
+          scheduleRepo: mockScheduleRepo,
+          templateRepo: mockTemplateRepo,
+          prefRepo: mockPrefRepo,
+          logger: mockLogger,
+        );
+        await paged.loadData();
+      });
+
+      test('next week reads the seven days after this one', () async {
+        await paged.nextWeek();
+
+        expect(paged.weekOffset, 1);
+        expect(paged.weekPlan.first.date, today.add(const Duration(days: 7)));
+        expect(paged.weekStart, paged.weekPlan.first.date);
+        expect(paged.selectedDayIndex, 0);
+        final asked = verify(
+          () => mockScheduleRepo.getDaysFrom(captureAny(), 7),
+        ).captured.single as DateTime;
+        expect(asked, DateTime(today.year, today.month, today.day + 7));
+      });
+
+      test('this week stays available to screens about now', () async {
+        await paged.previousWeek();
+
+        expect(paged.weekPlan.first.id, startsWith('other'));
+        expect(paged.thisWeek.first.id, 'now0');
+
+        await paged.showThisWeek();
+        expect(paged.weekOffset, 0);
+        expect(identical(paged.thisWeek, paged.weekPlan), isTrue);
+      });
+
+      test('stepping past either end of a week crosses into the next',
+          () async {
+        paged.selectDay(6);
+        await paged.stepDay(1);
+        expect(paged.weekOffset, 1);
+        expect(paged.selectedDayIndex, 0);
+
+        await paged.stepDay(-1);
+        expect(paged.weekOffset, 0);
+        expect(paged.selectedDayIndex, 6);
+      });
+
+      test('the old week stays on screen while the next is read', () async {
+        final pending = Completer<Result<List<DayPlan>>>();
+        when(() => mockScheduleRepo.getDaysFrom(any(), any()))
+            .thenAnswer((_) => pending.future);
+
+        final moving = paged.nextWeek();
+        expect(paged.isChangingWeek, isTrue);
+        expect(paged.weekPlan.first.id, 'now0');
+
+        pending.complete(Success(week(today.add(const Duration(days: 7)))));
+        await moving;
+        expect(paged.isChangingWeek, isFalse);
+        expect(paged.weekOffset, 1);
+      });
+
+      test('a failed read keeps the week and reports it', () async {
+        when(() => mockScheduleRepo.getDaysFrom(any(), any())).thenAnswer(
+          (_) async => const Failure(DatabaseFailure('locked')),
+        );
+
+        await paged.nextWeek();
+
+        expect(paged.weekOffset, 0);
+        expect(paged.weekPlan.first.id, 'now0');
+        expect(paged.takeTransientError(), 'locked');
+      });
+
+      test('undo after changing week restores onto the right day', () async {
+        final task = Task(
+          id: 'gone',
+          title: 'Gone',
+          startTime: '09:00',
+          endTime: '10:00',
+          type: TaskType.work,
+        );
+        when(() => mockScheduleRepo.getUpcomingDays(any())).thenAnswer(
+          (_) async => Success(week(today, tag: 'now', first: task)),
+        );
+        when(() => mockScheduleRepo.deleteTask(any(), any()))
+            .thenAnswer((_) async => const Success(null));
+        when(() => mockScheduleRepo.addTaskToDate(any(), any()))
+            .thenAnswer((_) async => const Success(null));
+        await paged.loadData();
+
+        await paged.deleteTask('gone');
+        await paged.nextWeek();
+        await paged.undo();
+
+        final restoredOn = verify(
+          () => mockScheduleRepo.addTaskToDate(captureAny(), any()),
+        ).captured.single as DateTime;
+        expect(restoredOn, today);
+      });
+
+      test('a recurring plan never fills a day already gone', () async {
+        final plan = PlanTemplate(
+          id: 'daily',
+          name: 'Daily',
+          description: '',
+          tasks: [
+            TemplateTask(
+              id: 'tt',
+              templateId: 'daily',
+              title: 'Stretch',
+              startTime: '07:00',
+              endTime: '07:15',
+              type: TaskType.health,
+            ),
+          ],
+          activeDays: const [0, 1, 2, 3, 4, 5, 6],
+        );
+        when(() => mockTemplateRepo.getAllTemplates())
+            .thenAnswer((_) async => Success([plan]));
+        when(() => mockScheduleRepo.addTasksToDate(any(), any()))
+            .thenAnswer((_) async => const Success(null));
+        await paged.loadData();
+        clearInteractions(mockScheduleRepo);
+
+        await paged.previousWeek();
+
+        verifyNever(() => mockScheduleRepo.addTasksToDate(any(), any()));
       });
     });
   });

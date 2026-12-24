@@ -175,7 +175,7 @@ class _AnalyticsViewState extends State<AnalyticsView>
             style: AppTextStyles.label.copyWith(color: Colors.white),
           ),
           const SizedBox(height: AppSpacing.md),
-          ...schedule.weekPlan.map((day) => _DailyProgressBar(day: day)),
+          ...schedule.thisWeek.map((day) => _DailyProgressBar(day: day)),
         ],
       ),
     );

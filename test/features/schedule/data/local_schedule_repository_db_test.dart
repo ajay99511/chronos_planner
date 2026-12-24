@@ -49,6 +49,25 @@ void main() {
     expect(days.every((d) => d.tasks.isEmpty), isTrue);
   });
 
+  test('reads any week: past or future, creating its days once', () async {
+    final past = DateTime(today().year, today().month, today().day - 14);
+    final days = unwrap(await repository.getDaysFrom(past, 7));
+    expect(days.map((d) => d.date).first, past);
+    expect(days, hasLength(7));
+
+    await repository.addTaskToDate(past, task('t-past', '09:00', '10:00'));
+    final again = unwrap(await repository.getDaysFrom(past, 7));
+    expect(again.map((d) => d.id), days.map((d) => d.id));
+    expect(again.first.tasks.single.id, 't-past');
+  });
+
+  test('a later week starts at the day asked for, not at today', () async {
+    final next = DateTime(today().year, today().month, today().day + 7);
+    await repository.getUpcomingDays(7);
+    final days = unwrap(await repository.getDaysFrom(next, 7));
+    expect(days.first.date, next);
+  });
+
   test('groups tasks onto the correct day and orders them by start time',
       () async {
     final start = today();

@@ -192,7 +192,7 @@ class _AlarmsPanelState extends State<AlarmsPanel> {
       buildAlarmEntries(
         alarms: todos.alarms,
         timers: todos.timers,
-        days: schedule.weekPlan,
+        days: schedule.thisWeek,
         now: now,
         keepIds: _keepIds,
       ),

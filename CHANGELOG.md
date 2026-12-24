@@ -18,6 +18,20 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Previous and next week on the schedule.** Arrows above the day strip
+  page a week back or forward, and "Today" brings you back. Swiping past the
+  last (or first) day of a week moves into the next (or previous) one.
+  Recurring WorkPlans fill only today and later, never the past.
+
+- **Calendar events look like your tasks, and can ring.** Events from your
+  phone's calendars (every Google account on it) now sit among the day's
+  tasks in time order, as cards like task cards. Tap one for its details,
+  its reminder, and "Open in Calendar". Give a whole calendar a reminder in
+  Profile → Calendars (bell icon) — notify or ring, 0–60 minutes before —
+  or set one for a single event from its card. Reminders are off until you
+  turn them on. An event changed in another app is picked up the next time
+  you open Chronos.
+
 - **Diagnostics, for reporting a problem.** Profile → Diagnostics shows how
   many problems Chronos has noted recently, copies them so you can paste
   them into a bug report, and clears them. Only errors are noted, never what

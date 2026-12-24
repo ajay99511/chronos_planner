@@ -4,7 +4,10 @@
 import 'package:chronosky/design_system/empty_state.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/design_system/strings.dart';
+import 'package:chronosky/domain/clock_time.dart';
 import 'package:chronosky/features/schedule/data/task_model.dart';
+import 'package:chronosky/features/schedule/ui/calendar_event_card.dart';
+import 'package:chronosky/features/schedule/ui/calendar_events.dart';
 import 'package:chronosky/features/schedule/ui/task_card.dart';
 import 'package:flutter/material.dart';
 
@@ -27,8 +30,76 @@ class TaskActions {
   final void Function(Task task) onTap;
 }
 
-/// Task list for the selected day: a wrapped grid on wide card layouts, a
-/// plain list otherwise, with an empty state and horizontal day swiping.
+/// One row of a day: a task, or an event from a phone calendar.
+sealed class DayEntry {
+  const DayEntry();
+}
+
+class TaskEntry extends DayEntry {
+  const TaskEntry(this.task);
+  final Task task;
+}
+
+class EventEntry extends DayEntry {
+  const EventEntry(this.event);
+  final ScheduleCalendarEvent event;
+}
+
+/// [tasks] and [events] as one list in time order, so a meeting sits
+/// between the blocks around it.
+///
+/// [tasks] arrive already in the user's sort order and keep it; each event
+/// goes before the first task that starts after it (or, [descending],
+/// before it). All-day events lead either way: they frame the day rather
+/// than take a slot in it. A task whose time cannot be read keeps its place
+/// among the tasks and never moves an event.
+List<DayEntry> mergeDayEntries(
+  List<Task> tasks,
+  List<ScheduleCalendarEvent> events,
+  DateTime day, {
+  bool descending = false,
+}) {
+  final allDay = [
+    for (final e in events)
+      if (e.allDay) e,
+  ];
+  final timed = [
+    for (final e in events)
+      if (!e.allDay) e,
+  ]..sort((a, b) {
+      final byStart = a.startMinuteOn(day).compareTo(b.startMinuteOn(day));
+      return descending ? -byStart : byStart;
+    });
+
+  int? minuteOf(Task t) {
+    final time = ClockTime.tryParse(t.startTime);
+    return time?.minutesSinceMidnight;
+  }
+
+  bool eventFirst(ScheduleCalendarEvent e, Task t) {
+    final task = minuteOf(t);
+    if (task == null) return false;
+    final event = e.startMinuteOn(day);
+    return descending ? event > task : event < task;
+  }
+
+  final merged = <DayEntry>[for (final e in allDay) EventEntry(e)];
+  var next = 0;
+  for (final task in tasks) {
+    while (next < timed.length && eventFirst(timed[next], task)) {
+      merged.add(EventEntry(timed[next++]));
+    }
+    merged.add(TaskEntry(task));
+  }
+  for (; next < timed.length; next++) {
+    merged.add(EventEntry(timed[next]));
+  }
+  return merged;
+}
+
+/// The selected day's tasks and calendar events: a wrapped grid on wide card
+/// layouts, a plain list otherwise, with an empty state and horizontal day
+/// swiping.
 class TaskListArea extends StatelessWidget {
   const TaskListArea({
     super.key,
@@ -37,12 +108,24 @@ class TaskListArea extends StatelessWidget {
     required this.viewMode,
     required this.actions,
     required this.onSwipe,
+    this.events = const [],
+    this.day,
+    this.descending = false,
+    this.onEventTap,
   });
 
   final List<Task> tasks;
   final String dayLabel;
   final TaskCardViewMode viewMode;
   final TaskActions actions;
+
+  /// Phone-calendar events on [day], merged in by time.
+  final List<ScheduleCalendarEvent> events;
+  final DateTime? day;
+
+  /// Whether [tasks] are latest first, so events merge the same way.
+  final bool descending;
+  final void Function(ScheduleCalendarEvent event)? onEventTap;
 
   /// Called with -1 or 1 when the user swipes to an adjacent day.
   final void Function(int delta) onSwipe;
@@ -56,11 +139,21 @@ class TaskListArea extends StatelessWidget {
         if (velocity.abs() < 300) return;
         onSwipe(velocity < 0 ? 1 : -1);
       },
-      child: tasks.isEmpty ? EmptyDay(dayLabel: dayLabel) : _buildList(),
+      child: tasks.isEmpty && events.isEmpty
+          ? EmptyDay(dayLabel: dayLabel)
+          : _buildList(),
     );
   }
 
   Widget _buildList() {
+    final entries = events.isEmpty
+        ? [for (final t in tasks) TaskEntry(t)]
+        : mergeDayEntries(
+            tasks,
+            events,
+            day ?? DateTime.now(),
+            descending: descending,
+          );
     return LayoutBuilder(
       builder: (context, constraints) {
         final pagePadding = AppResponsive.pagePadding(context);
@@ -80,12 +173,12 @@ class TaskListArea extends StatelessWidget {
               // TaskCard already carries a bottom margin.
               runSpacing: 0,
               children: [
-                for (final task in tasks)
+                for (final entry in entries)
                   SizedBox(
                     // One pixel narrower, so rounding cannot force an extra
                     // wrap and drop a card onto its own row.
                     width: cardWidth - 1,
-                    child: _card(task),
+                    child: _entry(entry),
                   ),
               ],
             ),
@@ -95,12 +188,23 @@ class TaskListArea extends StatelessWidget {
         return ListView.builder(
           padding: padding,
           physics: const BouncingScrollPhysics(),
-          itemCount: tasks.length,
-          itemBuilder: (context, index) => _card(tasks[index]),
+          itemCount: entries.length,
+          itemBuilder: (context, index) => _entry(entries[index]),
         );
       },
     );
   }
+
+  Widget _entry(DayEntry entry) => switch (entry) {
+        TaskEntry(:final task) => _card(task),
+        EventEntry(:final event) => CalendarEventCard(
+            key: ValueKey('event-card-${event.id}'),
+            event: event,
+            day: day ?? DateTime.now(),
+            viewMode: viewMode,
+            onTap: () => onEventTap?.call(event),
+          ),
+      };
 
   Widget _card(Task task) => TaskCard(
         task: task,

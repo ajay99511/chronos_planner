@@ -7,13 +7,15 @@ import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
 import 'package:chronosky/features/schedule/ui/add_task_sheet.dart';
 import 'package:chronosky/features/schedule/ui/day_complete_celebration.dart';
 import 'package:chronosky/features/schedule/ui/day_selector_strip.dart';
-import 'package:chronosky/features/schedule/ui/calendar_events_strip.dart';
+import 'package:chronosky/features/schedule/ui/calendar_event_sheet.dart';
+import 'package:chronosky/features/schedule/ui/calendar_events.dart';
 import 'package:chronosky/features/schedule/ui/deadline_chips.dart';
 import 'package:chronosky/features/schedule/ui/schedule_backdrop.dart';
 import 'package:chronosky/features/schedule/ui/schedule_header.dart';
 import 'package:chronosky/features/schedule/ui/schedule_task_detail.dart';
 import 'package:chronosky/features/schedule/ui/schedule_task_list.dart';
 import 'package:chronosky/features/schedule/ui/task_card.dart';
+import 'package:chronosky/features/schedule/ui/week_navigator.dart';
 import 'package:chronosky/features/schedule/ui/week_search_dialog.dart';
 import 'package:chronosky/features/work_plans/data/plan_template_model.dart';
 import 'package:flutter/foundation.dart';
@@ -47,6 +49,26 @@ class _ScheduleViewState extends State<ScheduleView> {
       _observed?.removeListener(_onProviderChanged);
       _observed = provider..addListener(_onProviderChanged);
     }
+    _syncCalendarRange(provider);
+  }
+
+  /// The first day of the week whose events were last asked for.
+  DateTime? _calendarRangeStart;
+
+  /// Tells the calendars which week is on screen, so a browsed week shows
+  /// its events too. Once per week change, not per rebuild.
+  void _syncCalendarRange(ScheduleStateProvider provider) {
+    if (provider.weekPlan.isEmpty) return;
+    final start = provider.weekPlan.first.date;
+    if (start == _calendarRangeStart) return;
+    final events = maybeCalendarEvents(context, listen: false);
+    if (events == null) return;
+    _calendarRangeStart = start;
+    final day = DateTime(start.year, start.month, start.day);
+    events.showRange(
+      day,
+      DateTime(day.year, day.month, day.day + provider.weekPlan.length),
+    );
   }
 
   @override
@@ -57,7 +79,9 @@ class _ScheduleViewState extends State<ScheduleView> {
 
   void _onProviderChanged() {
     final provider = _observed;
-    if (provider != null) _consumeTransientError(provider);
+    if (provider == null) return;
+    _consumeTransientError(provider);
+    if (mounted) _syncCalendarRange(provider);
   }
 
   void _toggleViewMode() {
@@ -332,7 +356,18 @@ class _ScheduleViewState extends State<ScheduleView> {
         const RepaintBoundary(child: AmbientGlowBackdrop()),
         Column(
           children: [
-            const SizedBox(height: 10),
+            const SizedBox(height: 4),
+            Selector<ScheduleStateProvider, (int, DateTime, bool)>(
+              selector: (_, p) => (p.weekOffset, p.weekStart, p.isChangingWeek),
+              builder: (context, week, _) => WeekNavigator(
+                offset: week.$1,
+                start: week.$2,
+                busy: week.$3,
+                onPrevious: provider.previousWeek,
+                onNext: provider.nextWeek,
+                onToday: provider.showThisWeek,
+              ),
+            ),
             Selector<ScheduleStateProvider, _DayStripData>(
               selector: (_, p) => _DayStripData(
                 days: p.weekPlan,
@@ -374,13 +409,7 @@ class _ScheduleViewState extends State<ScheduleView> {
                 centered: ScheduleHeader.isCompact(context),
               ),
             ),
-            // Events from the phone's calendars (every account on it),
-            // read-only; nothing when calendars are not connected.
-            Selector<ScheduleStateProvider, DateTime>(
-              selector: (_, p) => p.selectedDay.date,
-              builder: (context, date, __) => CalendarEventsStrip(date: date),
-            ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             Expanded(
               child: Stack(
                 children: [
@@ -395,19 +424,17 @@ class _ScheduleViewState extends State<ScheduleView> {
                         tasks: p.getSortedTasks(day),
                         dayLabel: day.dayOfWeek,
                         viewMode: _currentViewMode,
+                        date: day.date,
+                        descending: p.sortOrder == SortOrder.desc,
                       );
                     },
-                    builder: (context, data, _) => TaskListArea(
-                      tasks: data.tasks,
-                      dayLabel: data.dayLabel,
-                      viewMode: data.viewMode,
+                    // Events come from their own provider, which the
+                    // Selector above cannot see; _DayAgenda listens to it.
+                    builder: (context, data, _) => _DayAgenda(
+                      data: data,
                       actions: _taskActions(provider),
-                      onSwipe: (delta) {
-                        final next = provider.selectedDayIndex + delta;
-                        if (next >= 0 && next < provider.weekPlan.length) {
-                          provider.selectDay(next);
-                        }
-                      },
+                      // Past either end of the week, into the next one.
+                      onSwipe: provider.stepDay,
                     ),
                   ),
                   if (_selectedTask != null)
@@ -600,19 +627,71 @@ class _TaskListData {
     required this.tasks,
     required this.dayLabel,
     required this.viewMode,
+    required this.date,
+    required this.descending,
   });
 
   final List<Task> tasks;
   final String dayLabel;
   final TaskCardViewMode viewMode;
+  final DateTime date;
+  final bool descending;
 
   @override
   bool operator ==(Object other) =>
       other is _TaskListData &&
       dayLabel == other.dayLabel &&
       viewMode == other.viewMode &&
+      date == other.date &&
+      descending == other.descending &&
       listEquals(tasks, other.tasks);
 
   @override
-  int get hashCode => Object.hash(dayLabel, viewMode, Object.hashAll(tasks));
+  int get hashCode => Object.hash(
+        dayLabel,
+        viewMode,
+        date,
+        descending,
+        Object.hashAll(tasks),
+      );
+}
+
+/// The selected day's tasks with its phone-calendar events merged in.
+///
+/// Its own widget so it can listen to [ScheduleCalendarEvents]: the
+/// Selector that builds it only rebuilds on schedule changes, and would
+/// hand back a cached list when only the events had changed.
+class _DayAgenda extends StatelessWidget {
+  const _DayAgenda({
+    required this.data,
+    required this.actions,
+    required this.onSwipe,
+  });
+
+  final _TaskListData data;
+  final TaskActions actions;
+  final void Function(int delta) onSwipe;
+
+  @override
+  Widget build(BuildContext context) {
+    final source = maybeCalendarEvents(context);
+    return TaskListArea(
+      tasks: data.tasks,
+      dayLabel: data.dayLabel,
+      viewMode: data.viewMode,
+      actions: actions,
+      onSwipe: onSwipe,
+      day: data.date,
+      descending: data.descending,
+      events: source?.on(data.date) ?? const [],
+      onEventTap: source == null
+          ? null
+          : (event) => showCalendarEventSheet(
+                context,
+                event: event,
+                day: data.date,
+                events: source,
+              ),
+    );
+  }
 }

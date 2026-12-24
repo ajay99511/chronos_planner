@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:chronosky/design_system/app_theme.dart';
+import 'package:chronosky/design_system/strings.dart';
+import 'package:chronosky/domain/event_alert.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
 import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
+import 'package:chronosky/features/schedule/ui/calendar_event_sheet.dart';
 
 /// Turns the phone's calendars on or off for the schedule, and picks which
 /// ones show, grouped by account. The settings section frames it.
@@ -130,24 +133,7 @@ class PhoneCalendarsControl extends StatelessWidget {
                   ),
                 ),
                 for (final calendar in calendars)
-                  SwitchListTile(
-                    key: Key('calendar-${calendar.id}'),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    value: provider.isVisible(calendar),
-                    onChanged: (v) => provider.setVisible(calendar, v),
-                    secondary: Icon(
-                      Icons.circle,
-                      size: 12,
-                      color: calendar.color ?? AppColors.neonCyan,
-                    ),
-                    title: Text(
-                      calendar.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.body.copyWith(fontSize: 14),
-                    ),
-                  ),
+                  _CalendarRow(calendar: calendar, provider: provider),
               ],
             ],
           ),
@@ -174,4 +160,167 @@ class PhoneCalendarsControl extends StatelessWidget {
     foregroundColor: AppColors.accentText,
     side: BorderSide(color: AppColors.neonBlue.withValues(alpha: 0.4)),
   );
+}
+
+/// "Rings 10 minutes before", "Notifies at start", "No reminder".
+String alertSummary(EventAlert alert) {
+  if (!alert.enabled) return 'No reminder';
+  final lead = AppStrings.reminderLeadLabel(alert.leadMinutes).toLowerCase();
+  return '${alert.rings ? 'Rings' : 'Notifies'} $lead';
+}
+
+/// One calendar: shown or not, and the reminder its events get by default.
+class _CalendarRow extends StatelessWidget {
+  const _CalendarRow({required this.calendar, required this.provider});
+
+  final PhoneCalendar calendar;
+  final PhoneCalendarsProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = provider.isVisible(calendar);
+    final alert = provider.calendarAlert(calendar);
+    return Row(
+      children: [
+        Icon(
+          Icons.circle,
+          size: 12,
+          color: calendar.color ?? AppColors.neonCyan,
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                calendar.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.body.copyWith(fontSize: 14),
+              ),
+              if (visible)
+                Text(
+                  alertSummary(alert),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: alert.enabled
+                        ? AppColors.accentText
+                        : AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (visible)
+          IconButton(
+            key: Key('calendar-alert-${calendar.id}'),
+            tooltip: 'Reminder for ${calendar.name} events',
+            onPressed: () => _editAlert(context),
+            icon: Icon(
+              alert.enabled
+                  ? (alert.rings
+                      ? Icons.alarm_rounded
+                      : Icons.notifications_active_rounded)
+                  : Icons.notifications_none_rounded,
+              color: alert.enabled
+                  ? AppColors.accentText
+                  : AppColors.textSecondary,
+            ),
+          ),
+        Semantics(
+          label: 'Show ${calendar.name}',
+          child: Switch(
+            key: Key('calendar-${calendar.id}'),
+            value: visible,
+            onChanged: (v) => provider.setVisible(calendar, v),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _editAlert(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => _CalendarAlertSheet(
+        calendar: calendar,
+        provider: provider,
+      ),
+    );
+  }
+}
+
+/// A calendar's default reminder, applied to every event on it that has
+/// none of its own.
+class _CalendarAlertSheet extends StatefulWidget {
+  const _CalendarAlertSheet({required this.calendar, required this.provider});
+
+  final PhoneCalendar calendar;
+  final PhoneCalendarsProvider provider;
+
+  @override
+  State<_CalendarAlertSheet> createState() => _CalendarAlertSheetState();
+}
+
+class _CalendarAlertSheetState extends State<_CalendarAlertSheet> {
+  late EventAlert _alert = widget.provider.calendarAlert(widget.calendar);
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.calendar.name,
+              style:
+                  AppTextStyles.heading3.copyWith(color: AppColors.textPrimary),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Every timed event on this calendar gets this reminder, '
+              'unless you set one on the event itself.',
+              style: AppTextStyles.bodySmall
+                  .copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            EventAlertEditor(
+              alert: _alert,
+              title: 'Default reminder',
+              onChanged: (alert) {
+                setState(() => _alert = alert);
+                widget.provider.setCalendarAlert(widget.calendar, alert);
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Reminders are set for the next three weeks and refreshed '
+              'whenever you open Chronos. An event added or moved in '
+              'another app is picked up the next time you open it.',
+              style: AppTextStyles.bodySmall
+                  .copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Done'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

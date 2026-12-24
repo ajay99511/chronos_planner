@@ -44,8 +44,13 @@ features:
     name: Rolling-week schedule
     area: plan
     summary: >
-      The core time-blocking surface. Always shows the next seven days from
-      today, auto-creating missing days and rolling over at midnight. Tasks
+      The core time-blocking surface. Opens on the next seven days from
+      today, auto-creating missing days and rolling over at midnight; pages a
+      week back or forward (arrows, or swiping past either end of a week)
+      with "Today" to return, keeping the old week on screen while the next
+      loads. Recurring WorkPlans fill only today and later. Phone-calendar
+      events are merged into the day's list by time, as cards shaped like
+      task cards, with a detail sheet for their reminder. Tasks
       carry a time range, category, priority, energy level and cost; the
       schedule sorts them, flags overlaps, searches the week, and offers a
       snackbar undo for task deletes. (UndoType.clearDay exists in the
@@ -66,17 +71,21 @@ features:
     area: plan
     summary: >
       Shows events from the calendars on the phone -- including every Google
-      account added to it -- on the schedule's day view, read-only, under the
-      day's deadline chips. Off until turned on in Profile -> Calendars,
-      which asks for calendar access once, lists calendars grouped by
-      account with a switch each (calendars the phone hides start hidden),
-      and points to Settings after a permanent refusal. Tapping an event
-      opens it in the phone's calendar app, then re-reads. Loads a week back
-      and three weeks ahead; re-reads on resume. Reaches the schedule only
-      through the ScheduleCalendarEvents seam, so schedule never imports it.
-    entry: Profile -> Calendars; event rows on a schedule day
+      account added to it -- among the schedule day's tasks, in time order.
+      Off until turned on in Profile -> Calendars, which asks for calendar
+      access once, lists calendars grouped by account with a switch each
+      (calendars the phone hides start hidden), and points to Settings after
+      a permanent refusal. Each calendar has a default reminder (off, or
+      notify / ring a lead time before) and each event can override it from
+      its detail sheet; those alerts join the one OS notification schedule
+      as a NotificationSource. The event itself is never edited: "Open in
+      Calendar" shows it in the phone's calendar app, then re-reads. Loads a
+      week back and three weeks ahead plus any week the schedule browses to;
+      re-reads on resume. Reaches the schedule only through the
+      ScheduleCalendarEvents seam, so schedule never imports it.
+    entry: Profile -> Calendars; event cards and detail sheet on a schedule day
     status: beta
-    depends_on: [schedule]
+    depends_on: [schedule, notifications]
     files:
       - lib/features/calendars/**
     tests:
@@ -91,7 +100,9 @@ features:
       platform wiring (device_calendar_plus, pre-1.0, behind the
       DeviceCalendars seam) that only a device can verify: two Google
       accounts, a revoked permission, all-day and multi-day events, and a
-      time-zone change.
+      time-zone change. Alerts are armed from the last read: an event added,
+      moved or deleted in another app is not reflected until Chronos is
+      opened again (a deleted event's snooze is silenced once re-read).
 
   - id: work-plans
     name: WorkPlans (templates)
@@ -454,8 +465,8 @@ features:
     kind: foundation
     summary: >
       Pure value types with no dependencies, shared across features: clock
-      times and ranges (HH:MM, overlap maths), reminder lead times, and the
-      closed set of reminder tones.
+      times and ranges (HH:MM, overlap maths), reminder lead times, the
+      closed set of reminder tones, and a calendar event's alert.
     files:
       - lib/domain/**
     tests:

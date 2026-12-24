@@ -21,12 +21,15 @@ enum SortOrder { asc, desc }
 
 class UndoAction {
   final UndoType type;
-  final int dayIndex;
+
+  /// The day it happened on. A date, not a position in the window: the
+  /// window moves when the user changes week, and an index would then
+  /// restore the task onto whatever day now sits there.
+  final DateTime date;
   final Task? task;
   final List<Task>? tasks;
 
-  UndoAction(
-      {required this.type, required this.dayIndex, this.task, this.tasks,});
+  UndoAction({required this.type, required this.date, this.task, this.tasks});
 }
 
 class ScheduleStateProvider extends ChangeNotifier {
@@ -71,7 +74,44 @@ class ScheduleStateProvider extends ChangeNotifier {
 
   Completer<void>? _loadingCompleter;
 
+  /// Days in one page of the schedule.
+  static const int daysPerWeek = 7;
+
+  /// Which week is on screen: 0 is today and the six days after it, 1 the
+  /// seven after that, -1 the seven before today.
+  int _weekOffset = 0;
+
+  /// Bumped every time the window is replaced. A write that fails after the
+  /// user has moved to another week must not roll the screen back to the
+  /// week it started on; the new week was read after the failed write, so
+  /// it is already right.
+  int _windowSeq = 0;
+
+  bool _changingWeek = false;
+
+  /// The current week as last loaded, kept while another week is browsed,
+  /// so screens about "now" (analytics, the alarms list) do not follow the
+  /// schedule's browsing.
+  List<DayPlan>? _thisWeek;
+
+  /// The days on the schedule screen: [weekOffset]'s seven.
   List<DayPlan> get weekPlan => _weekPlan;
+
+  /// Today and the six days after it, whichever week the schedule shows.
+  List<DayPlan> get thisWeek =>
+      _weekOffset == 0 ? _weekPlan : (_thisWeek ?? const []);
+
+  int get weekOffset => _weekOffset;
+
+  /// Whether another week is being read; the old one stays on screen.
+  bool get isChangingWeek => _changingWeek;
+
+  /// The first day of the week on screen.
+  DateTime get weekStart {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + _weekOffset * daysPerWeek);
+  }
+
   List<PlanTemplate> get templates => _templates;
   int get selectedDayIndex => _selectedDayIndex;
   bool get isLoading => _isLoading;
@@ -84,6 +124,7 @@ class ScheduleStateProvider extends ChangeNotifier {
     _transientError = null;
     return error;
   }
+
   bool get canUndo => _undoStack.isNotEmpty;
   SortOrder get sortOrder => _sortOrder;
 
@@ -114,14 +155,19 @@ class ScheduleStateProvider extends ChangeNotifier {
     try {
       _logger.info('Loading schedule data...');
 
-      final weekResult = await _scheduleRepo.getUpcomingDays(7);
+      final weekResult = await _fetchWeek(_weekOffset);
 
       weekResult.fold(
-        onSuccess: (data) => _weekPlan = data,
+        onSuccess: (data) {
+          _weekPlan = data;
+          _windowSeq++;
+        },
         onFailure: (f) {
           _errorMessage = '${f.message}\n${f.originalError ?? ""}';
           _logger.error(
-              'Failed to load week plan: ${f.message}', f.originalError,);
+            'Failed to load week plan: ${f.message}',
+            f.originalError,
+          );
         },
       );
 
@@ -171,7 +217,7 @@ class ScheduleStateProvider extends ChangeNotifier {
       );
       _pruneDismissals();
 
-      _selectedDayIndex = 0;
+      _selectedDayIndex = _initialSelection();
 
       // Apply recurring templates — non-fatal if it fails
       try {
@@ -192,6 +238,93 @@ class ScheduleStateProvider extends ChangeNotifier {
     }
   }
 
+  /// The days of week [offset], read from the store (which creates any that
+  /// are missing).
+  Future<Result<List<DayPlan>>> _fetchWeek(int offset) {
+    if (offset == 0) return _scheduleRepo.getUpcomingDays(daysPerWeek);
+    final now = DateTime.now();
+    return _scheduleRepo.getDaysFrom(
+      DateTime(now.year, now.month, now.day + offset * daysPerWeek),
+      daysPerWeek,
+    );
+  }
+
+  /// The week's first day (today, on the current week), or its last.
+  int _initialSelection({bool last = false}) =>
+      last && _weekPlan.isNotEmpty ? _weekPlan.length - 1 : 0;
+
+  /// Shows week [offset] (0 = this week). The week on screen stays until
+  /// the new one has been read, so there is no blank flash between them.
+  ///
+  /// [selectLast] selects the week's last day instead of its first, for
+  /// stepping back from the first day of a week.
+  Future<void> showWeek(int offset, {bool selectLast = false}) async {
+    if (_isLoading || offset == _weekOffset) return;
+    final leaving = _weekOffset;
+    final seq = ++_windowSeq;
+    _changingWeek = true;
+    notifyListeners();
+
+    final result = await _fetchWeek(offset);
+    // A later request has superseded this one.
+    if (seq != _windowSeq) return;
+    _changingWeek = false;
+    result.fold(
+      onSuccess: (data) {
+        if (leaving == 0) _thisWeek = List<DayPlan>.unmodifiable(_weekPlan);
+        _weekOffset = offset;
+        _weekPlan = data;
+        if (offset == 0) _thisWeek = null;
+        _selectedDayIndex = _initialSelection(last: selectLast);
+        _logger.info('Showing week $offset');
+      },
+      onFailure: (f) {
+        _logger.error('Could not load week $offset: ${f.message}');
+        _transientError = f.message;
+      },
+    );
+    notifyListeners();
+    if (result is Success) {
+      try {
+        await _applyRecurringTemplates();
+      } catch (e) {
+        _logger.warning('Failed to apply recurring templates: $e');
+      }
+    }
+  }
+
+  Future<void> nextWeek() => showWeek(_weekOffset + 1);
+
+  Future<void> previousWeek() => showWeek(_weekOffset - 1);
+
+  /// Back to today's week, with today selected.
+  Future<void> showThisWeek() async {
+    if (_weekOffset == 0) {
+      selectDay(0);
+      return;
+    }
+    await showWeek(0);
+  }
+
+  /// Moves the selection one day by [delta] (±1), crossing into the next or
+  /// previous week at either end.
+  Future<void> stepDay(int delta) async {
+    final next = _selectedDayIndex + delta;
+    if (next >= 0 && next < _weekPlan.length) {
+      selectDay(next);
+    } else if (next < 0) {
+      await showWeek(_weekOffset - 1, selectLast: true);
+    } else {
+      await showWeek(_weekOffset + 1);
+    }
+  }
+
+  /// Restores [original] after a failed write, unless the window has been
+  /// replaced since the write began (see [_windowSeq]).
+  void _rollback(List<DayPlan> original, int seq) {
+    if (seq == _windowSeq) _weekPlan = original;
+  }
+
   /// Reloads the schedule only if the calendar day has advanced since the
   /// window was last built (e.g. the desktop app was left open past midnight).
   ///
@@ -205,6 +338,9 @@ class ScheduleStateProvider extends ChangeNotifier {
     final today = DateTime(now.year, now.month, now.day);
     if (_windowAnchorDate == today) return;
     _logger.info('Date changed ($_windowAnchorDate → $today); refreshing week');
+    // A new day starts on its own week, as the app does at launch.
+    _weekOffset = 0;
+    _thisWeek = null;
     await loadData();
   }
 
@@ -374,6 +510,7 @@ class ScheduleStateProvider extends ChangeNotifier {
           p.date.day == targetDate.day,
     );
 
+    final seq = _windowSeq;
     List<DayPlan>? originalPlan;
     if (planIdx != -1) {
       originalPlan = List<DayPlan>.from(_weekPlan);
@@ -386,7 +523,7 @@ class ScheduleStateProvider extends ChangeNotifier {
     result.fold(
       onSuccess: (_) => _logger.debug('Task added: ${task.id}'),
       onFailure: (f) {
-        if (originalPlan != null) _weekPlan = originalPlan;
+        if (originalPlan != null) _rollback(originalPlan, seq);
         _transientError = f.message;
         notifyListeners();
       },
@@ -404,6 +541,7 @@ class ScheduleStateProvider extends ChangeNotifier {
 
     if (planIdx == -1) return;
 
+    final seq = _windowSeq;
     final originalPlan = List<DayPlan>.from(_weekPlan);
     final taskIdx = _weekPlan[planIdx].tasks.indexWhere((t) => t.id == taskId);
 
@@ -413,11 +551,14 @@ class ScheduleStateProvider extends ChangeNotifier {
     notifyListeners();
 
     final result = await _scheduleRepo.updateTask(
-        _weekPlan[planIdx].id, taskId, updatedTask,);
+      _weekPlan[planIdx].id,
+      taskId,
+      updatedTask,
+    );
     result.fold(
       onSuccess: (_) => null,
       onFailure: (f) {
-        _weekPlan = originalPlan;
+        _rollback(originalPlan, seq);
         _transientError = f.message;
         notifyListeners();
       },
@@ -426,6 +567,7 @@ class ScheduleStateProvider extends ChangeNotifier {
 
   Future<void> deleteTask(String taskId) async {
     final planIdx = _selectedDayIndex;
+    final seq = _windowSeq;
     final originalPlan = List<DayPlan>.from(_weekPlan);
 
     final taskIdx = _weekPlan[planIdx].tasks.indexWhere((t) => t.id == taskId);
@@ -440,7 +582,8 @@ class ScheduleStateProvider extends ChangeNotifier {
     // templates don't silently re-create it on the next load.
     if (removedTask.sourceTemplateId.isNotEmpty) {
       _dismissedRecurring.add(
-          _dismissalKey(removedTask.sourceTemplateId, _weekPlan[planIdx].date),);
+        _dismissalKey(removedTask.sourceTemplateId, _weekPlan[planIdx].date),
+      );
       // Awaited: losing this marker resurrects the deleted instance on the
       // next load, which reads as data corruption to the user.
       await _persistDismissals();
@@ -449,19 +592,19 @@ class ScheduleStateProvider extends ChangeNotifier {
     _addToUndoStack(
       UndoAction(
         type: UndoType.deleteTask,
-        dayIndex: planIdx,
+        date: _weekPlan[planIdx].date,
         task: removedTask,
       ),
     );
 
     notifyListeners();
 
-    final result =
-        await _scheduleRepo.deleteTask(_weekPlan[planIdx].id, taskId);
+    final dayPlanId = _weekPlan[planIdx].id;
+    final result = await _scheduleRepo.deleteTask(dayPlanId, taskId);
     result.fold(
       onSuccess: (_) => null,
       onFailure: (f) {
-        _weekPlan = originalPlan;
+        _rollback(originalPlan, seq);
         _transientError = f.message;
         notifyListeners();
       },
@@ -485,20 +628,17 @@ class ScheduleStateProvider extends ChangeNotifier {
           // Restoring a template-sourced task clears its dismissal marker.
           if (action.task!.sourceTemplateId.isNotEmpty) {
             _dismissedRecurring.remove(
-              _dismissalKey(
-                action.task!.sourceTemplateId,
-                _weekPlan[action.dayIndex].date,
-              ),
+              _dismissalKey(action.task!.sourceTemplateId, action.date),
             );
             await _persistDismissals();
           }
-          await addTask(action.task!, _weekPlan[action.dayIndex].date);
+          await addTask(action.task!, action.date);
         }
         break;
       case UndoType.clearDay:
         if (action.tasks != null) {
           for (final t in action.tasks!) {
-            await addTask(t, _weekPlan[action.dayIndex].date);
+            await addTask(t, action.date);
           }
         }
         break;
@@ -534,8 +674,11 @@ class ScheduleStateProvider extends ChangeNotifier {
     );
   }
 
-  Future<void> updateTemplate(String templateId,
-      {String? name, String? description,}) async {
+  Future<void> updateTemplate(
+    String templateId, {
+    String? name,
+    String? description,
+  }) async {
     final idx = _templates.indexWhere((t) => t.id == templateId);
     if (idx == -1) return;
 
@@ -544,8 +687,11 @@ class ScheduleStateProvider extends ChangeNotifier {
         _templates[idx].copyWith(name: name, description: description);
     notifyListeners();
 
-    final result = await _templateRepo.updateTemplate(templateId,
-        name: name, description: description,);
+    final result = await _templateRepo.updateTemplate(
+      templateId,
+      name: name,
+      description: description,
+    );
     result.fold(
       onSuccess: (_) => null,
       onFailure: (f) {
@@ -618,7 +764,10 @@ class ScheduleStateProvider extends ChangeNotifier {
   }
 
   Future<void> updateTaskInTemplate(
-      String templateId, String taskId, Task task,) async {
+    String templateId,
+    String taskId,
+    Task task,
+  ) async {
     final idx = _templates.indexWhere((t) => t.id == templateId);
     if (idx == -1) return;
 
@@ -649,7 +798,10 @@ class ScheduleStateProvider extends ChangeNotifier {
     notifyListeners();
 
     final result = await _templateRepo.updateTaskInTemplate(
-        templateId, taskId, templateTask,);
+      templateId,
+      taskId,
+      templateTask,
+    );
     result.fold(
       onSuccess: (_) => null,
       onFailure: (f) {
@@ -696,7 +848,9 @@ class ScheduleStateProvider extends ChangeNotifier {
   /// selected weekdays must be mapped to their actual positions; treating
   /// them as list indices only lines up when today happens to be Monday.
   Future<void> applyTemplateToDays(
-      PlanTemplate template, List<int> weekdayIndices,) async {
+    PlanTemplate template,
+    List<int> weekdayIndices,
+  ) async {
     final wanted = weekdayIndices.toSet();
     for (int i = 0; i < _weekPlan.length; i++) {
       final weekday = _weekPlan[i].date.weekday - 1; // 0-indexed Mon=0
@@ -730,6 +884,7 @@ class ScheduleStateProvider extends ChangeNotifier {
     final dayIdx = index ?? _selectedDayIndex;
     if (dayIdx < 0 || dayIdx >= _weekPlan.length) return;
     final dayPlan = _weekPlan[dayIdx];
+    final seq = _windowSeq;
 
     final newTasks = template.tasks
         .map(
@@ -766,7 +921,7 @@ class ScheduleStateProvider extends ChangeNotifier {
         'Applied template ${template.id} (${newTasks.length} tasks)',
       ),
       onFailure: (f) {
-        _weekPlan = originalPlan;
+        _rollback(originalPlan, seq);
         if (surfaceErrors) {
           _transientError = f.message;
         } else {
@@ -809,8 +964,16 @@ class ScheduleStateProvider extends ChangeNotifier {
     final recurring = _templates
         .where((t) => t.isRecurring && (_demoVisible || !t.isDemo))
         .toList();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final seq = _windowSeq;
     for (final tmpl in recurring) {
       for (int i = 0; i < _weekPlan.length; i++) {
+        // The user moved to another week meanwhile: these indices are stale.
+        if (seq != _windowSeq) return;
+        // The past is a record, not a plan. Dismissals are pruned for past
+        // days too, so filling one would resurrect what the user deleted.
+        if (_weekPlan[i].date.isBefore(today)) continue;
         final weekday = _weekPlan[i].date.weekday - 1; // 0-indexed Mon=0
         if (tmpl.activeDays.contains(weekday)) {
           // Respect a user's deletion of this template's instance for the day.

@@ -53,10 +53,16 @@ class LocalScheduleRepository implements ScheduleRepository {
       guardDb(() => _retry(action));
 
   @override
-  Future<Result<List<domain.DayPlan>>> getUpcomingDays(int count) async {
+  Future<Result<List<domain.DayPlan>>> getUpcomingDays(int count) =>
+      getDaysFrom(DateTime.now(), count);
+
+  @override
+  Future<Result<List<domain.DayPlan>>> getDaysFrom(
+    DateTime from,
+    int count,
+  ) async {
     return _wrap(() async {
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
+      final first = DateTime(from.year, from.month, from.day);
 
       // Run the read-create-read cycle atomically so concurrent callers
       // cannot each decide a day is missing and insert competing rows.
@@ -67,11 +73,12 @@ class LocalScheduleRepository implements ScheduleRepository {
               for (final p in plans) _dayKey(p.date): p,
             };
 
-        var plansByDate = byDate(await _dayPlanDao.getDayPlansFrom(today, count));
+        var plansByDate =
+            byDate(await _dayPlanDao.getDayPlansFrom(first, count));
 
         final List<DayPlansCompanion> newDays = [];
         for (int i = 0; i < count; i++) {
-          final date = today.add(Duration(days: i));
+          final date = first.add(Duration(days: i));
           if (!plansByDate.containsKey(date)) {
             newDays.add(
               DayPlansCompanion(
@@ -87,15 +94,14 @@ class LocalScheduleRepository implements ScheduleRepository {
           // insertOrIgnore: if a row for the date appeared meanwhile, keep it.
           await _dayPlanDao.insertDayPlans(newDays);
           // Re-read so returned ids always match the rows that actually won.
-          plansByDate =
-              byDate(await _dayPlanDao.getDayPlansFrom(today, count));
+          plansByDate = byDate(await _dayPlanDao.getDayPlansFrom(first, count));
         }
 
         // Resolve every day first, then read all their tasks in one query
         // rather than one per day.
         final List<DayPlan> resolved = [];
         for (int i = 0; i < count; i++) {
-          final date = today.add(Duration(days: i));
+          final date = first.add(Duration(days: i));
           final existing = plansByDate[date];
           if (existing == null) {
             throw StateError('Day plan missing after insert for $date');

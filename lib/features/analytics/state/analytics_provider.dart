@@ -104,7 +104,7 @@ class AnalyticsProvider extends ChangeNotifier {
     double focusHours = 0;
     final dist = {for (final type in TaskType.values) type: 0.0};
 
-    for (final day in _stateProvider.weekPlan) {
+    for (final day in _stateProvider.thisWeek) {
       for (final task in day.tasks) {
         total++;
         if (task.completed) completed++;
@@ -152,7 +152,7 @@ class AnalyticsProvider extends ChangeNotifier {
       for (final t in _history) {
         merged[t.id] = t;
       }
-      for (final day in _stateProvider.weekPlan) {
+      for (final day in _stateProvider.thisWeek) {
         for (final t in day.tasks) {
           merged[t.id] = t;
         }

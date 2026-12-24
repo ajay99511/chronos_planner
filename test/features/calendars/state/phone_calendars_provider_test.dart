@@ -4,8 +4,12 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/core/result.dart';
+import 'package:chronosky/domain/event_alert.dart';
+import 'package:chronosky/domain/reminder_style.dart';
+import 'package:chronosky/features/calendars/services/calendar_event_alerts.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
 import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
+import 'package:chronosky/features/schedule/ui/calendar_events.dart';
 
 import '../../../helpers/fake_device_calendars.dart';
 import '../../../helpers/mocks.dart';
@@ -247,6 +251,167 @@ void main() {
       find.text(PhoneCalendarsProvider.settingsUnavailableMessage),
       findsOneWidget,
     );
+  });
+
+  group('alerts', () {
+    const ring10 = EventAlert(
+      enabled: true,
+      leadMinutes: 10,
+      style: ReminderStyle.ring,
+    );
+    const notify5 = EventAlert(enabled: true, leadMinutes: 5);
+
+    ScheduleCalendarEvent shown(PhoneCalendarsProvider c, String id) =>
+        c.on(DateTime(2026, 12, 18)).firstWhere((e) => e.id == id);
+
+    test('every calendar starts with no reminder', () async {
+      final calendars = subject();
+      await calendars.connect();
+
+      expect(calendars.calendarAlert(work), EventAlert.off);
+      expect(calendars.alerts.ready, isTrue);
+      expect(calendars.alerts.alerts, isEmpty);
+    });
+
+    test("a calendar's default reaches its timed events only", () async {
+      final calendars = subject();
+      await calendars.connect();
+
+      await calendars.setCalendarAlert(personal, ring10);
+
+      expect(shown(calendars, 'dinner').alert, ring10);
+      expect(shown(calendars, 'dinner').alertIsCustom, isFalse);
+      expect(shown(calendars, 'standup').alert, EventAlert.off);
+      expect(
+        calendars.alerts.alerts.map((a) => a.eventId),
+        ['dinner'],
+        reason: 'the all-day trip has no start time to ring before',
+      );
+      expect(
+        calendars.alerts.alerts.single.fireAt,
+        DateTime(2026, 12, 18, 18, 50),
+      );
+    });
+
+    test("an event's own alert wins, and can be handed back", () async {
+      final calendars = subject();
+      await calendars.connect();
+      await calendars.setCalendarAlert(work, ring10);
+
+      await calendars.setEventAlert('standup', notify5);
+      expect(shown(calendars, 'standup').alert, notify5);
+      expect(shown(calendars, 'standup').alertIsCustom, isTrue);
+
+      await calendars.setEventAlert('standup', EventAlert.off);
+      expect(calendars.alerts.alerts, isEmpty, reason: 'off for just this one');
+
+      await calendars.setEventAlert('standup', null);
+      expect(shown(calendars, 'standup').alert, ring10);
+      expect(shown(calendars, 'standup').alertIsCustom, isFalse);
+    });
+
+    test('alerts are remembered', () async {
+      final calendars = subject();
+      await calendars.connect();
+      await calendars.setCalendarAlert(work, ring10);
+      await calendars.setEventAlert('dinner', notify5);
+
+      final again = subject();
+      await again.load();
+
+      expect(again.calendarAlert(work), ring10);
+      expect(shown(again, 'dinner').alert, notify5);
+    });
+
+    test('an override for a long-gone event is pruned on load', () async {
+      stored[PhoneCalendarsProvider.eventAlertsPrefKey] =
+          '{"old":{"alert":{"on":true,"lead":5,"style":"notify"},'
+          '"day":"2026-11-01T00:00:00.000"},'
+          '"dinner":{"alert":{"on":true,"lead":5,"style":"notify"},'
+          '"day":"2026-12-18T00:00:00.000"}}';
+      final calendars = subject();
+      await calendars.load();
+      await calendars.connect();
+      await calendars.setEventAlert('standup', null);
+
+      final saved = stored[PhoneCalendarsProvider.eventAlertsPrefKey]!;
+      expect(saved, isNot(contains('"old"')));
+      expect(saved, contains('"dinner"'));
+    });
+
+    test("a hidden calendar's events do not alert", () async {
+      final calendars = subject();
+      await calendars.connect();
+      await calendars.setCalendarAlert(work, ring10);
+
+      await calendars.setVisible(work, false);
+
+      expect(calendars.alerts.alerts, isEmpty);
+    });
+
+    test('the alert stream speaks only when alerts change', () async {
+      final calendars = subject();
+      await calendars.connect();
+      final heard = <CalendarAlerts>[];
+      final sub = calendars.watchAlerts().listen(heard.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      expect(heard, hasLength(1), reason: 'the current value on listen');
+
+      await calendars.setVisible(holidays, false); // already hidden
+      await calendars.setCalendarAlert(work, ring10);
+      await pumpEventQueue();
+
+      expect(heard, hasLength(2));
+      expect(heard.last.alerts.single.eventId, 'standup');
+    });
+
+    test('stopping calendars clears the alerts', () async {
+      final calendars = subject();
+      await calendars.connect();
+      await calendars.setCalendarAlert(work, ring10);
+
+      await calendars.disconnect();
+
+      expect(calendars.alerts.ready, isFalse);
+    });
+  });
+
+  group('the week on screen', () {
+    test('a week outside the usual window is read when shown', () async {
+      phone.eventList = [
+        event(
+          'far',
+          'w',
+          DateTime(2027, 2, 3, 9),
+          DateTime(2027, 2, 3, 10),
+        ),
+      ];
+      final calendars = subject();
+      await calendars.connect();
+      expect(calendars.on(DateTime(2027, 2, 3)), isEmpty);
+
+      calendars.showRange(DateTime(2027, 2, 1), DateTime(2027, 2, 8));
+      await pumpEventQueue();
+
+      expect(calendars.on(DateTime(2027, 2, 3)).single.id, 'far');
+      expect(
+        calendars.alerts.alerts,
+        isEmpty,
+        reason: 'alerts stay on the weeks around today',
+      );
+    });
+
+    test('a week already read is not read again', () async {
+      final calendars = subject();
+      await calendars.connect();
+      phone.lastQueried = null;
+
+      calendars.showRange(DateTime(2026, 12, 18), DateTime(2026, 12, 25));
+      await pumpEventQueue();
+
+      expect(phone.lastQueried, isNull);
+    });
   });
 
   group('groupEventsByDay', () {

@@ -10,8 +10,8 @@ What the app does, where each capability lives, and how capabilities depend on e
 ```mermaid
 flowchart LR
   subgraph plan["Plan the week"]
-    schedule["Rolling-week schedule<br/><small>21 files · 12 tests</small>"]
-    calendars["Phone calendars on the schedule<br/><small>4 files · 3 tests</small>"]
+    schedule["Rolling-week schedule<br/><small>24 files · 13 tests</small>"]
+    calendars["Phone calendars on the schedule<br/><small>5 files · 4 tests</small>"]
     work_plans["WorkPlans (templates)<br/><small>7 files · 4 tests</small>"]
   end
   subgraph act["Get it done"]
@@ -39,7 +39,7 @@ flowchart LR
     persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
     core["Core utilities<br/><small>2 files · 2 tests</small>"]
     design_system["Design system #amp; accessibility<br/><small>8 files · 10 tests</small>"]
-    domain["Domain vocabulary<br/><small>6 files · 4 tests</small>"]
+    domain["Domain vocabulary<br/><small>7 files · 5 tests</small>"]
     dev_tooling["Developer tooling<br/><small>0 files · 3 tests</small>"]
   end
   schedule --> work_plans
@@ -49,6 +49,7 @@ flowchart LR
   schedule --> alarm_audio
   schedule --> demo_data
   calendars --> schedule
+  calendars --> notifications
   work_plans --> schedule
   work_plans --> demo_data
   workspace --> alarm_audio
@@ -124,14 +125,14 @@ Advisory -- these do not fail CI. They show where the architecture is drifting f
 
 `schedule` · Plan the week · feature · **stable**
 
-The core time-blocking surface. Always shows the next seven days from today, auto-creating missing days and rolling over at midnight. Tasks carry a time range, category, priority, energy level and cost; the schedule sorts them, flags overlaps, searches the week, and offers a snackbar undo for task deletes. (UndoType.clearDay exists in the provider but nothing produces it -- there is no clear-day action.) Each category has one style (colour, gradient, emoji, icon, label) in task_type_style.dart; finishing the last task of a day sets off a confetti celebration (message only under reduce motion).
+The core time-blocking surface. Opens on the next seven days from today, auto-creating missing days and rolling over at midnight; pages a week back or forward (arrows, or swiping past either end of a week) with "Today" to return, keeping the old week on screen while the next loads. Recurring WorkPlans fill only today and later. Phone-calendar events are merged into the day's list by time, as cards shaped like task cards, with a detail sheet for their reminder. Tasks carry a time range, category, priority, energy level and cost; the schedule sorts them, flags overlaps, searches the week, and offers a snackbar undo for task deletes. (UndoType.clearDay exists in the provider but nothing produces it -- there is no clear-day action.) Each category has one style (colour, gradient, emoji, icon, label) in task_type_style.dart; finishing the last task of a day sets off a confetti celebration (message only under reduce motion).
 
 - **Where users meet it:** Schedule tab; add-task sheet; task detail panel
 - **Depends on:** [`work-plans`](#work-plans), [`analytics`](#analytics), [`notifications`](#notifications), [`task-reminders`](#task-reminders), [`alarm-audio`](#alarm-audio), [`demo-data`](#demo-data)
 - **Used by:** [`calendars`](#calendars), [`work-plans`](#work-plans), [`alarms`](#alarms), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`analytics`](#analytics), [`persistence`](#persistence)
 - **Decisions:** [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md)
 
-<details><summary>21 source · 12 test files</summary>
+<details><summary>24 source · 13 test files</summary>
 
 - [`lib/features/schedule/data/day_plan_model.dart`](../../lib/features/schedule/data/day_plan_model.dart)
 - [`lib/features/schedule/data/local_schedule_repository.dart`](../../lib/features/schedule/data/local_schedule_repository.dart)
@@ -139,7 +140,9 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 - [`lib/features/schedule/data/task_model.dart`](../../lib/features/schedule/data/task_model.dart)
 - [`lib/features/schedule/state/schedule_state_provider.dart`](../../lib/features/schedule/state/schedule_state_provider.dart) _(shared)_
 - [`lib/features/schedule/ui/add_task_sheet.dart`](../../lib/features/schedule/ui/add_task_sheet.dart)
-- [`lib/features/schedule/ui/calendar_events_strip.dart`](../../lib/features/schedule/ui/calendar_events_strip.dart)
+- [`lib/features/schedule/ui/calendar_event_card.dart`](../../lib/features/schedule/ui/calendar_event_card.dart)
+- [`lib/features/schedule/ui/calendar_event_sheet.dart`](../../lib/features/schedule/ui/calendar_event_sheet.dart)
+- [`lib/features/schedule/ui/calendar_events.dart`](../../lib/features/schedule/ui/calendar_events.dart)
 - [`lib/features/schedule/ui/day_complete_celebration.dart`](../../lib/features/schedule/ui/day_complete_celebration.dart)
 - [`lib/features/schedule/ui/day_selector_strip.dart`](../../lib/features/schedule/ui/day_selector_strip.dart)
 - [`lib/features/schedule/ui/deadline_chips.dart`](../../lib/features/schedule/ui/deadline_chips.dart)
@@ -153,6 +156,7 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 - [`lib/features/schedule/ui/task_detail_panel.dart`](../../lib/features/schedule/ui/task_detail_panel.dart)
 - [`lib/features/schedule/ui/task_form_fields.dart`](../../lib/features/schedule/ui/task_form_fields.dart)
 - [`lib/features/schedule/ui/task_type_style.dart`](../../lib/features/schedule/ui/task_type_style.dart)
+- [`lib/features/schedule/ui/week_navigator.dart`](../../lib/features/schedule/ui/week_navigator.dart)
 - [`lib/features/schedule/ui/week_search_dialog.dart`](../../lib/features/schedule/ui/week_search_dialog.dart)
 - 🧪 [`test/features/schedule/data/equality_test.dart`](../../test/features/schedule/data/equality_test.dart)
 - 🧪 [`test/features/schedule/data/local_schedule_repository_db_test.dart`](../../test/features/schedule/data/local_schedule_repository_db_test.dart)
@@ -162,10 +166,11 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 - 🧪 [`test/features/schedule/data/watch_upcoming_days_db_test.dart`](../../test/features/schedule/data/watch_upcoming_days_db_test.dart)
 - 🧪 [`test/features/schedule/state/schedule_state_provider_test.dart`](../../test/features/schedule/state/schedule_state_provider_test.dart)
 - 🧪 [`test/features/schedule/ui/add_task_sheet_test.dart`](../../test/features/schedule/ui/add_task_sheet_test.dart)
-- 🧪 [`test/features/schedule/ui/calendar_events_strip_test.dart`](../../test/features/schedule/ui/calendar_events_strip_test.dart)
+- 🧪 [`test/features/schedule/ui/calendar_event_card_test.dart`](../../test/features/schedule/ui/calendar_event_card_test.dart)
 - 🧪 [`test/features/schedule/ui/day_complete_celebration_test.dart`](../../test/features/schedule/ui/day_complete_celebration_test.dart)
 - 🧪 [`test/features/schedule/ui/deadline_chips_test.dart`](../../test/features/schedule/ui/deadline_chips_test.dart)
 - 🧪 [`test/features/schedule/ui/task_type_style_test.dart`](../../test/features/schedule/ui/task_type_style_test.dart)
+- 🧪 [`test/features/schedule/ui/week_navigator_test.dart`](../../test/features/schedule/ui/week_navigator_test.dart)
 
 </details>
 
@@ -174,20 +179,22 @@ The core time-blocking surface. Always shows the next seven days from today, aut
 
 `calendars` · Plan the week · feature · **beta**
 
-Shows events from the calendars on the phone -- including every Google account added to it -- on the schedule's day view, read-only, under the day's deadline chips. Off until turned on in Profile -> Calendars, which asks for calendar access once, lists calendars grouped by account with a switch each (calendars the phone hides start hidden), and points to Settings after a permanent refusal. Tapping an event opens it in the phone's calendar app, then re-reads. Loads a week back and three weeks ahead; re-reads on resume. Reaches the schedule only through the ScheduleCalendarEvents seam, so schedule never imports it.
+Shows events from the calendars on the phone -- including every Google account added to it -- among the schedule day's tasks, in time order. Off until turned on in Profile -> Calendars, which asks for calendar access once, lists calendars grouped by account with a switch each (calendars the phone hides start hidden), and points to Settings after a permanent refusal. Each calendar has a default reminder (off, or notify / ring a lead time before) and each event can override it from its detail sheet; those alerts join the one OS notification schedule as a NotificationSource. The event itself is never edited: "Open in Calendar" shows it in the phone's calendar app, then re-reads. Loads a week back and three weeks ahead plus any week the schedule browses to; re-reads on resume. Reaches the schedule only through the ScheduleCalendarEvents seam, so schedule never imports it.
 
-- **Where users meet it:** Profile -> Calendars; event rows on a schedule day
-- **Depends on:** [`schedule`](#schedule)
+- **Where users meet it:** Profile -> Calendars; event cards and detail sheet on a schedule day
+- **Depends on:** [`schedule`](#schedule), [`notifications`](#notifications)
 - **Used by:** [`settings`](#settings)
 - **Decisions:** [0020](../../docs/decisions/0020-phone-calendars-not-google-sign-in.md)
-- **Risk:** The phone's Calendar Provider / EventKit only; nothing signs in to Google, so an account not added to the phone cannot show. Reading is platform wiring (device_calendar_plus, pre-1.0, behind the DeviceCalendars seam) that only a device can verify: two Google accounts, a revoked permission, all-day and multi-day events, and a time-zone change.
+- **Risk:** The phone's Calendar Provider / EventKit only; nothing signs in to Google, so an account not added to the phone cannot show. Reading is platform wiring (device_calendar_plus, pre-1.0, behind the DeviceCalendars seam) that only a device can verify: two Google accounts, a revoked permission, all-day and multi-day events, and a time-zone change. Alerts are armed from the last read: an event added, moved or deleted in another app is not reflected until Chronos is opened again (a deleted event's snooze is silenced once re-read).
 
-<details><summary>4 source · 3 test · 2 asset files</summary>
+<details><summary>5 source · 4 test · 2 asset files</summary>
 
+- [`lib/features/calendars/services/calendar_event_alerts.dart`](../../lib/features/calendars/services/calendar_event_alerts.dart)
 - [`lib/features/calendars/services/device_calendars.dart`](../../lib/features/calendars/services/device_calendars.dart)
 - [`lib/features/calendars/state/calendar_providers.dart`](../../lib/features/calendars/state/calendar_providers.dart)
 - [`lib/features/calendars/state/phone_calendars_provider.dart`](../../lib/features/calendars/state/phone_calendars_provider.dart)
 - [`lib/features/calendars/ui/phone_calendars_control.dart`](../../lib/features/calendars/ui/phone_calendars_control.dart)
+- 🧪 [`test/features/calendars/services/calendar_event_alerts_test.dart`](../../test/features/calendars/services/calendar_event_alerts_test.dart)
 - 🧪 [`test/features/calendars/state/calendar_providers_test.dart`](../../test/features/calendars/state/calendar_providers_test.dart)
 - 🧪 [`test/features/calendars/state/phone_calendars_provider_test.dart`](../../test/features/calendars/state/phone_calendars_provider_test.dart)
 - 🧪 [`test/features/calendars/ui/phone_calendars_control_test.dart`](../../test/features/calendars/ui/phone_calendars_control_test.dart)
@@ -416,7 +423,7 @@ The one OS notification schedule, shared by every source (alarms, task reminders
 
 - **Where users meet it:** Permission banner; Settings -> reminder sound
 - **Depends on:** [`workspace`](#workspace)
-- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`alarms`](#alarms), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`settings`](#settings)
+- **Used by:** [`schedule`](#schedule), [`calendars`](#calendars), [`workspace`](#workspace), [`alarms`](#alarms), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`settings`](#settings)
 - **Decisions:** [0010](../../docs/decisions/0010-android-first-os-level-alarms.md), [0012](../../docs/decisions/0012-task-reminders.md), [0013](../../docs/decisions/0013-reminder-tones.md), [0017](../../docs/decisions/0017-alarms-ring-with-the-os.md)
 - **Risk:** Ringing depends on package:alarm's foreground service and on AlarmManager; only a device proves it (app killed, after reboot, Doze, full-screen permission refused). Renaming a ScheduledNotificationKind changes every alarm id. Renaming a ReminderTone orphans an Android notification channel on users' devices; channels are immutable once created.
 
@@ -654,19 +661,21 @@ Theme, motion (respects reduce-motion), glass and neo components, the user-facin
 
 `domain` · Foundation · foundation · **stable**
 
-Pure value types with no dependencies, shared across features: clock times and ranges (HH:MM, overlap maths), reminder lead times, and the closed set of reminder tones.
+Pure value types with no dependencies, shared across features: clock times and ranges (HH:MM, overlap maths), reminder lead times, the closed set of reminder tones, and a calendar event's alert.
 
 
-<details><summary>6 source · 4 test files</summary>
+<details><summary>7 source · 5 test files</summary>
 
 - [`lib/domain/calendar_date.dart`](../../lib/domain/calendar_date.dart)
 - [`lib/domain/clock_time.dart`](../../lib/domain/clock_time.dart)
+- [`lib/domain/event_alert.dart`](../../lib/domain/event_alert.dart)
 - [`lib/domain/reminder_lead.dart`](../../lib/domain/reminder_lead.dart)
 - [`lib/domain/reminder_style.dart`](../../lib/domain/reminder_style.dart)
 - [`lib/domain/reminder_tone.dart`](../../lib/domain/reminder_tone.dart)
 - [`lib/domain/repeat_days.dart`](../../lib/domain/repeat_days.dart)
 - 🧪 [`test/domain/calendar_date_test.dart`](../../test/domain/calendar_date_test.dart)
 - 🧪 [`test/domain/clock_time_test.dart`](../../test/domain/clock_time_test.dart)
+- 🧪 [`test/domain/event_alert_test.dart`](../../test/domain/event_alert_test.dart)
 - 🧪 [`test/domain/reminder_tone_test.dart`](../../test/domain/reminder_tone_test.dart)
 - 🧪 [`test/domain/repeat_days_test.dart`](../../test/domain/repeat_days_test.dart)
 
@@ -719,6 +728,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/design_system/strings.dart`](../../lib/design_system/strings.dart) | [`design-system`](#design-system) |
 | [`lib/domain/calendar_date.dart`](../../lib/domain/calendar_date.dart) | [`domain`](#domain) |
 | [`lib/domain/clock_time.dart`](../../lib/domain/clock_time.dart) | [`domain`](#domain) |
+| [`lib/domain/event_alert.dart`](../../lib/domain/event_alert.dart) | [`domain`](#domain) |
 | [`lib/domain/reminder_lead.dart`](../../lib/domain/reminder_lead.dart) | [`domain`](#domain) |
 | [`lib/domain/reminder_style.dart`](../../lib/domain/reminder_style.dart) | [`domain`](#domain) |
 | [`lib/domain/reminder_tone.dart`](../../lib/domain/reminder_tone.dart) | [`domain`](#domain) |
@@ -737,6 +747,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/analytics/ui/analytics_view.dart`](../../lib/features/analytics/ui/analytics_view.dart) | [`analytics`](#analytics) |
 | [`lib/features/analytics/ui/insights_screen.dart`](../../lib/features/analytics/ui/insights_screen.dart) | [`analytics`](#analytics) |
 | [`lib/features/analytics/ui/insights_summary_card.dart`](../../lib/features/analytics/ui/insights_summary_card.dart) | [`analytics`](#analytics) |
+| [`lib/features/calendars/services/calendar_event_alerts.dart`](../../lib/features/calendars/services/calendar_event_alerts.dart) | [`calendars`](#calendars) |
 | [`lib/features/calendars/services/device_calendars.dart`](../../lib/features/calendars/services/device_calendars.dart) | [`calendars`](#calendars) |
 | [`lib/features/calendars/state/calendar_providers.dart`](../../lib/features/calendars/state/calendar_providers.dart) | [`calendars`](#calendars) |
 | [`lib/features/calendars/state/phone_calendars_provider.dart`](../../lib/features/calendars/state/phone_calendars_provider.dart) | [`calendars`](#calendars) |
@@ -778,7 +789,9 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/schedule/data/task_model.dart`](../../lib/features/schedule/data/task_model.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/state/schedule_state_provider.dart`](../../lib/features/schedule/state/schedule_state_provider.dart) | [`schedule`](#schedule) [`work-plans`](#work-plans) |
 | [`lib/features/schedule/ui/add_task_sheet.dart`](../../lib/features/schedule/ui/add_task_sheet.dart) | [`schedule`](#schedule) |
-| [`lib/features/schedule/ui/calendar_events_strip.dart`](../../lib/features/schedule/ui/calendar_events_strip.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/calendar_event_card.dart`](../../lib/features/schedule/ui/calendar_event_card.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/calendar_event_sheet.dart`](../../lib/features/schedule/ui/calendar_event_sheet.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/calendar_events.dart`](../../lib/features/schedule/ui/calendar_events.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/day_complete_celebration.dart`](../../lib/features/schedule/ui/day_complete_celebration.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/day_selector_strip.dart`](../../lib/features/schedule/ui/day_selector_strip.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/deadline_chips.dart`](../../lib/features/schedule/ui/deadline_chips.dart) | [`schedule`](#schedule) |
@@ -792,6 +805,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/schedule/ui/task_detail_panel.dart`](../../lib/features/schedule/ui/task_detail_panel.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/task_form_fields.dart`](../../lib/features/schedule/ui/task_form_fields.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/task_type_style.dart`](../../lib/features/schedule/ui/task_type_style.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/week_navigator.dart`](../../lib/features/schedule/ui/week_navigator.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/week_search_dialog.dart`](../../lib/features/schedule/ui/week_search_dialog.dart) | [`schedule`](#schedule) |
 | [`lib/features/settings/state/settings_provider.dart`](../../lib/features/settings/state/settings_provider.dart) | [`demo-data`](#demo-data) [`settings`](#settings) |
 | [`lib/features/settings/ui/profile_view.dart`](../../lib/features/settings/ui/profile_view.dart) | [`settings`](#settings) |

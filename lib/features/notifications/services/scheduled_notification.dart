@@ -29,6 +29,10 @@ enum ScheduledNotificationKind {
 
   /// A running countdown timer has reached zero.
   timer,
+
+  /// An event on one of the phone's calendars is about to start (ADR 0020,
+  /// amendment 2026-12-23). Notifies on the reminder channel, or rings.
+  calendarEvent,
 }
 
 /// One thing the operating system should show at one moment.

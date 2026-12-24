@@ -13,7 +13,9 @@ import 'package:chronosky/features/alarms/services/alarm_scheduler_service.dart'
 import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
 import 'package:chronosky/features/alarm_audio/state/default_ring_sound.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
+import 'package:chronosky/features/calendars/services/calendar_event_alerts.dart';
 import 'package:chronosky/features/calendars/state/calendar_providers.dart';
+import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
 import 'package:chronosky/features/diagnostics/services/diagnostics_log.dart';
 import 'package:chronosky/features/notifications/services/local_scheduled_notifier.dart';
 import 'package:chronosky/features/purchases/services/device_receipt_capture.dart';
@@ -434,12 +436,16 @@ class MyApp extends StatelessWidget {
           // leaves through here, because replacing the schedule wholesale only
           // stays correct with one caller. Sources are assembled here, the one
           // place allowed to import every feature.
-          create: (_) => NotificationCoordinator(
+          create: (context) => NotificationCoordinator(
             sources: [
               alarmNotificationSource(todoRepo),
               timerNotificationSource(todoRepo),
               taskReminderSource(scheduleRepo),
               purchaseNotificationSource(purchaseRepo),
+              // Phone-calendar events set to remind or ring (ADR 0020).
+              calendarEventSource(
+                context.read<PhoneCalendarsProvider>().watchAlerts,
+              ),
             ],
             prefRepo: prefRepo,
             logger: logger,

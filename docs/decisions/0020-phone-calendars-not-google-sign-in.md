@@ -65,3 +65,40 @@ there, by the calendar app; Chronos still writes nothing to calendars, so
 the read-only decision stands. Chronos re-reads when that screen closes. It
 needs full calendar access, which "Show my calendars" already asks for. A
 failure (event deleted meanwhile, another modal open) is a toast.
+
+## Amendment (2026-12-23): events sit among the tasks, and can ring
+
+Users asked for calendar events to look like their tasks and to remind or
+ring like them. This replaces two rules above: events are no longer a strip
+under the deadline chips, and they are no longer "not reminded".
+
+- **Shown as cards among the tasks.** A day's events are merged into its
+  task list by start time (all-day events first), as cards shaped like task
+  cards: calendar colour, a calendar badge, time / calendar / reminder
+  pills, no done checkbox. Tapping one opens a detail sheet with its time,
+  calendar and account, its reminder, and "Open in Calendar".
+- **Reminders: per calendar, overridable per event.** Each calendar has a
+  default (`phone_calendars_alerts`): off, or Notify / Ring a lead time
+  before (the task reminder's choices). Every calendar starts **off**,
+  because the calendar app already notifies and a double alert is noise.
+  An event's own setting (`phone_calendar_event_alerts`, keyed by
+  occurrence id, pruned a week after the event) wins over its calendar's.
+  All-day events have no start time and are never reminded.
+- **One schedule owner.** Alerts reach the OS through the calendars
+  feature's `NotificationSource` (kind `calendarEvent`, the reminder
+  channel when notifying), like every other source (ADR 0010); the
+  coordinator's caps apply to them too, soonest first.
+- **Armed from the last read.** Alerts cover the three weeks ahead that are
+  always read, and are re-armed on every read (launch, resume, a change in
+  Profile). Chronos has no background sync, so an event **added or moved in
+  another app while Chronos is closed alerts at its old time, or not at
+  all, until Chronos is next opened.** A snoozed ring for an event since
+  deleted is silenced once the calendars have been re-read, and otherwise
+  left to ring rather than silenced on a guess. Background refresh
+  (WorkManager / BGTaskScheduler) is the follow-up if this proves too stale.
+- **Still read-only.** Alert choices are Chronos's own preferences; nothing
+  is written to the calendar.
+- **Browsing weeks.** The schedule can now page to other weeks; the week on
+  screen is read too when it lies outside the usual window, through
+  `ScheduleCalendarEvents.showRange`. Alerts stay on the window around
+  today, whatever week is on screen.

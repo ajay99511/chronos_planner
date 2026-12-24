@@ -7,6 +7,11 @@ abstract class ScheduleRepository {
   /// Get the upcoming [count] days starting from Today.
   Future<Result<List<DayPlan>>> getUpcomingDays(int count);
 
+  /// Get [count] days starting at [from]'s calendar day, creating any that
+  /// are missing, as [getUpcomingDays] does for today. Used to browse to
+  /// another week, before or after this one.
+  Future<Result<List<DayPlan>>> getDaysFrom(DateTime from, int count);
+
   /// Watches the tasks scheduled in the next [count] days, grouped by day.
   ///
   /// Read-only, unlike [getUpcomingDays], which creates any missing day rows:
@@ -31,7 +36,10 @@ abstract class ScheduleRepository {
 
   /// Update an existing task.
   Future<Result<void>> updateTask(
-      String dayPlanId, String taskId, Task updatedTask,);
+    String dayPlanId,
+    String taskId,
+    Task updatedTask,
+  );
 
   /// Delete a task by id.
   Future<Result<void>> deleteTask(String dayPlanId, String taskId);
