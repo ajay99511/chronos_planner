@@ -179,6 +179,50 @@ void main() {
     }
   });
 
+  testWidgets('placeholder text is dimmer than typed text and still clears AA',
+      (tester) async {
+    final controller = TextEditingController(text: 'Kettle');
+    addTearDown(controller.dispose);
+    await pump(
+      tester,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 300,
+            child: TextField(
+              key: Key('hinted'),
+              decoration: InputDecoration(hintText: 'e.g. Headphones'),
+            ),
+          ),
+          SizedBox(
+            width: 300,
+            child: TextField(key: const Key('typed'), controller: controller),
+          ),
+        ],
+      ),
+    );
+    final hint =
+        tester.widget<Text>(find.text('e.g. Headphones')).style!.color!;
+    final typed = tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.byKey(const Key('typed')),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .style
+        .color!;
+    for (final under in [AppColors.background, AppColors.surface]) {
+      expect(_contrast(hint, under), greaterThanOrEqualTo(aa));
+      // Visibly a placeholder: well short of the typed text's contrast.
+      expect(
+        _contrast(hint, under),
+        lessThan(_contrast(typed, under) * 0.75),
+      );
+    }
+  });
+
   testWidgets('control outlines and fills reach 3:1 against the background',
       (tester) async {
     final context = await pump(tester, const SizedBox());

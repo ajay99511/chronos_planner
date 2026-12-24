@@ -91,6 +91,25 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
   late bool _remindersEnabled;
   late int _leadDays;
   String? _error;
+
+  /// The field [_error] belongs to, marked on that field; null for a failure
+  /// no one field caused, which the footer reports instead.
+  PurchaseField? _errorField;
+
+  /// The fields an error can be shown on, so focus can be moved to it.
+  final Map<PurchaseField, FocusNode> _focus = {
+    for (final f in const [
+      PurchaseField.itemName,
+      PurchaseField.quantity,
+      PurchaseField.price,
+      PurchaseField.store,
+      PurchaseField.returnWindow,
+      PurchaseField.warranty,
+      PurchaseField.orderNumber,
+      PurchaseField.notes,
+    ])
+      f: FocusNode(),
+  };
   bool _saving = false;
 
   bool get _isEditing => widget.editing != null;
@@ -176,6 +195,9 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     _orderNumber.dispose();
     _quantity.dispose();
     _price.dispose();
+    for (final node in _focus.values) {
+      node.dispose();
+    }
     super.dispose();
   }
 
@@ -211,6 +233,30 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     }
   }
 
+  /// Reports [message] on [field], and moves focus there so the field is in
+  /// view and a screen reader reads the field with its error.
+  void _fail(PurchaseField? field, String message) {
+    setState(() {
+      _saving = false;
+      _error = message;
+      _errorField = field;
+    });
+    _focus[field]?.requestFocus();
+  }
+
+  /// Clears [field]'s error once the user starts fixing it.
+  void _edited(PurchaseField field) {
+    if (_errorField == field) {
+      setState(() {
+        _error = null;
+        _errorField = null;
+      });
+    }
+  }
+
+  /// [field]'s error, if it has the current one.
+  String? _errorOn(PurchaseField field) => _errorField == field ? _error : null;
+
   Future<void> _save() async {
     if (_saving) return;
     final int? window;
@@ -219,14 +265,41 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     final int? priceCents;
     try {
       window = _parseOptional(_window.text, 'Return window');
+    } on FormatException catch (e) {
+      return _fail(PurchaseField.returnWindow, e.message);
+    }
+    try {
       warranty = _parseOptional(_warranty.text, 'Warranty');
+    } on FormatException catch (e) {
+      return _fail(PurchaseField.warranty, e.message);
+    }
+    try {
       quantity = _parseOptional(_quantity.text, 'Quantity') ?? 1;
+    } on FormatException catch (e) {
+      return _fail(PurchaseField.quantity, e.message);
+    }
+    try {
       priceCents = parsePriceCents(_price.text);
     } on FormatException catch (e) {
-      setState(() => _error = e.message);
-      return;
+      return _fail(PurchaseField.price, e.message);
     }
     final orderNumber = _orderNumber.text.trim();
+
+    // Checked here as well as on save, to learn which field to mark.
+    final invalid = validatePurchaseFieldsAt(
+      itemName: _name.text,
+      store: _store.text.trim(),
+      notes: _notes.text.trim(),
+      returnWindowDays: window,
+      warrantyMonths: warranty,
+      returnLeadDays: _leadDays,
+      orderNumber: orderNumber,
+      quantity: quantity,
+      priceCents: priceCents,
+    );
+    if (invalid case (final field, final failure)) {
+      return _fail(field, failure.message);
+    }
 
     final provider = context.read<PurchaseProvider>();
     final editing = widget.editing;
@@ -235,6 +308,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     setState(() {
       _saving = true;
       _error = null;
+      _errorField = null;
     });
 
     if (editing == null) {
@@ -258,34 +332,21 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
         Failure(:final failure) => Failure(failure),
       };
     } else {
-      final invalid = validatePurchaseFields(
-        itemName: _name.text,
-        store: _store.text.trim(),
-        notes: _notes.text.trim(),
-        returnWindowDays: window,
-        warrantyMonths: warranty,
-        returnLeadDays: _leadDays,
-        orderNumber: orderNumber,
-        quantity: quantity,
-        priceCents: priceCents,
+      result = await provider.save(
+        editing.copyWith(
+          itemName: _name.text.trim(),
+          store: _store.text.trim(),
+          startDate: _startDate,
+          returnWindowDays: () => window,
+          warrantyMonths: () => warranty,
+          notes: _notes.text.trim(),
+          remindersEnabled: _remindersEnabled,
+          returnLeadDays: _leadDays,
+          orderNumber: orderNumber,
+          quantity: quantity,
+          priceCents: () => priceCents,
+        ),
       );
-      result = invalid != null
-          ? Failure(invalid)
-          : await provider.save(
-              editing.copyWith(
-                itemName: _name.text.trim(),
-                store: _store.text.trim(),
-                startDate: _startDate,
-                returnWindowDays: () => window,
-                warrantyMonths: () => warranty,
-                notes: _notes.text.trim(),
-                remindersEnabled: _remindersEnabled,
-                returnLeadDays: _leadDays,
-                orderNumber: orderNumber,
-                quantity: quantity,
-                priceCents: () => priceCents,
-              ),
-            );
     }
 
     if (!mounted) return;
@@ -298,12 +359,12 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
           await PurchaseSheet.confirmReminderDelivery(coordinator, messenger);
         }
       case Failure(:final failure):
-        setState(() {
-          _saving = false;
-          _error = failure is ValidationFailure
+        _fail(
+          null,
+          failure is ValidationFailure
               ? failure.message
-              : 'Could not save. Please try again.';
-        });
+              : 'Could not save. Please try again.',
+        );
     }
   }
 
@@ -316,12 +377,17 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
     String? helper,
     String? prefix,
     String? suffix,
+    PurchaseField? field,
   }) =>
       InputDecoration(
         labelText: label,
         hintText: hint,
         helperText: helper,
         helperMaxLines: 2,
+        // On the field, not only in the footer: the footer said "Price must
+        // be an amount like 49.99" under a price box that looked fine.
+        errorText: field == null ? null : _errorOn(field),
+        errorMaxLines: 3,
         prefixText: prefix,
         suffixText: suffix,
         counterText: '',
@@ -402,12 +468,18 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                         const _SectionLabel('What you bought'),
                         TextField(
                           key: const Key('purchase-name'),
+                          focusNode: _focus[PurchaseField.itemName],
                           controller: _name,
                           autofocus: !_isEditing,
                           textCapitalization: TextCapitalization.sentences,
                           textInputAction: TextInputAction.next,
                           maxLength: PurchaseLimits.maxItemName,
-                          decoration: _field('Item', hint: 'e.g. Headphones'),
+                          onChanged: (_) => _edited(PurchaseField.itemName),
+                          decoration: _field(
+                            'Item',
+                            hint: 'e.g. Headphones',
+                            field: PurchaseField.itemName,
+                          ),
                         ),
                         gap,
                         Row(
@@ -416,6 +488,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                             Expanded(
                               child: TextField(
                                 key: const Key('purchase-quantity'),
+                                focusNode: _focus[PurchaseField.quantity],
                                 controller: _quantity,
                                 keyboardType: TextInputType.number,
                                 textInputAction: TextInputAction.next,
@@ -423,7 +496,12 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                                   FilteringTextInputFormatter.digitsOnly,
                                   LengthLimitingTextInputFormatter(3),
                                 ],
-                                decoration: _field('Qty'),
+                                onChanged: (_) =>
+                                    _edited(PurchaseField.quantity),
+                                decoration: _field(
+                                  'Qty',
+                                  field: PurchaseField.quantity,
+                                ),
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
@@ -431,6 +509,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                               flex: 2,
                               child: TextField(
                                 key: const Key('purchase-price'),
+                                focusNode: _focus[PurchaseField.price],
                                 controller: _price,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
@@ -442,10 +521,12 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                                     RegExp(r'[0-9.,]'),
                                   ),
                                 ],
+                                onChanged: (_) => _edited(PurchaseField.price),
                                 decoration: _field(
                                   'Price paid (optional)',
                                   hint: '49.99',
                                   prefix: r'$ ',
+                                  field: PurchaseField.price,
                                 ),
                               ),
                             ),
@@ -454,18 +535,27 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                         const _SectionLabel('Where and when'),
                         TextField(
                           key: const Key('purchase-store'),
+                          focusNode: _focus[PurchaseField.store],
                           controller: _store,
                           textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.next,
                           maxLength: PurchaseLimits.maxStore,
-                          decoration: _field('Store (optional)'),
+                          onChanged: (_) => _edited(PurchaseField.store),
+                          decoration: _field(
+                            'Store (optional)',
+                            field: PurchaseField.store,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         _StorePresets(
-                          onPicked: (preset) => setState(() {
-                            _store.text = preset.store;
-                            _window.text = preset.returnWindowDays.toString();
-                          }),
+                          onPicked: (preset) {
+                            _edited(PurchaseField.store);
+                            _edited(PurchaseField.returnWindow);
+                            setState(() {
+                              _store.text = preset.store;
+                              _window.text = preset.returnWindowDays.toString();
+                            });
+                          },
                         ),
                         gap,
                         Semantics(
@@ -495,33 +585,43 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                         const _SectionLabel('Return and warranty'),
                         TextField(
                           key: const Key('purchase-window'),
+                          focusNode: _focus[PurchaseField.returnWindow],
                           controller: _window,
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.next,
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
                           ],
-                          onChanged: (_) => setState(() {}),
+                          onChanged: (_) {
+                            _edited(PurchaseField.returnWindow);
+                            setState(() {});
+                          },
                           decoration: _field(
                             'Return window',
                             suffix: 'days',
                             helper: returnWindowHint(_window.text, _startDate),
+                            field: PurchaseField.returnWindow,
                           ),
                         ),
                         gap,
                         TextField(
                           key: const Key('purchase-warranty'),
+                          focusNode: _focus[PurchaseField.warranty],
                           controller: _warranty,
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.next,
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
                           ],
-                          onChanged: (_) => setState(() {}),
+                          onChanged: (_) {
+                            _edited(PurchaseField.warranty);
+                            setState(() {});
+                          },
                           decoration: _field(
                             'Warranty (optional)',
                             suffix: 'months',
                             helper: warrantyHint(_warranty.text, _startDate),
+                            field: PurchaseField.warranty,
                           ),
                         ),
                         const _SectionLabel('Reminders'),
@@ -560,22 +660,29 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                         const _SectionLabel('More details'),
                         TextField(
                           key: const Key('purchase-order'),
+                          focusNode: _focus[PurchaseField.orderNumber],
                           controller: _orderNumber,
                           textInputAction: TextInputAction.next,
                           maxLength: PurchaseLimits.maxOrderNumber,
-                          decoration:
-                              _field('Order or receipt number (optional)'),
+                          onChanged: (_) => _edited(PurchaseField.orderNumber),
+                          decoration: _field(
+                            'Order or receipt number (optional)',
+                            field: PurchaseField.orderNumber,
+                          ),
                         ),
                         gap,
                         TextField(
                           key: const Key('purchase-notes'),
+                          focusNode: _focus[PurchaseField.notes],
                           controller: _notes,
                           maxLines: 3,
                           minLines: 1,
                           maxLength: PurchaseLimits.maxNotes,
+                          onChanged: (_) => _edited(PurchaseField.notes),
                           decoration: _field(
                             'Notes (optional)',
                             hint: 'Size, colour, where the receipt is',
+                            field: PurchaseField.notes,
                           ),
                         ),
                       ],
@@ -601,7 +708,10 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (_error != null) ...[
+                        // Field errors show on their field; this is for the
+                        // rest, such as a save that failed.
+                        if (_error != null &&
+                            !_focus.containsKey(_errorField)) ...[
                           Semantics(
                             liveRegion: true,
                             child: Text(

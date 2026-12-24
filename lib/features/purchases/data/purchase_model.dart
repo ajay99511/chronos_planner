@@ -67,46 +67,116 @@ ValidationFailure? validatePurchaseFields({
   String orderNumber = '',
   int quantity = 1,
   int? priceCents,
+}) =>
+    validatePurchaseFieldsAt(
+      itemName: itemName,
+      store: store,
+      notes: notes,
+      returnWindowDays: returnWindowDays,
+      warrantyMonths: warrantyMonths,
+      returnLeadDays: returnLeadDays,
+      orderNumber: orderNumber,
+      quantity: quantity,
+      priceCents: priceCents,
+    )?.$2;
+
+/// The field a [validatePurchaseFieldsAt] problem belongs to, so a form can
+/// mark that field rather than only report the message.
+enum PurchaseField {
+  itemName,
+  store,
+  notes,
+
+  /// Also where "add a return window or a warranty" is reported.
+  returnWindow,
+  warranty,
+  reminderLead,
+  orderNumber,
+  quantity,
+  price,
+}
+
+/// [validatePurchaseFields], with the field each problem belongs to.
+(PurchaseField, ValidationFailure)? validatePurchaseFieldsAt({
+  required String itemName,
+  required String store,
+  required String notes,
+  required int? returnWindowDays,
+  required int? warrantyMonths,
+  required int returnLeadDays,
+  String orderNumber = '',
+  int quantity = 1,
+  int? priceCents,
 }) {
   final name = itemName.trim();
   if (name.isEmpty || name.length > PurchaseLimits.maxItemName) {
-    return const ValidationFailure('Give the item a name (up to 200 characters).');
+    return (
+      PurchaseField.itemName,
+      const ValidationFailure('Give the item a name (up to 200 characters).')
+    );
   }
   if (store.length > PurchaseLimits.maxStore) {
-    return const ValidationFailure('Store name is too long (100 characters max).');
+    return (
+      PurchaseField.store,
+      const ValidationFailure('Store name is too long (100 characters max).')
+    );
   }
   if (notes.length > PurchaseLimits.maxNotes) {
-    return const ValidationFailure('Notes are too long (1000 characters max).');
+    return (
+      PurchaseField.notes,
+      const ValidationFailure('Notes are too long (1000 characters max).')
+    );
   }
   if (returnWindowDays == null && warrantyMonths == null) {
-    return const ValidationFailure(
-      'Add a return window or a warranty — there is nothing to track otherwise.',
+    return (
+      PurchaseField.returnWindow,
+      const ValidationFailure(
+        'Add a return window or a warranty — there is nothing to track otherwise.',
+      ),
     );
   }
   if (returnWindowDays != null &&
       (returnWindowDays < PurchaseLimits.minReturnWindowDays ||
           returnWindowDays > PurchaseLimits.maxReturnWindowDays)) {
-    return const ValidationFailure('Return window must be 1 to 365 days.');
+    return (
+      PurchaseField.returnWindow,
+      const ValidationFailure('Return window must be 1 to 365 days.')
+    );
   }
   if (warrantyMonths != null &&
       (warrantyMonths < PurchaseLimits.minWarrantyMonths ||
           warrantyMonths > PurchaseLimits.maxWarrantyMonths)) {
-    return const ValidationFailure('Warranty must be 1 to 240 months.');
+    return (
+      PurchaseField.warranty,
+      const ValidationFailure('Warranty must be 1 to 240 months.')
+    );
   }
   if (returnLeadDays < PurchaseLimits.minLeadDays ||
       returnLeadDays > PurchaseLimits.maxLeadDays) {
-    return const ValidationFailure('Reminder lead must be 1 to 30 days.');
+    return (
+      PurchaseField.reminderLead,
+      const ValidationFailure('Reminder lead must be 1 to 30 days.')
+    );
   }
   if (orderNumber.length > PurchaseLimits.maxOrderNumber) {
-    return const ValidationFailure('Order number is too long (64 max).');
+    return (
+      PurchaseField.orderNumber,
+      const ValidationFailure('Order number is too long (64 max).')
+    );
   }
   if (quantity < PurchaseLimits.minQuantity ||
       quantity > PurchaseLimits.maxQuantity) {
-    return const ValidationFailure('Quantity must be 1 to 999.');
+    return (
+      PurchaseField.quantity,
+      const ValidationFailure('Quantity must be 1 to 999.')
+    );
   }
   if (priceCents != null &&
       (priceCents < 0 || priceCents > PurchaseLimits.maxPriceCents)) {
-    return const ValidationFailure('Price must be between 0 and 1,000,000.');
+    return (
+      PurchaseField.price,
+      const ValidationFailure('Price must be between 0 and 1,000,000.')
+    );
   }
   return null;
 }

@@ -305,6 +305,14 @@ observable effect are left to the git history, which is where they belong.
   The "Added … · Add another" message never timed out (a message with a
   button stays until dismissed), so the warning queued behind it never
   showed. "Added …" now clears after six seconds.
+- **A mistake in the item form is shown on the field that has it.** A bad
+  price, an impossible window or a missing name now outlines that field in
+  red with the reason under it, and moves focus there; typing clears it.
+  Before, the reason appeared only above the Save button, under a field
+  that looked fine.
+- **Placeholder text looks like a placeholder.** "e.g. Headphones" was drawn
+  as bright as typed text, so an empty field looked filled in. Placeholders
+  everywhere are now the dimmer tertiary grey, still WCAG AA.
 
 - **Readable buttons and "Undo" everywhere.** The theme's default button,
   dialog, date-picker and field-label colours measured 2.3–3.3:1, and the

@@ -461,6 +461,13 @@ class AppTheme {
           onInverseSurface: AppColors.textPrimary,
           inversePrimary: AppColors.action,
         ),
+        // Placeholder text in textTertiary: Material draws it in
+        // onSurfaceVariant, which this scheme leaves white, so "e.g.
+        // Headphones" looked like a value already typed. textTertiary is
+        // dimmer than typed text and still clears AA (ADR 0018).
+        inputDecorationTheme: const InputDecorationTheme(
+          hintStyle: TextStyle(color: AppColors.textTertiary),
+        ),
         snackBarTheme: const SnackBarThemeData(
           backgroundColor: AppColors.surfaceLight,
           actionTextColor: AppColors.action,

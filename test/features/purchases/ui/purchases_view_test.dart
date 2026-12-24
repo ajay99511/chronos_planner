@@ -170,6 +170,54 @@ void main() {
     expect(repo.all, isEmpty);
   });
 
+  testWidgets('a bad price is marked on the price field, which gets focus',
+      (tester) async {
+    final repo = await pump(tester);
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Kettle');
+    await tester.enterText(find.byKey(const Key('purchase-price')), '5.5.5');
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    String? errorOn(String key) =>
+        tester.widget<TextField>(find.byKey(Key(key))).decoration!.errorText;
+    expect(errorOn('purchase-price'), 'Price must be an amount like 49.99.');
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('purchase-price')))
+          .focusNode!
+          .hasFocus,
+      isTrue,
+    );
+    // Said once, on the field; not repeated in the footer.
+    expect(find.byKey(const Key('purchase-error')), findsNothing);
+    expect(repo.all, isEmpty);
+
+    // Fixing it clears the mark.
+    await tester.enterText(find.byKey(const Key('purchase-price')), '5.55');
+    await tester.pump();
+    expect(errorOn('purchase-price'), isNull);
+  });
+
+  testWidgets('nothing to track is marked on the return window',
+      (tester) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Mug');
+    await tester.enterText(find.byKey(const Key('purchase-window')), '');
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('purchase-window')))
+          .decoration!
+          .errorText,
+      startsWith('Add a return window or a warranty'),
+    );
+  });
+
   testWidgets('editing changes the stored purchase', (tester) async {
     final repo = await pump(
       tester,

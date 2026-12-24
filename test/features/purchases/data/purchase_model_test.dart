@@ -328,4 +328,32 @@ void main() {
       expect(group.totalIsPartial, isFalse);
     });
   });
+
+  test('each problem names the field a form should mark', () {
+    PurchaseField? fieldOf({
+      String itemName = 'Mug',
+      int? returnWindowDays = 30,
+      int? warrantyMonths,
+      int quantity = 1,
+      int? priceCents,
+    }) =>
+        validatePurchaseFieldsAt(
+          itemName: itemName,
+          store: '',
+          notes: '',
+          returnWindowDays: returnWindowDays,
+          warrantyMonths: warrantyMonths,
+          returnLeadDays: 3,
+          quantity: quantity,
+          priceCents: priceCents,
+        )?.$1;
+
+    expect(fieldOf(), isNull);
+    expect(fieldOf(itemName: ' '), PurchaseField.itemName);
+    expect(fieldOf(returnWindowDays: null), PurchaseField.returnWindow);
+    expect(fieldOf(returnWindowDays: 400), PurchaseField.returnWindow);
+    expect(fieldOf(warrantyMonths: 0), PurchaseField.warranty);
+    expect(fieldOf(quantity: 0), PurchaseField.quantity);
+    expect(fieldOf(priceCents: -1), PurchaseField.price);
+  });
 }
