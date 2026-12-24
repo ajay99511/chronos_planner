@@ -17,6 +17,7 @@ ValidationFailure? validateTaskFields({
   required double estimatedCost,
   double actualCost = 0,
   int reminderLeadMinutes = defaultReminderLeadMinutes,
+  int endReminderLeadMinutes = 0,
 }) {
   if (title.isEmpty || title.length > 200) {
     return const ValidationFailure('Title must be 1-200 characters.');
@@ -37,6 +38,12 @@ ValidationFailure? validateTaskFields({
     return ValidationFailure(
       'Reminder lead time must be between 0 and $maxReminderLeadMinutes '
       'minutes, not $reminderLeadMinutes.',
+    );
+  }
+  if (!isValidReminderLead(endReminderLeadMinutes)) {
+    return ValidationFailure(
+      'End reminder lead time must be between 0 and $maxReminderLeadMinutes '
+      'minutes, not $endReminderLeadMinutes.',
     );
   }
   return null;
@@ -86,6 +93,18 @@ class Task {
   /// switching back to ring restores it.
   final String reminderSound;
 
+  /// Whether to also notify before this task ends. Independent of
+  /// [reminderEnabled], which is about the start; [reminderStyle] and
+  /// [reminderSound] serve both.
+  final bool endReminderEnabled;
+
+  /// Minutes before [endTime] to notify. 0 means "when it ends". Kept while
+  /// [endReminderEnabled] is off, like [reminderLeadMinutes].
+  final int endReminderLeadMinutes;
+
+  /// Whether any reminder, at the start or the end, is on.
+  bool get anyReminderEnabled => reminderEnabled || endReminderEnabled;
+
   Task({
     required this.id,
     required this.title,
@@ -103,19 +122,35 @@ class Task {
     this.reminderLeadMinutes = defaultReminderLeadMinutes,
     this.reminderStyle = ReminderStyle.notify,
     this.reminderSound = '',
+    this.endReminderEnabled = false,
+    this.endReminderLeadMinutes = 0,
   }) {
-    assert(title.isNotEmpty && title.length <= 200,
-        'Title must be 1-200 characters',);
+    assert(
+      title.isNotEmpty && title.length <= 200,
+      'Title must be 1-200 characters',
+    );
     final timeRegex = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
     assert(
-        timeRegex.hasMatch(startTime), 'Invalid startTime format: $startTime',);
+      timeRegex.hasMatch(startTime),
+      'Invalid startTime format: $startTime',
+    );
     assert(timeRegex.hasMatch(endTime), 'Invalid endTime format: $endTime');
-    assert(estimatedCost >= 0.0 && estimatedCost.isFinite,
-        'estimatedCost must be >= 0.0 and finite',);
-    assert(actualCost >= 0.0 && actualCost.isFinite,
-        'actualCost must be >= 0.0 and finite',);
-    assert(isValidReminderLead(reminderLeadMinutes),
-        'reminderLeadMinutes must be 0..$maxReminderLeadMinutes',);
+    assert(
+      estimatedCost >= 0.0 && estimatedCost.isFinite,
+      'estimatedCost must be >= 0.0 and finite',
+    );
+    assert(
+      actualCost >= 0.0 && actualCost.isFinite,
+      'actualCost must be >= 0.0 and finite',
+    );
+    assert(
+      isValidReminderLead(reminderLeadMinutes),
+      'reminderLeadMinutes must be 0..$maxReminderLeadMinutes',
+    );
+    assert(
+      isValidReminderLead(endReminderLeadMinutes),
+      'endReminderLeadMinutes must be 0..$maxReminderLeadMinutes',
+    );
   }
 
   /// Validates [title], the clock times and the costs, returning either the
@@ -144,6 +179,8 @@ class Task {
     int reminderLeadMinutes = defaultReminderLeadMinutes,
     ReminderStyle reminderStyle = ReminderStyle.notify,
     String reminderSound = '',
+    bool endReminderEnabled = false,
+    int endReminderLeadMinutes = 0,
   }) {
     final failure = validateTaskFields(
       title: title,
@@ -152,6 +189,7 @@ class Task {
       estimatedCost: estimatedCost,
       actualCost: actualCost,
       reminderLeadMinutes: reminderLeadMinutes,
+      endReminderLeadMinutes: endReminderLeadMinutes,
     );
     if (failure != null) return Failure(failure);
 
@@ -173,6 +211,8 @@ class Task {
         reminderLeadMinutes: reminderLeadMinutes,
         reminderStyle: reminderStyle,
         reminderSound: reminderSound,
+        endReminderEnabled: endReminderEnabled,
+        endReminderLeadMinutes: endReminderLeadMinutes,
       ),
     );
   }
@@ -194,6 +234,8 @@ class Task {
     int? reminderLeadMinutes,
     ReminderStyle? reminderStyle,
     String? reminderSound,
+    bool? endReminderEnabled,
+    int? endReminderLeadMinutes,
   }) {
     return Task(
       id: id ?? this.id,
@@ -212,6 +254,9 @@ class Task {
       reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
       reminderStyle: reminderStyle ?? this.reminderStyle,
       reminderSound: reminderSound ?? this.reminderSound,
+      endReminderEnabled: endReminderEnabled ?? this.endReminderEnabled,
+      endReminderLeadMinutes:
+          endReminderLeadMinutes ?? this.endReminderLeadMinutes,
     );
   }
 
@@ -232,6 +277,8 @@ class Task {
         'reminderLeadMinutes': reminderLeadMinutes,
         'reminderStyle': reminderStyle.name,
         'reminderSound': reminderSound,
+        'endReminderEnabled': endReminderEnabled,
+        'endReminderLeadMinutes': endReminderLeadMinutes,
       };
 
   factory Task.fromJson(Map<String, dynamic> json) {
@@ -262,6 +309,8 @@ class Task {
           (json['reminderLeadMinutes'] ?? defaultReminderLeadMinutes) as int,
       reminderStyle: ReminderStyle.fromName(json['reminderStyle'] as String?),
       reminderSound: (json['reminderSound'] ?? '') as String,
+      endReminderEnabled: (json['endReminderEnabled'] ?? false) as bool,
+      endReminderLeadMinutes: (json['endReminderLeadMinutes'] ?? 0) as int,
     );
   }
 
@@ -285,7 +334,9 @@ class Task {
           reminderEnabled == other.reminderEnabled &&
           reminderLeadMinutes == other.reminderLeadMinutes &&
           reminderStyle == other.reminderStyle &&
-          reminderSound == other.reminderSound;
+          reminderSound == other.reminderSound &&
+          endReminderEnabled == other.endReminderEnabled &&
+          endReminderLeadMinutes == other.endReminderLeadMinutes;
 
   @override
   int get hashCode =>
@@ -304,5 +355,7 @@ class Task {
       reminderEnabled.hashCode ^
       reminderLeadMinutes.hashCode ^
       reminderStyle.hashCode ^
-      reminderSound.hashCode;
+      reminderSound.hashCode ^
+      endReminderEnabled.hashCode ^
+      endReminderLeadMinutes.hashCode;
 }

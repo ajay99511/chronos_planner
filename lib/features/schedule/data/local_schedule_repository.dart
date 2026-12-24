@@ -279,6 +279,8 @@ class LocalScheduleRepository implements ScheduleRepository {
       reminderLeadMinutes: dbTask.reminderLeadMinutes,
       reminderStyle: ReminderStyle.fromName(dbTask.reminderStyle),
       reminderSound: dbTask.reminderSound,
+      endReminderEnabled: dbTask.endReminderEnabled,
+      endReminderLeadMinutes: dbTask.endReminderLeadMinutes,
     );
   }
 
@@ -301,6 +303,8 @@ class LocalScheduleRepository implements ScheduleRepository {
       reminderLeadMinutes: Value(task.reminderLeadMinutes),
       reminderStyle: Value(task.reminderStyle.name),
       reminderSound: Value(task.reminderSound),
+      endReminderEnabled: Value(task.endReminderEnabled),
+      endReminderLeadMinutes: Value(task.endReminderLeadMinutes),
     );
   }
 }

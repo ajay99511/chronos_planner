@@ -364,6 +364,26 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
+  static const VerificationMeta _endReminderEnabledMeta =
+      const VerificationMeta('endReminderEnabled');
+  @override
+  late final GeneratedColumn<bool> endReminderEnabled = GeneratedColumn<bool>(
+      'end_reminder_enabled', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("end_reminder_enabled" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _endReminderLeadMinutesMeta =
+      const VerificationMeta('endReminderLeadMinutes');
+  @override
+  late final GeneratedColumn<int> endReminderLeadMinutes = GeneratedColumn<int>(
+      'end_reminder_lead_minutes', aliasedName, false,
+      check: () =>
+          ComparableExpr(endReminderLeadMinutes).isBetweenValues(0, 1440),
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -382,7 +402,9 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         reminderEnabled,
         reminderLeadMinutes,
         reminderStyle,
-        reminderSound
+        reminderSound,
+        endReminderEnabled,
+        endReminderLeadMinutes
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -493,6 +515,18 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
           reminderSound.isAcceptableOrUnknown(
               data['reminder_sound']!, _reminderSoundMeta));
     }
+    if (data.containsKey('end_reminder_enabled')) {
+      context.handle(
+          _endReminderEnabledMeta,
+          endReminderEnabled.isAcceptableOrUnknown(
+              data['end_reminder_enabled']!, _endReminderEnabledMeta));
+    }
+    if (data.containsKey('end_reminder_lead_minutes')) {
+      context.handle(
+          _endReminderLeadMinutesMeta,
+          endReminderLeadMinutes.isAcceptableOrUnknown(
+              data['end_reminder_lead_minutes']!, _endReminderLeadMinutesMeta));
+    }
     return context;
   }
 
@@ -536,6 +570,11 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
           .read(DriftSqlType.string, data['${effectivePrefix}reminder_style'])!,
       reminderSound: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}reminder_sound'])!,
+      endReminderEnabled: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool, data['${effectivePrefix}end_reminder_enabled'])!,
+      endReminderLeadMinutes: attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}end_reminder_lead_minutes'])!,
     );
   }
 
@@ -578,6 +617,18 @@ class Task extends DataClass implements Insertable<Task> {
   /// (relative to the documents directory). Empty is the device's alarm
   /// sound.
   final String reminderSound;
+
+  /// v16: whether to also notify before this task ends. Independent of
+  /// [reminderEnabled], which is about the start; [reminderStyle] and
+  /// [reminderSound] serve both.
+  final bool endReminderEnabled;
+
+  /// v16: minutes before [endTime] to notify. 0 means "when it ends".
+  ///
+  /// A column-level CHECK, unlike [reminderLeadMinutes]'s table-level one,
+  /// so a database upgraded by ALTER TABLE gets exactly the constraint a
+  /// fresh one does.
+  final int endReminderLeadMinutes;
   const Task(
       {required this.id,
       required this.title,
@@ -595,7 +646,9 @@ class Task extends DataClass implements Insertable<Task> {
       required this.reminderEnabled,
       required this.reminderLeadMinutes,
       required this.reminderStyle,
-      required this.reminderSound});
+      required this.reminderSound,
+      required this.endReminderEnabled,
+      required this.endReminderLeadMinutes});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -616,6 +669,8 @@ class Task extends DataClass implements Insertable<Task> {
     map['reminder_lead_minutes'] = Variable<int>(reminderLeadMinutes);
     map['reminder_style'] = Variable<String>(reminderStyle);
     map['reminder_sound'] = Variable<String>(reminderSound);
+    map['end_reminder_enabled'] = Variable<bool>(endReminderEnabled);
+    map['end_reminder_lead_minutes'] = Variable<int>(endReminderLeadMinutes);
     return map;
   }
 
@@ -638,6 +693,8 @@ class Task extends DataClass implements Insertable<Task> {
       reminderLeadMinutes: Value(reminderLeadMinutes),
       reminderStyle: Value(reminderStyle),
       reminderSound: Value(reminderSound),
+      endReminderEnabled: Value(endReminderEnabled),
+      endReminderLeadMinutes: Value(endReminderLeadMinutes),
     );
   }
 
@@ -663,6 +720,9 @@ class Task extends DataClass implements Insertable<Task> {
           serializer.fromJson<int>(json['reminderLeadMinutes']),
       reminderStyle: serializer.fromJson<String>(json['reminderStyle']),
       reminderSound: serializer.fromJson<String>(json['reminderSound']),
+      endReminderEnabled: serializer.fromJson<bool>(json['endReminderEnabled']),
+      endReminderLeadMinutes:
+          serializer.fromJson<int>(json['endReminderLeadMinutes']),
     );
   }
   @override
@@ -686,6 +746,8 @@ class Task extends DataClass implements Insertable<Task> {
       'reminderLeadMinutes': serializer.toJson<int>(reminderLeadMinutes),
       'reminderStyle': serializer.toJson<String>(reminderStyle),
       'reminderSound': serializer.toJson<String>(reminderSound),
+      'endReminderEnabled': serializer.toJson<bool>(endReminderEnabled),
+      'endReminderLeadMinutes': serializer.toJson<int>(endReminderLeadMinutes),
     };
   }
 
@@ -706,7 +768,9 @@ class Task extends DataClass implements Insertable<Task> {
           bool? reminderEnabled,
           int? reminderLeadMinutes,
           String? reminderStyle,
-          String? reminderSound}) =>
+          String? reminderSound,
+          bool? endReminderEnabled,
+          int? endReminderLeadMinutes}) =>
       Task(
         id: id ?? this.id,
         title: title ?? this.title,
@@ -725,6 +789,9 @@ class Task extends DataClass implements Insertable<Task> {
         reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
         reminderStyle: reminderStyle ?? this.reminderStyle,
         reminderSound: reminderSound ?? this.reminderSound,
+        endReminderEnabled: endReminderEnabled ?? this.endReminderEnabled,
+        endReminderLeadMinutes:
+            endReminderLeadMinutes ?? this.endReminderLeadMinutes,
       );
   Task copyWithCompanion(TasksCompanion data) {
     return Task(
@@ -760,6 +827,12 @@ class Task extends DataClass implements Insertable<Task> {
       reminderSound: data.reminderSound.present
           ? data.reminderSound.value
           : this.reminderSound,
+      endReminderEnabled: data.endReminderEnabled.present
+          ? data.endReminderEnabled.value
+          : this.endReminderEnabled,
+      endReminderLeadMinutes: data.endReminderLeadMinutes.present
+          ? data.endReminderLeadMinutes.value
+          : this.endReminderLeadMinutes,
     );
   }
 
@@ -782,7 +855,9 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('reminderEnabled: $reminderEnabled, ')
           ..write('reminderLeadMinutes: $reminderLeadMinutes, ')
           ..write('reminderStyle: $reminderStyle, ')
-          ..write('reminderSound: $reminderSound')
+          ..write('reminderSound: $reminderSound, ')
+          ..write('endReminderEnabled: $endReminderEnabled, ')
+          ..write('endReminderLeadMinutes: $endReminderLeadMinutes')
           ..write(')'))
         .toString();
   }
@@ -805,7 +880,9 @@ class Task extends DataClass implements Insertable<Task> {
       reminderEnabled,
       reminderLeadMinutes,
       reminderStyle,
-      reminderSound);
+      reminderSound,
+      endReminderEnabled,
+      endReminderLeadMinutes);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -826,7 +903,9 @@ class Task extends DataClass implements Insertable<Task> {
           other.reminderEnabled == this.reminderEnabled &&
           other.reminderLeadMinutes == this.reminderLeadMinutes &&
           other.reminderStyle == this.reminderStyle &&
-          other.reminderSound == this.reminderSound);
+          other.reminderSound == this.reminderSound &&
+          other.endReminderEnabled == this.endReminderEnabled &&
+          other.endReminderLeadMinutes == this.endReminderLeadMinutes);
 }
 
 class TasksCompanion extends UpdateCompanion<Task> {
@@ -847,6 +926,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<int> reminderLeadMinutes;
   final Value<String> reminderStyle;
   final Value<String> reminderSound;
+  final Value<bool> endReminderEnabled;
+  final Value<int> endReminderLeadMinutes;
   final Value<int> rowid;
   const TasksCompanion({
     this.id = const Value.absent(),
@@ -866,6 +947,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.reminderLeadMinutes = const Value.absent(),
     this.reminderStyle = const Value.absent(),
     this.reminderSound = const Value.absent(),
+    this.endReminderEnabled = const Value.absent(),
+    this.endReminderLeadMinutes = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TasksCompanion.insert({
@@ -886,6 +969,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.reminderLeadMinutes = const Value.absent(),
     this.reminderStyle = const Value.absent(),
     this.reminderSound = const Value.absent(),
+    this.endReminderEnabled = const Value.absent(),
+    this.endReminderLeadMinutes = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         title = Value(title),
@@ -911,6 +996,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<int>? reminderLeadMinutes,
     Expression<String>? reminderStyle,
     Expression<String>? reminderSound,
+    Expression<bool>? endReminderEnabled,
+    Expression<int>? endReminderLeadMinutes,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -932,6 +1019,10 @@ class TasksCompanion extends UpdateCompanion<Task> {
         'reminder_lead_minutes': reminderLeadMinutes,
       if (reminderStyle != null) 'reminder_style': reminderStyle,
       if (reminderSound != null) 'reminder_sound': reminderSound,
+      if (endReminderEnabled != null)
+        'end_reminder_enabled': endReminderEnabled,
+      if (endReminderLeadMinutes != null)
+        'end_reminder_lead_minutes': endReminderLeadMinutes,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -954,6 +1045,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
       Value<int>? reminderLeadMinutes,
       Value<String>? reminderStyle,
       Value<String>? reminderSound,
+      Value<bool>? endReminderEnabled,
+      Value<int>? endReminderLeadMinutes,
       Value<int>? rowid}) {
     return TasksCompanion(
       id: id ?? this.id,
@@ -973,6 +1066,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
       reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
       reminderStyle: reminderStyle ?? this.reminderStyle,
       reminderSound: reminderSound ?? this.reminderSound,
+      endReminderEnabled: endReminderEnabled ?? this.endReminderEnabled,
+      endReminderLeadMinutes:
+          endReminderLeadMinutes ?? this.endReminderLeadMinutes,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1031,6 +1127,13 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (reminderSound.present) {
       map['reminder_sound'] = Variable<String>(reminderSound.value);
     }
+    if (endReminderEnabled.present) {
+      map['end_reminder_enabled'] = Variable<bool>(endReminderEnabled.value);
+    }
+    if (endReminderLeadMinutes.present) {
+      map['end_reminder_lead_minutes'] =
+          Variable<int>(endReminderLeadMinutes.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1057,6 +1160,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('reminderLeadMinutes: $reminderLeadMinutes, ')
           ..write('reminderStyle: $reminderStyle, ')
           ..write('reminderSound: $reminderSound, ')
+          ..write('endReminderEnabled: $endReminderEnabled, ')
+          ..write('endReminderLeadMinutes: $endReminderLeadMinutes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1652,6 +1757,26 @@ class $TemplateTasksTable extends TemplateTasks
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
+  static const VerificationMeta _endReminderEnabledMeta =
+      const VerificationMeta('endReminderEnabled');
+  @override
+  late final GeneratedColumn<bool> endReminderEnabled = GeneratedColumn<bool>(
+      'end_reminder_enabled', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("end_reminder_enabled" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _endReminderLeadMinutesMeta =
+      const VerificationMeta('endReminderLeadMinutes');
+  @override
+  late final GeneratedColumn<int> endReminderLeadMinutes = GeneratedColumn<int>(
+      'end_reminder_lead_minutes', aliasedName, false,
+      check: () =>
+          ComparableExpr(endReminderLeadMinutes).isBetweenValues(0, 1440),
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -1667,7 +1792,9 @@ class $TemplateTasksTable extends TemplateTasks
         reminderEnabled,
         reminderLeadMinutes,
         reminderStyle,
-        reminderSound
+        reminderSound,
+        endReminderEnabled,
+        endReminderLeadMinutes
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1762,6 +1889,18 @@ class $TemplateTasksTable extends TemplateTasks
           reminderSound.isAcceptableOrUnknown(
               data['reminder_sound']!, _reminderSoundMeta));
     }
+    if (data.containsKey('end_reminder_enabled')) {
+      context.handle(
+          _endReminderEnabledMeta,
+          endReminderEnabled.isAcceptableOrUnknown(
+              data['end_reminder_enabled']!, _endReminderEnabledMeta));
+    }
+    if (data.containsKey('end_reminder_lead_minutes')) {
+      context.handle(
+          _endReminderLeadMinutesMeta,
+          endReminderLeadMinutes.isAcceptableOrUnknown(
+              data['end_reminder_lead_minutes']!, _endReminderLeadMinutesMeta));
+    }
     return context;
   }
 
@@ -1799,6 +1938,11 @@ class $TemplateTasksTable extends TemplateTasks
           .read(DriftSqlType.string, data['${effectivePrefix}reminder_style'])!,
       reminderSound: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}reminder_sound'])!,
+      endReminderEnabled: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool, data['${effectivePrefix}end_reminder_enabled'])!,
+      endReminderLeadMinutes: attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}end_reminder_lead_minutes'])!,
     );
   }
 
@@ -1832,6 +1976,10 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
   /// [Tasks.reminderStyle] and [Tasks.reminderSound].
   final String reminderStyle;
   final String reminderSound;
+
+  /// v16: see [Tasks.endReminderEnabled] and [Tasks.endReminderLeadMinutes].
+  final bool endReminderEnabled;
+  final int endReminderLeadMinutes;
   const TemplateTask(
       {required this.id,
       required this.templateId,
@@ -1846,7 +1994,9 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
       required this.reminderEnabled,
       required this.reminderLeadMinutes,
       required this.reminderStyle,
-      required this.reminderSound});
+      required this.reminderSound,
+      required this.endReminderEnabled,
+      required this.endReminderLeadMinutes});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1864,6 +2014,8 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
     map['reminder_lead_minutes'] = Variable<int>(reminderLeadMinutes);
     map['reminder_style'] = Variable<String>(reminderStyle);
     map['reminder_sound'] = Variable<String>(reminderSound);
+    map['end_reminder_enabled'] = Variable<bool>(endReminderEnabled);
+    map['end_reminder_lead_minutes'] = Variable<int>(endReminderLeadMinutes);
     return map;
   }
 
@@ -1883,6 +2035,8 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
       reminderLeadMinutes: Value(reminderLeadMinutes),
       reminderStyle: Value(reminderStyle),
       reminderSound: Value(reminderSound),
+      endReminderEnabled: Value(endReminderEnabled),
+      endReminderLeadMinutes: Value(endReminderLeadMinutes),
     );
   }
 
@@ -1905,6 +2059,9 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
           serializer.fromJson<int>(json['reminderLeadMinutes']),
       reminderStyle: serializer.fromJson<String>(json['reminderStyle']),
       reminderSound: serializer.fromJson<String>(json['reminderSound']),
+      endReminderEnabled: serializer.fromJson<bool>(json['endReminderEnabled']),
+      endReminderLeadMinutes:
+          serializer.fromJson<int>(json['endReminderLeadMinutes']),
     );
   }
   @override
@@ -1925,6 +2082,8 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
       'reminderLeadMinutes': serializer.toJson<int>(reminderLeadMinutes),
       'reminderStyle': serializer.toJson<String>(reminderStyle),
       'reminderSound': serializer.toJson<String>(reminderSound),
+      'endReminderEnabled': serializer.toJson<bool>(endReminderEnabled),
+      'endReminderLeadMinutes': serializer.toJson<int>(endReminderLeadMinutes),
     };
   }
 
@@ -1942,7 +2101,9 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
           bool? reminderEnabled,
           int? reminderLeadMinutes,
           String? reminderStyle,
-          String? reminderSound}) =>
+          String? reminderSound,
+          bool? endReminderEnabled,
+          int? endReminderLeadMinutes}) =>
       TemplateTask(
         id: id ?? this.id,
         templateId: templateId ?? this.templateId,
@@ -1958,6 +2119,9 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
         reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
         reminderStyle: reminderStyle ?? this.reminderStyle,
         reminderSound: reminderSound ?? this.reminderSound,
+        endReminderEnabled: endReminderEnabled ?? this.endReminderEnabled,
+        endReminderLeadMinutes:
+            endReminderLeadMinutes ?? this.endReminderLeadMinutes,
       );
   TemplateTask copyWithCompanion(TemplateTasksCompanion data) {
     return TemplateTask(
@@ -1988,6 +2152,12 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
       reminderSound: data.reminderSound.present
           ? data.reminderSound.value
           : this.reminderSound,
+      endReminderEnabled: data.endReminderEnabled.present
+          ? data.endReminderEnabled.value
+          : this.endReminderEnabled,
+      endReminderLeadMinutes: data.endReminderLeadMinutes.present
+          ? data.endReminderLeadMinutes.value
+          : this.endReminderLeadMinutes,
     );
   }
 
@@ -2007,7 +2177,9 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
           ..write('reminderEnabled: $reminderEnabled, ')
           ..write('reminderLeadMinutes: $reminderLeadMinutes, ')
           ..write('reminderStyle: $reminderStyle, ')
-          ..write('reminderSound: $reminderSound')
+          ..write('reminderSound: $reminderSound, ')
+          ..write('endReminderEnabled: $endReminderEnabled, ')
+          ..write('endReminderLeadMinutes: $endReminderLeadMinutes')
           ..write(')'))
         .toString();
   }
@@ -2027,7 +2199,9 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
       reminderEnabled,
       reminderLeadMinutes,
       reminderStyle,
-      reminderSound);
+      reminderSound,
+      endReminderEnabled,
+      endReminderLeadMinutes);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2045,7 +2219,9 @@ class TemplateTask extends DataClass implements Insertable<TemplateTask> {
           other.reminderEnabled == this.reminderEnabled &&
           other.reminderLeadMinutes == this.reminderLeadMinutes &&
           other.reminderStyle == this.reminderStyle &&
-          other.reminderSound == this.reminderSound);
+          other.reminderSound == this.reminderSound &&
+          other.endReminderEnabled == this.endReminderEnabled &&
+          other.endReminderLeadMinutes == this.endReminderLeadMinutes);
 }
 
 class TemplateTasksCompanion extends UpdateCompanion<TemplateTask> {
@@ -2063,6 +2239,8 @@ class TemplateTasksCompanion extends UpdateCompanion<TemplateTask> {
   final Value<int> reminderLeadMinutes;
   final Value<String> reminderStyle;
   final Value<String> reminderSound;
+  final Value<bool> endReminderEnabled;
+  final Value<int> endReminderLeadMinutes;
   final Value<int> rowid;
   const TemplateTasksCompanion({
     this.id = const Value.absent(),
@@ -2079,6 +2257,8 @@ class TemplateTasksCompanion extends UpdateCompanion<TemplateTask> {
     this.reminderLeadMinutes = const Value.absent(),
     this.reminderStyle = const Value.absent(),
     this.reminderSound = const Value.absent(),
+    this.endReminderEnabled = const Value.absent(),
+    this.endReminderLeadMinutes = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TemplateTasksCompanion.insert({
@@ -2096,6 +2276,8 @@ class TemplateTasksCompanion extends UpdateCompanion<TemplateTask> {
     this.reminderLeadMinutes = const Value.absent(),
     this.reminderStyle = const Value.absent(),
     this.reminderSound = const Value.absent(),
+    this.endReminderEnabled = const Value.absent(),
+    this.endReminderLeadMinutes = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         templateId = Value(templateId),
@@ -2118,6 +2300,8 @@ class TemplateTasksCompanion extends UpdateCompanion<TemplateTask> {
     Expression<int>? reminderLeadMinutes,
     Expression<String>? reminderStyle,
     Expression<String>? reminderSound,
+    Expression<bool>? endReminderEnabled,
+    Expression<int>? endReminderLeadMinutes,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2136,6 +2320,10 @@ class TemplateTasksCompanion extends UpdateCompanion<TemplateTask> {
         'reminder_lead_minutes': reminderLeadMinutes,
       if (reminderStyle != null) 'reminder_style': reminderStyle,
       if (reminderSound != null) 'reminder_sound': reminderSound,
+      if (endReminderEnabled != null)
+        'end_reminder_enabled': endReminderEnabled,
+      if (endReminderLeadMinutes != null)
+        'end_reminder_lead_minutes': endReminderLeadMinutes,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2155,6 +2343,8 @@ class TemplateTasksCompanion extends UpdateCompanion<TemplateTask> {
       Value<int>? reminderLeadMinutes,
       Value<String>? reminderStyle,
       Value<String>? reminderSound,
+      Value<bool>? endReminderEnabled,
+      Value<int>? endReminderLeadMinutes,
       Value<int>? rowid}) {
     return TemplateTasksCompanion(
       id: id ?? this.id,
@@ -2171,6 +2361,9 @@ class TemplateTasksCompanion extends UpdateCompanion<TemplateTask> {
       reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
       reminderStyle: reminderStyle ?? this.reminderStyle,
       reminderSound: reminderSound ?? this.reminderSound,
+      endReminderEnabled: endReminderEnabled ?? this.endReminderEnabled,
+      endReminderLeadMinutes:
+          endReminderLeadMinutes ?? this.endReminderLeadMinutes,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2220,6 +2413,13 @@ class TemplateTasksCompanion extends UpdateCompanion<TemplateTask> {
     if (reminderSound.present) {
       map['reminder_sound'] = Variable<String>(reminderSound.value);
     }
+    if (endReminderEnabled.present) {
+      map['end_reminder_enabled'] = Variable<bool>(endReminderEnabled.value);
+    }
+    if (endReminderLeadMinutes.present) {
+      map['end_reminder_lead_minutes'] =
+          Variable<int>(endReminderLeadMinutes.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2243,6 +2443,8 @@ class TemplateTasksCompanion extends UpdateCompanion<TemplateTask> {
           ..write('reminderLeadMinutes: $reminderLeadMinutes, ')
           ..write('reminderStyle: $reminderStyle, ')
           ..write('reminderSound: $reminderSound, ')
+          ..write('endReminderEnabled: $endReminderEnabled, ')
+          ..write('endReminderLeadMinutes: $endReminderLeadMinutes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3569,7 +3771,8 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
   /// v15: units bought of this product.
   final int quantity;
 
-  /// v15: price of one unit in cents; null when not recorded.
+  /// v15: what was paid for the line (all units) in cents; null when not
+  /// recorded.
   final int? priceCents;
   const PurchaseRow(
       {required this.id,
@@ -4374,6 +4577,8 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<int> reminderLeadMinutes,
   Value<String> reminderStyle,
   Value<String> reminderSound,
+  Value<bool> endReminderEnabled,
+  Value<int> endReminderLeadMinutes,
   Value<int> rowid,
 });
 typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
@@ -4394,6 +4599,8 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<int> reminderLeadMinutes,
   Value<String> reminderStyle,
   Value<String> reminderSound,
+  Value<bool> endReminderEnabled,
+  Value<int> endReminderLeadMinutes,
   Value<int> rowid,
 });
 
@@ -4474,6 +4681,14 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<String> get reminderSound => $composableBuilder(
       column: $table.reminderSound, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get endReminderEnabled => $composableBuilder(
+      column: $table.endReminderEnabled,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get endReminderLeadMinutes => $composableBuilder(
+      column: $table.endReminderLeadMinutes,
+      builder: (column) => ColumnFilters(column));
 
   $$DayPlansTableFilterComposer get dayPlanId {
     final $$DayPlansTableFilterComposer composer = $composerBuilder(
@@ -4559,6 +4774,14 @@ class $$TasksTableOrderingComposer
       column: $table.reminderSound,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<bool> get endReminderEnabled => $composableBuilder(
+      column: $table.endReminderEnabled,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get endReminderLeadMinutes => $composableBuilder(
+      column: $table.endReminderLeadMinutes,
+      builder: (column) => ColumnOrderings(column));
+
   $$DayPlansTableOrderingComposer get dayPlanId {
     final $$DayPlansTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -4637,6 +4860,12 @@ class $$TasksTableAnnotationComposer
   GeneratedColumn<String> get reminderSound => $composableBuilder(
       column: $table.reminderSound, builder: (column) => column);
 
+  GeneratedColumn<bool> get endReminderEnabled => $composableBuilder(
+      column: $table.endReminderEnabled, builder: (column) => column);
+
+  GeneratedColumn<int> get endReminderLeadMinutes => $composableBuilder(
+      column: $table.endReminderLeadMinutes, builder: (column) => column);
+
   $$DayPlansTableAnnotationComposer get dayPlanId {
     final $$DayPlansTableAnnotationComposer composer = $composerBuilder(
         composer: this,
@@ -4698,6 +4927,8 @@ class $$TasksTableTableManager extends RootTableManager<
             Value<int> reminderLeadMinutes = const Value.absent(),
             Value<String> reminderStyle = const Value.absent(),
             Value<String> reminderSound = const Value.absent(),
+            Value<bool> endReminderEnabled = const Value.absent(),
+            Value<int> endReminderLeadMinutes = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               TasksCompanion(
@@ -4718,6 +4949,8 @@ class $$TasksTableTableManager extends RootTableManager<
             reminderLeadMinutes: reminderLeadMinutes,
             reminderStyle: reminderStyle,
             reminderSound: reminderSound,
+            endReminderEnabled: endReminderEnabled,
+            endReminderLeadMinutes: endReminderLeadMinutes,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -4738,6 +4971,8 @@ class $$TasksTableTableManager extends RootTableManager<
             Value<int> reminderLeadMinutes = const Value.absent(),
             Value<String> reminderStyle = const Value.absent(),
             Value<String> reminderSound = const Value.absent(),
+            Value<bool> endReminderEnabled = const Value.absent(),
+            Value<int> endReminderLeadMinutes = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               TasksCompanion.insert(
@@ -4758,6 +4993,8 @@ class $$TasksTableTableManager extends RootTableManager<
             reminderLeadMinutes: reminderLeadMinutes,
             reminderStyle: reminderStyle,
             reminderSound: reminderSound,
+            endReminderEnabled: endReminderEnabled,
+            endReminderLeadMinutes: endReminderLeadMinutes,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -5383,6 +5620,8 @@ typedef $$TemplateTasksTableCreateCompanionBuilder = TemplateTasksCompanion
   Value<int> reminderLeadMinutes,
   Value<String> reminderStyle,
   Value<String> reminderSound,
+  Value<bool> endReminderEnabled,
+  Value<int> endReminderLeadMinutes,
   Value<int> rowid,
 });
 typedef $$TemplateTasksTableUpdateCompanionBuilder = TemplateTasksCompanion
@@ -5401,6 +5640,8 @@ typedef $$TemplateTasksTableUpdateCompanionBuilder = TemplateTasksCompanion
   Value<int> reminderLeadMinutes,
   Value<String> reminderStyle,
   Value<String> reminderSound,
+  Value<bool> endReminderEnabled,
+  Value<int> endReminderLeadMinutes,
   Value<int> rowid,
 });
 
@@ -5474,6 +5715,14 @@ class $$TemplateTasksTableFilterComposer
 
   ColumnFilters<String> get reminderSound => $composableBuilder(
       column: $table.reminderSound, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get endReminderEnabled => $composableBuilder(
+      column: $table.endReminderEnabled,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get endReminderLeadMinutes => $composableBuilder(
+      column: $table.endReminderLeadMinutes,
+      builder: (column) => ColumnFilters(column));
 
   $$PlanTemplatesTableFilterComposer get templateId {
     final $$PlanTemplatesTableFilterComposer composer = $composerBuilder(
@@ -5549,6 +5798,14 @@ class $$TemplateTasksTableOrderingComposer
       column: $table.reminderSound,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<bool> get endReminderEnabled => $composableBuilder(
+      column: $table.endReminderEnabled,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get endReminderLeadMinutes => $composableBuilder(
+      column: $table.endReminderLeadMinutes,
+      builder: (column) => ColumnOrderings(column));
+
   $$PlanTemplatesTableOrderingComposer get templateId {
     final $$PlanTemplatesTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -5618,6 +5875,12 @@ class $$TemplateTasksTableAnnotationComposer
   GeneratedColumn<String> get reminderSound => $composableBuilder(
       column: $table.reminderSound, builder: (column) => column);
 
+  GeneratedColumn<bool> get endReminderEnabled => $composableBuilder(
+      column: $table.endReminderEnabled, builder: (column) => column);
+
+  GeneratedColumn<int> get endReminderLeadMinutes => $composableBuilder(
+      column: $table.endReminderLeadMinutes, builder: (column) => column);
+
   $$PlanTemplatesTableAnnotationComposer get templateId {
     final $$PlanTemplatesTableAnnotationComposer composer = $composerBuilder(
         composer: this,
@@ -5676,6 +5939,8 @@ class $$TemplateTasksTableTableManager extends RootTableManager<
             Value<int> reminderLeadMinutes = const Value.absent(),
             Value<String> reminderStyle = const Value.absent(),
             Value<String> reminderSound = const Value.absent(),
+            Value<bool> endReminderEnabled = const Value.absent(),
+            Value<int> endReminderLeadMinutes = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               TemplateTasksCompanion(
@@ -5693,6 +5958,8 @@ class $$TemplateTasksTableTableManager extends RootTableManager<
             reminderLeadMinutes: reminderLeadMinutes,
             reminderStyle: reminderStyle,
             reminderSound: reminderSound,
+            endReminderEnabled: endReminderEnabled,
+            endReminderLeadMinutes: endReminderLeadMinutes,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -5710,6 +5977,8 @@ class $$TemplateTasksTableTableManager extends RootTableManager<
             Value<int> reminderLeadMinutes = const Value.absent(),
             Value<String> reminderStyle = const Value.absent(),
             Value<String> reminderSound = const Value.absent(),
+            Value<bool> endReminderEnabled = const Value.absent(),
+            Value<int> endReminderLeadMinutes = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               TemplateTasksCompanion.insert(
@@ -5727,6 +5996,8 @@ class $$TemplateTasksTableTableManager extends RootTableManager<
             reminderLeadMinutes: reminderLeadMinutes,
             reminderStyle: reminderStyle,
             reminderSound: reminderSound,
+            endReminderEnabled: endReminderEnabled,
+            endReminderLeadMinutes: endReminderLeadMinutes,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

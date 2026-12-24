@@ -84,7 +84,9 @@ class LocalScheduledNotifier implements ScheduledNotifier {
         ScheduledNotificationKind.timer =>
           _alarmChannel,
         ScheduledNotificationKind.reminder ||
-        ScheduledNotificationKind.calendarEvent =>
+        ScheduledNotificationKind.reminderEnd ||
+        ScheduledNotificationKind.calendarEvent ||
+        ScheduledNotificationKind.calendarEventEnd =>
           _reminderChannel(reminderTone),
         ScheduledNotificationKind.returnLead ||
         ScheduledNotificationKind.returnLastDay ||

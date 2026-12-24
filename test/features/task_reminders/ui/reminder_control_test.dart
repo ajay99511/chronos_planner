@@ -127,7 +127,7 @@ void main() {
     testWidgets('reports the task with the reminder enabled', (tester) async {
       final changes = await pumpControl(tester, task: futureTask());
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byKey(const Key('reminder-start-switch')));
       await tester.pumpAndSettle();
 
       expect(changes, hasLength(1));
@@ -138,7 +138,7 @@ void main() {
       notifier.permitted = false;
       await pumpControl(tester, task: futureTask());
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byKey(const Key('reminder-start-switch')));
       await tester.pumpAndSettle();
 
       // Asked here, not at launch: this is the first point the request has a
@@ -151,7 +151,7 @@ void main() {
       notifier.grantOnRequest = false;
       await pumpControl(tester, task: futureTask());
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byKey(const Key('reminder-start-switch')));
       await tester.pumpAndSettle();
 
       // The setting is still saved — the user asked for it — but they are
@@ -166,7 +166,7 @@ void main() {
         (tester) async {
       await pumpControl(tester, task: futureTask());
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byKey(const Key('reminder-start-switch')));
       await tester.pumpAndSettle();
 
       expect(notifier.requestCount, 0);
@@ -183,7 +183,7 @@ void main() {
         task: futureTask(reminderEnabled: true, leadMinutes: 30),
       );
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byKey(const Key('reminder-start-switch')));
       await tester.pumpAndSettle();
 
       expect(changes.single.reminderEnabled, isFalse);
@@ -197,7 +197,7 @@ void main() {
         task: futureTask(reminderEnabled: true),
       );
 
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byKey(const Key('reminder-start-switch')));
       await tester.pumpAndSettle();
 
       expect(notifier.requestCount, 0);
@@ -237,7 +237,8 @@ void main() {
         date: DateTime.now().subtract(const Duration(days: 1)),
       );
 
-      final toggle = tester.widget<Switch>(find.byType(Switch));
+      final toggle =
+          tester.widget<Switch>(find.byKey(const Key('reminder-start-switch')));
       expect(toggle.onChanged, isNull);
       expect(find.textContaining('already started'), findsOneWidget);
     });
@@ -271,7 +272,11 @@ void main() {
         date: DateTime.now().subtract(const Duration(days: 1)),
       );
 
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(
+          tester
+              .widget<Switch>(find.byKey(const Key('reminder-start-switch')))
+              .value,
+          isFalse,);
     });
   });
 
@@ -316,6 +321,80 @@ void main() {
 
       expect(changes.single.reminderSound, '');
       expect(changes.single.reminderStyle, ReminderStyle.ring);
+    });
+  });
+
+  group('the end reminder', () {
+    testWidgets('turns on on its own, leaving the start reminder alone',
+        (tester) async {
+      final changes = await pumpControl(tester, task: futureTask());
+
+      await tester.tap(find.byKey(const Key('reminder-end-switch')));
+      await tester.pumpAndSettle();
+
+      expect(changes.single.endReminderEnabled, isTrue);
+      expect(changes.single.reminderEnabled, isFalse);
+    });
+
+    testWidgets('offers "At end" and reports a lead picked', (tester) async {
+      final changes = await pumpControl(
+        tester,
+        task: futureTask().copyWith(endReminderEnabled: true),
+      );
+
+      expect(find.text('At end'), findsOneWidget);
+      expect(
+        find.text('At start'),
+        findsNothing,
+        reason: 'the start reminder is off',
+      );
+      await tester.tap(find.text('15 minutes before'));
+      await tester.pumpAndSettle();
+
+      expect(changes.single.endReminderLeadMinutes, 15);
+    });
+
+    testWidgets('Notify or Ring shows when only the end reminder is on',
+        (tester) async {
+      await pumpControl(
+        tester,
+        task: futureTask().copyWith(endReminderEnabled: true),
+      );
+      expect(find.text('Ring'), findsOneWidget);
+    });
+
+    testWidgets('a task under way can still be reminded of its end',
+        (tester) async {
+      final now = DateTime.now();
+      // Started a minute ago... unless that crosses midnight, where the
+      // arithmetic below would put it on the wrong day; skip that minute.
+      if (now.hour == 0 && now.minute < 2 || now.hour == 23) return;
+      String hm(DateTime t) =>
+          '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+      await pumpControl(
+        tester,
+        task: taskFixture(
+          startTime: hm(now.subtract(const Duration(minutes: 1))),
+          endTime: '23:59',
+        ),
+        date: DateTime(now.year, now.month, now.day),
+      );
+
+      final start = tester.widget<Switch>(
+        find.byKey(const Key('reminder-start-switch')),
+      );
+      final end = tester.widget<Switch>(
+        find.byKey(const Key('reminder-end-switch')),
+      );
+      expect(start.onChanged, isNull);
+      expect(end.onChanged, isNotNull);
+    });
+
+    testWidgets('a completed task disables both', (tester) async {
+      await pumpControl(tester, task: futureTask(completed: true));
+      for (final key in ['reminder-start-switch', 'reminder-end-switch']) {
+        expect(tester.widget<Switch>(find.byKey(Key(key))).onChanged, isNull);
+      }
     });
   });
 }

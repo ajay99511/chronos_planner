@@ -346,7 +346,7 @@ Swaps the app for a compact HUD showing the current task. On Windows, macOS and 
 
 `task-reminders` · Be reminded · feature · **stable**
 
-A scheduled task or plan task can remind a chosen lead time before it starts (at start, 5-60 minutes), either as a notification (Notify) or as an alarm that rings a chosen song until stopped (Ring). Off by default; armed from the task panel or the add sheet and shown as a pill on the card. Completed, deleted or started tasks are never reminded about.
+A scheduled task or plan task can remind a chosen lead time before it starts (at start, 5-60 minutes) and, independently, before it ends (at end, 5-60 minutes), either as a notification (Notify) or as an alarm that rings a chosen song until stopped (Ring). Off by default; armed from the task panel or the add sheet and shown as a pill on the card. Completed, deleted or started tasks are never reminded about.
 
 - **Where users meet it:** Reminder control on task detail / add-task sheet; pill on task card
 - **Depends on:** [`schedule`](#schedule), [`notifications`](#notifications), [`alarm-audio`](#alarm-audio)

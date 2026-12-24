@@ -346,6 +346,8 @@ void main() {
             type: TaskType.work,
             reminderEnabled: true,
             reminderLeadMinutes: 30,
+            endReminderEnabled: true,
+            endReminderLeadMinutes: 5,
           ),
         ],
       );
@@ -363,6 +365,8 @@ void main() {
       expect(added, hasLength(1));
       expect(added.single.reminderEnabled, isTrue);
       expect(added.single.reminderLeadMinutes, 30);
+      expect(added.single.endReminderEnabled, isTrue);
+      expect(added.single.endReminderLeadMinutes, 5);
     });
 
     group('hidden sample plans', () {

@@ -33,6 +33,14 @@ enum ScheduledNotificationKind {
   /// An event on one of the phone's calendars is about to start (ADR 0020,
   /// amendment 2026-12-23). Notifies on the reminder channel, or rings.
   calendarEvent,
+
+  /// A scheduled task is about to end. Its own kind, not an occurrence of
+  /// [reminder], so a task's start and end reminders never share an id and
+  /// a ringing one says which it is.
+  reminderEnd,
+
+  /// A phone-calendar event is about to end.
+  calendarEventEnd,
 }
 
 /// One thing the operating system should show at one moment.

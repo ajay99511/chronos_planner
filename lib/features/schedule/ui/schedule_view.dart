@@ -550,6 +550,14 @@ class _ScheduleViewState extends State<ScheduleView> {
                         energyLevel: t.energyLevel,
                         estimatedCost: t.estimatedCost,
                         description: t.description,
+                        // A plan keeps the reminders set on its tasks, as
+                        // one applied from the WorkPlans tab does.
+                        reminderEnabled: t.reminderEnabled,
+                        reminderLeadMinutes: t.reminderLeadMinutes,
+                        reminderStyle: t.reminderStyle,
+                        reminderSound: t.reminderSound,
+                        endReminderEnabled: t.endReminderEnabled,
+                        endReminderLeadMinutes: t.endReminderLeadMinutes,
                       ),
                     )
                     .toList(),

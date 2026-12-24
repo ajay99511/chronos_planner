@@ -32,6 +32,10 @@ class TemplateTask {
   /// switching back to ring restores it.
   final String reminderSound;
 
+  /// A reminder before the task ends; see `Task.endReminderEnabled`.
+  final bool endReminderEnabled;
+  final int endReminderLeadMinutes;
+
   TemplateTask({
     required this.id,
     required this.templateId,
@@ -47,17 +51,31 @@ class TemplateTask {
     this.reminderLeadMinutes = defaultReminderLeadMinutes,
     this.reminderStyle = ReminderStyle.notify,
     this.reminderSound = '',
+    this.endReminderEnabled = false,
+    this.endReminderLeadMinutes = 0,
   }) {
-    assert(title.isNotEmpty && title.length <= 200,
-        'Title must be 1-200 characters',);
+    assert(
+      title.isNotEmpty && title.length <= 200,
+      'Title must be 1-200 characters',
+    );
     final timeRegex = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
     assert(
-        timeRegex.hasMatch(startTime), 'Invalid startTime format: $startTime',);
+      timeRegex.hasMatch(startTime),
+      'Invalid startTime format: $startTime',
+    );
     assert(timeRegex.hasMatch(endTime), 'Invalid endTime format: $endTime');
-    assert(estimatedCost >= 0.0 && estimatedCost.isFinite,
-        'estimatedCost must be >= 0.0 and finite',);
-    assert(isValidReminderLead(reminderLeadMinutes),
-        'reminderLeadMinutes must be 0..$maxReminderLeadMinutes',);
+    assert(
+      estimatedCost >= 0.0 && estimatedCost.isFinite,
+      'estimatedCost must be >= 0.0 and finite',
+    );
+    assert(
+      isValidReminderLead(reminderLeadMinutes),
+      'reminderLeadMinutes must be 0..$maxReminderLeadMinutes',
+    );
+    assert(
+      isValidReminderLead(endReminderLeadMinutes),
+      'endReminderLeadMinutes must be 0..$maxReminderLeadMinutes',
+    );
   }
 
   /// Validates the same invariants as [Task.create], returning either the
@@ -80,6 +98,8 @@ class TemplateTask {
     int reminderLeadMinutes = defaultReminderLeadMinutes,
     ReminderStyle reminderStyle = ReminderStyle.notify,
     String reminderSound = '',
+    bool endReminderEnabled = false,
+    int endReminderLeadMinutes = 0,
   }) {
     final failure = validateTaskFields(
       title: title,
@@ -87,6 +107,7 @@ class TemplateTask {
       endTime: endTime,
       estimatedCost: estimatedCost,
       reminderLeadMinutes: reminderLeadMinutes,
+      endReminderLeadMinutes: endReminderLeadMinutes,
     );
     if (failure != null) return Failure(failure);
 
@@ -106,6 +127,8 @@ class TemplateTask {
         reminderLeadMinutes: reminderLeadMinutes,
         reminderStyle: reminderStyle,
         reminderSound: reminderSound,
+        endReminderEnabled: endReminderEnabled,
+        endReminderLeadMinutes: endReminderLeadMinutes,
       ),
     );
   }
@@ -125,6 +148,8 @@ class TemplateTask {
     int? reminderLeadMinutes,
     ReminderStyle? reminderStyle,
     String? reminderSound,
+    bool? endReminderEnabled,
+    int? endReminderLeadMinutes,
   }) {
     return TemplateTask(
       id: id ?? this.id,
@@ -141,6 +166,9 @@ class TemplateTask {
       reminderLeadMinutes: reminderLeadMinutes ?? this.reminderLeadMinutes,
       reminderStyle: reminderStyle ?? this.reminderStyle,
       reminderSound: reminderSound ?? this.reminderSound,
+      endReminderEnabled: endReminderEnabled ?? this.endReminderEnabled,
+      endReminderLeadMinutes:
+          endReminderLeadMinutes ?? this.endReminderLeadMinutes,
     );
   }
 
@@ -159,6 +187,8 @@ class TemplateTask {
         'reminderLeadMinutes': reminderLeadMinutes,
         'reminderStyle': reminderStyle.name,
         'reminderSound': reminderSound,
+        'endReminderEnabled': endReminderEnabled,
+        'endReminderLeadMinutes': endReminderLeadMinutes,
       };
 
   factory TemplateTask.fromJson(Map<String, dynamic> json) {
@@ -187,6 +217,8 @@ class TemplateTask {
           (json['reminderLeadMinutes'] ?? defaultReminderLeadMinutes) as int,
       reminderStyle: ReminderStyle.fromName(json['reminderStyle'] as String?),
       reminderSound: (json['reminderSound'] ?? '') as String,
+      endReminderEnabled: (json['endReminderEnabled'] ?? false) as bool,
+      endReminderLeadMinutes: (json['endReminderLeadMinutes'] ?? 0) as int,
     );
   }
 
@@ -208,7 +240,9 @@ class TemplateTask {
           reminderEnabled == other.reminderEnabled &&
           reminderLeadMinutes == other.reminderLeadMinutes &&
           reminderStyle == other.reminderStyle &&
-          reminderSound == other.reminderSound;
+          reminderSound == other.reminderSound &&
+          endReminderEnabled == other.endReminderEnabled &&
+          endReminderLeadMinutes == other.endReminderLeadMinutes;
 
   @override
   int get hashCode =>
@@ -225,7 +259,9 @@ class TemplateTask {
       reminderEnabled.hashCode ^
       reminderLeadMinutes.hashCode ^
       reminderStyle.hashCode ^
-      reminderSound.hashCode;
+      reminderSound.hashCode ^
+      endReminderEnabled.hashCode ^
+      endReminderLeadMinutes.hashCode;
 }
 
 /// Reusable template for creating recurring day plans.

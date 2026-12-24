@@ -4,7 +4,8 @@ import 'package:chronosky/domain/reminder_style.dart';
 
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/persistence/db_guard.dart';
-import 'package:chronosky/features/work_plans/data/plan_template_model.dart' as domain;
+import 'package:chronosky/features/work_plans/data/plan_template_model.dart'
+    as domain;
 import 'package:chronosky/features/schedule/data/task_model.dart' as domain;
 import 'package:chronosky/persistence/local/app_database.dart';
 import 'package:chronosky/persistence/local/daos/template_dao.dart';
@@ -83,7 +84,9 @@ class LocalTemplateRepository implements TemplateRepository {
           for (final day in template.activeDays) {
             await _templateDao.db.into(_templateDao.templateActiveDays).insert(
                   TemplateActiveDaysCompanion.insert(
-                      templateId: template.id, dayIndex: day,),
+                    templateId: template.id,
+                    dayIndex: day,
+                  ),
                 );
           }
         }
@@ -116,7 +119,9 @@ class LocalTemplateRepository implements TemplateRepository {
 
   @override
   Future<Result<void>> addTaskToTemplate(
-      String templateId, domain.TemplateTask task,) {
+    String templateId,
+    domain.TemplateTask task,
+  ) {
     return guardDb(() async {
       await _templateDao
           .insertTemplateTask(_modelTaskToCompanion(task, templateId));
@@ -139,7 +144,9 @@ class LocalTemplateRepository implements TemplateRepository {
 
   @override
   Future<Result<void>> removeTaskFromTemplate(
-      String templateId, String taskId,) {
+    String templateId,
+    String taskId,
+  ) {
     return guardDb(() async {
       await _templateDao.deleteTemplateTask(taskId);
     });
@@ -147,7 +154,9 @@ class LocalTemplateRepository implements TemplateRepository {
 
   @override
   Future<Result<void>> updateTemplateActiveDays(
-      String templateId, List<int> days,) {
+    String templateId,
+    List<int> days,
+  ) {
     return guardDb(() async {
       await _templateDao.db.transaction(() async {
         // Delete old days
@@ -159,7 +168,9 @@ class LocalTemplateRepository implements TemplateRepository {
         for (final day in days) {
           await _templateDao.db.into(_templateDao.templateActiveDays).insert(
                 TemplateActiveDaysCompanion.insert(
-                    templateId: templateId, dayIndex: day,),
+                  templateId: templateId,
+                  dayIndex: day,
+                ),
               );
         }
       });
@@ -193,6 +204,8 @@ class LocalTemplateRepository implements TemplateRepository {
       reminderLeadMinutes: dbTask.reminderLeadMinutes,
       reminderStyle: ReminderStyle.fromName(dbTask.reminderStyle),
       reminderSound: dbTask.reminderSound,
+      endReminderEnabled: dbTask.endReminderEnabled,
+      endReminderLeadMinutes: dbTask.endReminderLeadMinutes,
     );
   }
 
@@ -215,6 +228,8 @@ class LocalTemplateRepository implements TemplateRepository {
       reminderLeadMinutes: Value(task.reminderLeadMinutes),
       reminderStyle: Value(task.reminderStyle.name),
       reminderSound: Value(task.reminderSound),
+      endReminderEnabled: Value(task.endReminderEnabled),
+      endReminderLeadMinutes: Value(task.endReminderLeadMinutes),
     );
   }
 }

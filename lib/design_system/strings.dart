@@ -51,9 +51,8 @@ class AppStrings {
   }) {
     final base = 'Added "$title" to $dayCount days';
     if (overlapCount == 0) return base;
-    final overlaps = overlapCount == 1
-        ? '1 overlap found'
-        : '$overlapCount overlaps found';
+    final overlaps =
+        overlapCount == 1 ? '1 overlap found' : '$overlapCount overlaps found';
     final including =
         firstOverlapTitle == null ? '' : ' including "$firstOverlapTitle"';
     return '$base; $overlaps$including';
@@ -174,6 +173,25 @@ class AppStrings {
     if (leadMinutes == 60) return 'Starts in 1 hour, at $start';
     return 'Starts in $leadMinutes minutes, at $start';
   }
+
+  /// Body of a reminder before something ends.
+  static String reminderEndBody({
+    required String end,
+    required int leadMinutes,
+  }) {
+    if (leadMinutes == 0) return 'Ending now ($end)';
+    if (leadMinutes == 1) return 'Ends in 1 minute, at $end';
+    if (leadMinutes == 60) return 'Ends in 1 hour, at $end';
+    return 'Ends in $leadMinutes minutes, at $end';
+  }
+
+  /// Compact end-reminder lead for a card pill: "AT END", "10M TO END".
+  static String endReminderLeadShort(int minutes) =>
+      minutes == 0 ? 'AT END' : '${reminderLeadShort(minutes)} TO END';
+
+  /// "At end", "10 minutes before" for an end reminder's lead.
+  static String endReminderLeadLabel(int minutes) =>
+      minutes == 0 ? 'At end' : reminderLeadLabel(minutes);
 
   /// Screen-reader label for a task's reminder switch.
   ///

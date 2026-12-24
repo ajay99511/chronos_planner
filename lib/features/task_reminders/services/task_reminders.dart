@@ -27,12 +27,39 @@ DateTime? reminderFireTime(Task task, DateTime date) {
   ).subtract(Duration(minutes: task.reminderLeadMinutes));
 }
 
+/// The wall-clock moment [task] on [date] ends: its end time that day, or
+/// the next day for a task that runs past midnight (end before start).
+/// Null if a stored time cannot be parsed.
+DateTime? taskEndTime(Task task, DateTime date) {
+  final start = ClockTime.tryParse(task.startTime);
+  final end = ClockTime.tryParse(task.endTime);
+  if (start == null || end == null) return null;
+  final overnight = end.minutesSinceMidnight < start.minutesSinceMidnight;
+  return DateTime(
+    date.year,
+    date.month,
+    date.day + (overnight ? 1 : 0),
+    end.hour,
+    end.minute,
+  );
+}
+
+/// The moment an end reminder for [task] on [date] should fire, or null if
+/// it has none or its times cannot be parsed.
+DateTime? endReminderFireTime(Task task, DateTime date) {
+  if (!task.endReminderEnabled) return null;
+  return taskEndTime(task, date)
+      ?.subtract(Duration(minutes: task.endReminderLeadMinutes));
+}
+
 /// Reminders the OS should hold for the loaded schedule window.
 ///
 /// Pure, so every exclusion below is testable without a device:
 /// - reminder not switched on → nothing,
 /// - task already completed → nothing, because nudging someone about finished
-///   work is the fastest way to lose their trust in the feature,
+///   work is the fastest way to lose their trust in the feature (its end
+///   reminder included: finished early is still finished),
+/// - an end reminder is a second, independent notification of its own kind,
 /// - unparseable clock time → skipped rather than defaulted,
 /// - fire time already past → dropped by [schedulableNotifications], since a
 ///   past schedule either fires at once or is discarded by the platform.
@@ -60,6 +87,25 @@ List<ScheduledNotification> reminderNotifications(
           body: AppStrings.reminderBody(
             start: task.startTime,
             leadMinutes: task.reminderLeadMinutes,
+          ),
+          fireAt: fireAt,
+          rings: task.reminderStyle == ReminderStyle.ring,
+          soundPath: task.reminderSound,
+        ),
+      );
+    }
+    for (final task in day.tasks) {
+      if (task.completed) continue;
+      final fireAt = endReminderFireTime(task, day.date);
+      if (fireAt == null) continue;
+      candidates.add(
+        ScheduledNotification(
+          kind: ScheduledNotificationKind.reminderEnd,
+          ownerId: task.id,
+          title: task.title,
+          body: AppStrings.reminderEndBody(
+            end: task.endTime,
+            leadMinutes: task.endReminderLeadMinutes,
           ),
           fireAt: fireAt,
           rings: task.reminderStyle == ReminderStyle.ring,
@@ -104,18 +150,21 @@ NotificationSource taskReminderSource(
 /// across midnight, after the window moved on — cannot be told from a
 /// deleted one, so it is left to ring rather than silenced on a guess.
 bool? reminderStillExists(List<DayPlan> days, RingerPayload payload) {
-  if (payload.kind != ScheduledNotificationKind.reminder) return null;
+  final atEnd = payload.kind == ScheduledNotificationKind.reminderEnd;
+  if (payload.kind != ScheduledNotificationKind.reminder && !atEnd) {
+    return null;
+  }
   for (final day in days) {
     for (final task in day.tasks) {
       if (task.id == payload.ownerId) {
-        return task.reminderEnabled && !task.completed;
+        final on = atEnd ? task.endReminderEnabled : task.reminderEnabled;
+        return on && !task.completed;
       }
     }
   }
   if (days.isEmpty) return null;
-  final windowStart = days
-      .map((d) => d.date)
-      .reduce((a, b) => a.isBefore(b) ? a : b);
+  final windowStart =
+      days.map((d) => d.date).reduce((a, b) => a.isBefore(b) ? a : b);
   final firedOn = DateTime(
     payload.originalFireAt.year,
     payload.originalFireAt.month,

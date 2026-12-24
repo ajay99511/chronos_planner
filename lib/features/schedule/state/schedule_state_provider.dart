@@ -722,6 +722,8 @@ class ScheduleStateProvider extends ChangeNotifier {
       reminderLeadMinutes: task.reminderLeadMinutes,
       reminderStyle: task.reminderStyle,
       reminderSound: task.reminderSound,
+      endReminderEnabled: task.endReminderEnabled,
+      endReminderLeadMinutes: task.endReminderLeadMinutes,
     );
 
     final newTasks = List<TemplateTask>.from(_templates[idx].tasks)
@@ -790,6 +792,8 @@ class ScheduleStateProvider extends ChangeNotifier {
       reminderLeadMinutes: task.reminderLeadMinutes,
       reminderStyle: task.reminderStyle,
       reminderSound: task.reminderSound,
+      endReminderEnabled: task.endReminderEnabled,
+      endReminderLeadMinutes: task.endReminderLeadMinutes,
     );
 
     final newTasks = List<TemplateTask>.from(_templates[idx].tasks)
@@ -903,6 +907,8 @@ class ScheduleStateProvider extends ChangeNotifier {
             reminderLeadMinutes: t.reminderLeadMinutes,
             reminderStyle: t.reminderStyle,
             reminderSound: t.reminderSound,
+            endReminderEnabled: t.endReminderEnabled,
+            endReminderLeadMinutes: t.endReminderLeadMinutes,
           ),
         )
         .toList();

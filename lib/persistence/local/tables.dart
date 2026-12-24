@@ -42,6 +42,23 @@ class Tasks extends Table {
   /// sound.
   TextColumn get reminderSound => text().withDefault(const Constant(''))();
 
+  /// v16: whether to also notify before this task ends. Independent of
+  /// [reminderEnabled], which is about the start; [reminderStyle] and
+  /// [reminderSound] serve both.
+  BoolColumn get endReminderEnabled =>
+      boolean().withDefault(const Constant(false))();
+
+  /// v16: minutes before [endTime] to notify. 0 means "when it ends".
+  ///
+  /// A column-level CHECK, unlike [reminderLeadMinutes]'s table-level one,
+  /// so a database upgraded by ALTER TABLE gets exactly the constraint a
+  /// fresh one does.
+  // Drift's way to write a column CHECK: the getter names its own column.
+  IntColumn get endReminderLeadMinutes => integer()
+      // ignore: recursive_getters
+      .check(endReminderLeadMinutes.isBetweenValues(0, 1440))
+      .withDefault(const Constant(0))();
+
   /// SQL-level guards on task data (schema v10).
   ///
   /// `Task.create` is the primary validation, but it only covers data this
@@ -152,6 +169,15 @@ class TemplateTasks extends Table {
   TextColumn get reminderStyle =>
       text().withDefault(const Constant('notify'))();
   TextColumn get reminderSound => text().withDefault(const Constant(''))();
+
+  /// v16: see [Tasks.endReminderEnabled] and [Tasks.endReminderLeadMinutes].
+  BoolColumn get endReminderEnabled =>
+      boolean().withDefault(const Constant(false))();
+  // Drift's way to write a column CHECK: the getter names its own column.
+  IntColumn get endReminderLeadMinutes => integer()
+      // ignore: recursive_getters
+      .check(endReminderLeadMinutes.isBetweenValues(0, 1440))
+      .withDefault(const Constant(0))();
 
   /// Mirrors [Tasks.customConstraints], minus `actual_cost`, which this table
   /// does not have. A template materialises into tasks, so a template row the

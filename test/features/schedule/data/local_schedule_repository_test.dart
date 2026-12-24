@@ -47,6 +47,8 @@ Task _taskRow({
       reminderLeadMinutes: 10,
       reminderStyle: 'notify',
       reminderSound: '',
+      endReminderEnabled: false,
+      endReminderLeadMinutes: 0,
       completed: false,
       dayPlanId: dayPlanId,
       sourceTemplateId: '',

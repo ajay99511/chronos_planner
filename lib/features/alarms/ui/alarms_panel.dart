@@ -114,10 +114,12 @@ class _AlarmsPanelState extends State<AlarmsPanel> {
         );
       case AlarmEntryKind.reminder:
         final task = entry.task!;
-        setState(() => _keepIds.add(task.id));
+        setState(() => _keepIds.add(entry.id));
         await schedule.updateTask(
           task.id,
-          task.copyWith(reminderEnabled: on),
+          entry.atEnd
+              ? task.copyWith(endReminderEnabled: on)
+              : task.copyWith(reminderEnabled: on),
         );
       case AlarmEntryKind.event:
         final event = entry.event!;
@@ -186,9 +188,16 @@ class _AlarmsPanelState extends State<AlarmsPanel> {
                     date: day,
                     onChanged: (updated) {
                       setSheetState(() => current = updated);
-                      if (!updated.reminderEnabled) {
-                        setState(() => _keepIds.add(updated.id));
-                      }
+                      // Keep both rows on screen while their switches
+                      // move, as the list's own switch does.
+                      setState(() {
+                        if (!updated.reminderEnabled) {
+                          _keepIds.add(updated.id);
+                        }
+                        if (!updated.endReminderEnabled) {
+                          _keepIds.add('${updated.id}${AlarmEntry.endSuffix}');
+                        }
+                      });
                       unawaited(schedule.updateTask(updated.id, updated));
                     },
                   ),

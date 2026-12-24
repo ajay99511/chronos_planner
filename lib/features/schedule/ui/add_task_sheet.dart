@@ -59,6 +59,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
   int _reminderLead = defaultReminderLeadMinutes;
   ReminderStyle _reminderStyle = ReminderStyle.notify;
   String _reminderSound = '';
+  bool _endReminderEnabled = false;
+  int _endReminderLead = 0;
   String? _formError;
 
   final _intelService = IntelligenceService();
@@ -86,6 +88,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
       _reminderLead = t.reminderLeadMinutes;
       _reminderStyle = t.reminderStyle;
       _reminderSound = t.reminderSound;
+      _endReminderEnabled = t.endReminderEnabled;
+      _endReminderLead = t.endReminderLeadMinutes;
     } else {
       // A new task starts from the global default. Read without listening:
       // changing the default mid-edit must not move the chips under the
@@ -584,55 +588,41 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
   /// visible reason. Until then this is a stated intention, and the Schedule
   /// tab's banner reports it if the OS would drop it.
   Widget _buildReminderSelector() {
+    final title =
+        _titleCtrl.text.trim().isEmpty ? 'this task' : _titleCtrl.text.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'REMIND ME',
-                style: TextStyle(
-                  fontSize: AppTextStyles.minFontSize,
-                  color: Colors.grey,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            Semantics(
-              label: AppStrings.reminderToggleLabel(
-                taskTitle: _titleCtrl.text.trim().isEmpty
-                    ? 'this task'
-                    : _titleCtrl.text.trim(),
-                enabled: _reminderEnabled,
-                leadMinutes: _reminderLead,
-              ),
-              child: Switch(
-                value: _reminderEnabled,
-                onChanged: (v) => setState(() => _reminderEnabled = v),
-              ),
-            ),
-          ],
-        ),
-        if (_reminderEnabled) ...[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final minutes in reminderLeadChoices)
-                ChoiceChip(
-                  label: Text(
-                    AppStrings.reminderLeadLabel(minutes),
-                    style: const TextStyle(fontSize: AppTextStyles.minFontSize),
-                  ),
-                  selected: _reminderLead == minutes,
-                  onSelected: (selected) {
-                    if (!selected) return;
-                    setState(() => _reminderLead = minutes);
-                  },
-                ),
-            ],
+        _reminderRow(
+          heading: 'REMIND ME BEFORE IT STARTS',
+          switchKey: const Key('sheet-reminder-start'),
+          semantics: AppStrings.reminderToggleLabel(
+            taskTitle: title,
+            enabled: _reminderEnabled,
+            leadMinutes: _reminderLead,
           ),
+          on: _reminderEnabled,
+          onToggle: (v) => setState(() => _reminderEnabled = v),
+          lead: _reminderLead,
+          leadLabel: AppStrings.reminderLeadLabel,
+          onLead: (m) => setState(() => _reminderLead = m),
+        ),
+        const SizedBox(height: 8),
+        _reminderRow(
+          heading: 'REMIND ME BEFORE IT ENDS',
+          switchKey: const Key('sheet-reminder-end'),
+          semantics: _endReminderEnabled
+              ? 'End reminder on, '
+                  '${AppStrings.endReminderLeadLabel(_endReminderLead).toLowerCase()}, '
+                  'for $title'
+              : 'End reminder off for $title',
+          on: _endReminderEnabled,
+          onToggle: (v) => setState(() => _endReminderEnabled = v),
+          lead: _endReminderLead,
+          leadLabel: AppStrings.endReminderLeadLabel,
+          onLead: (m) => setState(() => _endReminderLead = m),
+        ),
+        if (_reminderEnabled || _endReminderEnabled) ...[
           const SizedBox(height: 12),
           ReminderStylePicker(
             style: _reminderStyle,
@@ -643,6 +633,61 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
             }),
           ),
         ],
+      ],
+    );
+  }
+
+  /// One of the two reminders: a heading with its switch, and its lead
+  /// times while it is on.
+  Widget _reminderRow({
+    required String heading,
+    required Key switchKey,
+    required String semantics,
+    required bool on,
+    required ValueChanged<bool> onToggle,
+    required int lead,
+    required String Function(int) leadLabel,
+    required ValueChanged<int> onLead,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                heading,
+                style: const TextStyle(
+                  fontSize: AppTextStyles.minFontSize,
+                  color: Colors.grey,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Semantics(
+              label: semantics,
+              child: Switch(key: switchKey, value: on, onChanged: onToggle),
+            ),
+          ],
+        ),
+        if (on)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final minutes in reminderLeadChoices)
+                ChoiceChip(
+                  label: Text(
+                    leadLabel(minutes),
+                    style: const TextStyle(fontSize: AppTextStyles.minFontSize),
+                  ),
+                  selected: lead == minutes,
+                  onSelected: (selected) {
+                    if (selected) onLead(minutes);
+                  },
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -692,6 +737,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
           reminderLeadMinutes: _reminderLead,
           reminderStyle: _reminderStyle,
           reminderSound: _reminderSound,
+          endReminderEnabled: _endReminderEnabled,
+          endReminderLeadMinutes: _endReminderLead,
         );
         if (built is Failure<Task>) {
           setState(() => _formError = built.failure.message);

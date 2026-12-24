@@ -18,6 +18,13 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Reminders before a task ends, too.** Each task now has two reminders:
+  "Before it starts" and "Before it ends", each with its own time (at the
+  moment, or 5–60 minutes before), sharing Notify or Ring. Set them from the
+  task's panel or when adding it; the card shows a 🏁 pill for the end one,
+  and the Alarms list shows both. Plans keep them, and saving a day as a plan
+  now keeps all of its reminders.
+
 - **Previous and next week on the schedule.** Arrows above the day strip
   page a week back or forward, and "Today" brings you back. Swiping past the
   last (or first) day of a week moves into the next (or previous) one.

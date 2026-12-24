@@ -66,6 +66,7 @@ class AlarmEntry {
     this.task,
     this.day,
     this.event,
+    this.atEnd = false,
   });
 
   final AlarmEntryKind kind;
@@ -98,6 +99,13 @@ class AlarmEntry {
 
   /// The calendar event, for an event's reminder.
   final ScheduleCalendarEvent? event;
+
+  /// Whether this is the reminder before the task or event *ends*. Its [id]
+  /// is then the owner's id with [endSuffix], so the two rows stay apart.
+  final bool atEnd;
+
+  /// Appended to an owner's id for its end reminder's row.
+  static const String endSuffix = '#end';
 
   /// Whether it is armed and will ring.
   bool get active => enabled && nextAt != null;
@@ -171,6 +179,32 @@ List<AlarmEntry> buildAlarmEntries({
           rings: task.reminderStyle == ReminderStyle.ring,
           task: task,
           day: day.date,
+        ),
+      );
+    }
+    for (final task in day.tasks) {
+      if (task.completed) continue;
+      final rowId = '${task.id}${AlarmEntry.endSuffix}';
+      if (!task.endReminderEnabled && !keepIds.contains(rowId)) continue;
+      final fireAt = endReminderFireTime(
+        task.copyWith(endReminderEnabled: true),
+        day.date,
+      );
+      if (fireAt == null || !fireAt.isAfter(now)) continue;
+      final lead = task.endReminderLeadMinutes;
+      entries.add(
+        AlarmEntry(
+          kind: AlarmEntryKind.reminder,
+          id: rowId,
+          title: task.title,
+          detail: '${lead == 0 ? 'At end' : '$lead min before end'}'
+              ' · ends ${task.endTime}',
+          nextAt: task.endReminderEnabled ? fireAt : null,
+          enabled: task.endReminderEnabled,
+          rings: task.reminderStyle == ReminderStyle.ring,
+          task: task,
+          day: day.date,
+          atEnd: true,
         ),
       );
     }

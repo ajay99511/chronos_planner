@@ -61,6 +61,22 @@ void main() {
     expect(again.first.tasks.single.id, 't-past');
   });
 
+  test('an end reminder is stored and read back', () async {
+    await repository.addTaskToDate(
+      today(),
+      task('t-end', '09:00', '10:00').copyWith(
+        endReminderEnabled: true,
+        endReminderLeadMinutes: 15,
+      ),
+    );
+
+    final read =
+        unwrap(await repository.getUpcomingDays(1)).single.tasks.single;
+    expect(read.endReminderEnabled, isTrue);
+    expect(read.endReminderLeadMinutes, 15);
+    expect(read.reminderEnabled, isFalse);
+  });
+
   test('a later week starts at the day asked for, not at today', () async {
     final next = DateTime(today().year, today().month, today().day + 7);
     await repository.getUpcomingDays(7);

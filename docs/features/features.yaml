@@ -225,7 +225,8 @@ features:
     area: remind
     summary: >
       A scheduled task or plan task can remind a chosen lead time before it
-      starts (at start, 5-60 minutes), either as a notification (Notify) or as
+      starts (at start, 5-60 minutes) and, independently, before it ends (at
+      end, 5-60 minutes), either as a notification (Notify) or as
       an alarm that rings a chosen song until stopped (Ring). Off by default;
       armed from the task panel or the add sheet and shown as a pill on the
       card. Completed, deleted or started tasks are never reminded about.

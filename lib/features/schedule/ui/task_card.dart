@@ -271,6 +271,14 @@ class _TaskCardState extends State<TaskCard>
                                   ),
                                   color: AppColors.neonBlue,
                                 ),
+                              if (widget.task.endReminderEnabled)
+                                _buildPill(
+                                  icon: Icons.flag_rounded,
+                                  label: AppStrings.endReminderLeadShort(
+                                    widget.task.endReminderLeadMinutes,
+                                  ),
+                                  color: AppColors.neonBlue,
+                                ),
                             ],
                           ),
                           if (widget.task.description.isNotEmpty) ...[

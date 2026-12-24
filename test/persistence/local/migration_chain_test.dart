@@ -469,6 +469,63 @@ void main() {
     await db.migration.onUpgrade(db.createMigrator(), 14, db.schemaVersion);
   });
 
+  test('v16 adds end reminders, off, with a live lead-time check', () async {
+    final db = await upgradedFromV1();
+    addTearDown(db.close);
+
+    for (final table in ['tasks', 'template_tasks']) {
+      expect(
+        await columnsOf(db, table),
+        containsAll(['end_reminder_enabled', 'end_reminder_lead_minutes']),
+        reason: table,
+      );
+    }
+    final row = await db
+        .customSelect(
+          'SELECT end_reminder_enabled, end_reminder_lead_minutes '
+          "FROM tasks WHERE id = 'task-1'",
+        )
+        .getSingle();
+    expect(row.read<int>('end_reminder_enabled'), 0);
+    expect(row.read<int>('end_reminder_lead_minutes'), 0);
+  });
+
+  test('a v15 database gains the v16 columns and keeps its rows', () async {
+    final db = await upgradedFromV1();
+    addTearDown(db.close);
+    // A device on v15: the task tables without the end-reminder columns.
+    for (final table in ['tasks', 'template_tasks']) {
+      await db.customStatement(
+        'ALTER TABLE $table DROP COLUMN end_reminder_enabled',
+      );
+      await db.customStatement(
+        'ALTER TABLE $table DROP COLUMN end_reminder_lead_minutes',
+      );
+    }
+
+    await db.migration.onUpgrade(db.createMigrator(), 15, db.schemaVersion);
+
+    for (final table in ['tasks', 'template_tasks']) {
+      expect(
+        await columnsOf(db, table),
+        containsAll(['end_reminder_enabled', 'end_reminder_lead_minutes']),
+        reason: table,
+      );
+    }
+    expect(await db.customSelect('SELECT * FROM tasks').get(), hasLength(1));
+    await expectLater(
+      db.customStatement(
+        'UPDATE tasks SET end_reminder_lead_minutes = 2000 '
+        "WHERE id = 'task-1'",
+      ),
+      throwsA(isA<Exception>()),
+      reason: 'the lead-time CHECK must exist for upgraded databases too',
+    );
+
+    // Idempotent, as a half-applied upgrade re-runs from the same version.
+    await db.migration.onUpgrade(db.createMigrator(), 15, db.schemaVersion);
+  });
+
   test('re-running the whole chain is a no-op', () async {
     final db = await upgradedFromV1();
     addTearDown(db.close);

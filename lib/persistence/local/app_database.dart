@@ -53,6 +53,9 @@ part 'app_database.g.dart';
 ///   `priceCents` to purchases, so one receipt can hold several products
 ///   (ADR 0015 amendment). Additive; placed after the v13 step that creates
 ///   the table
+/// - **v15→v16**: Added `endReminderEnabled`/`endReminderLeadMinutes` to
+///   tasks and template tasks, for a reminder before a task ends. Additive,
+///   defaulted off, column-level CHECKs; added at the top with v11 and v14
 ///
 /// ## Tables:
 /// | Table | Purpose |
@@ -121,7 +124,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   /// Tables whose child rows could be orphaned while foreign keys were off,
   /// paired with the parent they must reference.
@@ -393,6 +396,27 @@ class AppDatabase extends _$AppDatabase {
               'timer_remaining_seconds',
               'INTEGER',
             );
+          }
+          if (from < 16) {
+            // End-of-task reminders. Additive and defaulted (off, "when it
+            // ends"), and up here with the other reminder columns because the
+            // v5 and v10 rebuilds copy into the current Dart shape. The
+            // definitions repeat what drift generates for tables.dart, CHECKs
+            // included, so an upgraded table matches a fresh one.
+            for (final table in ['tasks', 'template_tasks']) {
+              await _addColumnIfMissing(
+                table,
+                'end_reminder_enabled',
+                'INTEGER NOT NULL DEFAULT 0 '
+                    'CHECK ("end_reminder_enabled" IN (0, 1))',
+              );
+              await _addColumnIfMissing(
+                table,
+                'end_reminder_lead_minutes',
+                'INTEGER NOT NULL DEFAULT 0 '
+                    'CHECK (end_reminder_lead_minutes BETWEEN 0 AND 1440)',
+              );
+            }
           }
           if (from < 12) {
             // Demo-data flag. Also additive, and also added here rather than

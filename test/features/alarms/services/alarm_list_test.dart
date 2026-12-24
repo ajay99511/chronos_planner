@@ -274,4 +274,43 @@ void main() {
       expect(AlarmFilter.alarms.admits(AlarmEntryKind.event), isFalse);
     });
   });
+
+  group('end reminders', () {
+    List<AlarmEntry> withTask(dynamic task, {Set<String> keep = const {}}) =>
+        buildAlarmEntries(
+          alarms: const [],
+          timers: const [],
+          days: [
+            dayPlanFixture(date: tomorrow, tasks: [task]),
+          ],
+          now: now,
+          keepIds: keep,
+        );
+
+    test('a task reminding at both ends has two rows', () {
+      final entries = withTask(
+        taskFixture(
+          id: 'deep',
+          startTime: '09:00',
+          endTime: '11:00',
+          reminderEnabled: true,
+        ).copyWith(endReminderEnabled: true, endReminderLeadMinutes: 5),
+      );
+
+      expect(entries.map((e) => e.id), ['deep', 'deep#end']);
+      final end = entries.last;
+      expect(end.atEnd, isTrue);
+      expect(end.nextAt, DateTime(2026, 12, 6, 10, 55));
+      expect(end.detail, '5 min before end · ends 11:00');
+    });
+
+    test('switched off from the list, the end row stays, off', () {
+      final entries = withTask(
+        taskFixture(id: 'deep', startTime: '09:00', endTime: '11:00'),
+        keep: {'deep#end'},
+      );
+      expect(entries.single.id, 'deep#end');
+      expect(entries.single.enabled, isFalse);
+    });
+  });
 }

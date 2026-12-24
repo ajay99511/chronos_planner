@@ -95,7 +95,9 @@ void main() {
 
   group('reminderNotifications', () {
     test('projects an enabled future task', () {
-      final result = reminderNotifications([day([task()])], now);
+      final result = reminderNotifications([
+        day([task()]),
+      ], now,);
 
       expect(result, hasLength(1));
       expect(result.single.kind, ScheduledNotificationKind.reminder);
@@ -108,14 +110,20 @@ void main() {
       // The notification arrives minutes early, so "Deep work block" alone
       // does not tell the user whether to move now.
       expect(
-        reminderNotifications([day([task()])], now).single.body,
+        reminderNotifications([
+          day([task()]),
+        ], now,)
+            .single
+            .body,
         'Starts in 10 minutes, at 14:00',
       );
     });
 
     test('skips a task with no reminder', () {
       expect(
-        reminderNotifications([day([task(reminderEnabled: false)])], now),
+        reminderNotifications([
+          day([task(reminderEnabled: false)]),
+        ], now,),
         isEmpty,
       );
     });
@@ -124,7 +132,9 @@ void main() {
       // Nudging someone about work they already finished is the fastest way
       // to make them turn the feature off.
       expect(
-        reminderNotifications([day([task(completed: true)])], now),
+        reminderNotifications([
+          day([task(completed: true)]),
+        ], now,),
         isEmpty,
       );
     });
@@ -133,7 +143,9 @@ void main() {
       // 09:00 start, 10 minutes lead, and it is already 09:30.
       expect(
         reminderNotifications(
-          [day([task(startTime: '09:00', endTime: '10:00')])],
+          [
+            day([task(startTime: '09:00', endTime: '10:00')]),
+          ],
           now,
         ),
         isEmpty,
@@ -143,7 +155,9 @@ void main() {
     test('keeps a task later today whose lead has not elapsed', () {
       expect(
         reminderNotifications(
-          [day([task(startTime: '09:45', endTime: '10:00', leadMinutes: 10)])],
+          [
+            day([task(startTime: '09:45', endTime: '10:00', leadMinutes: 10)]),
+          ],
           now,
         ),
         hasLength(1),
@@ -249,16 +263,24 @@ void main() {
         );
 
     test('a task still on the schedule with its reminder on keeps it', () {
-      expect(reminderStillExists([day([task()])], payload()), isTrue);
+      expect(
+          reminderStillExists([
+            day([task()]),
+          ], payload(),),
+          isTrue,);
     });
 
     test('switching the reminder off or finishing the task orphans it', () {
       expect(
-        reminderStillExists([day([task(reminderEnabled: false)])], payload()),
+        reminderStillExists([
+          day([task(reminderEnabled: false)]),
+        ], payload(),),
         isFalse,
       );
       expect(
-        reminderStillExists([day([task(completed: true)])], payload()),
+        reminderStillExists([
+          day([task(completed: true)]),
+        ], payload(),),
         isFalse,
       );
     });
@@ -284,6 +306,100 @@ void main() {
           payload(kind: ScheduledNotificationKind.alarm),
         ),
         isNull,
+      );
+    });
+  });
+
+  group('end reminders', () {
+    Task ending({
+      String start = '14:00',
+      String end = '16:00',
+      bool startOn = false,
+      int endLead = 0,
+      bool completed = false,
+    }) =>
+        Task(
+          id: 'e1',
+          title: 'Workshop',
+          startTime: start,
+          endTime: end,
+          type: TaskType.work,
+          reminderEnabled: startOn,
+          endReminderEnabled: true,
+          endReminderLeadMinutes: endLead,
+          completed: completed,
+        );
+
+    test('fire a lead time before the end, as their own kind', () {
+      final items = reminderNotifications([
+        day([ending(endLead: 15)]),
+      ], now,);
+
+      final end = items.single;
+      expect(end.kind, ScheduledNotificationKind.reminderEnd);
+      expect(end.fireAt, DateTime(2026, 10, 14, 15, 45));
+      expect(end.body, 'Ends in 15 minutes, at 16:00');
+    });
+
+    test('start and end reminders are two notifications with two ids', () {
+      final items = reminderNotifications([
+        day([ending(startOn: true)]),
+      ], now,);
+
+      expect(
+        items.map((n) => n.kind),
+        [
+          ScheduledNotificationKind.reminder,
+          ScheduledNotificationKind.reminderEnd,
+        ],
+      );
+      expect(items[0].notificationId, isNot(items[1].notificationId));
+      expect(items[1].body, 'Ending now (16:00)');
+    });
+
+    test('a task past midnight ends the next day', () {
+      expect(
+        endReminderFireTime(ending(start: '22:00', end: '01:00'), today),
+        DateTime(2026, 10, 15, 1),
+      );
+    });
+
+    test('a finished task is not reminded of its end', () {
+      expect(
+        reminderNotifications([
+          day([ending(completed: true)]),
+        ], now,),
+        isEmpty,
+      );
+    });
+
+    test('an end already passed is dropped', () {
+      expect(
+        reminderNotifications([
+          day([ending(start: '08:00', end: '09:00')]),
+        ], now,),
+        isEmpty,
+      );
+    });
+
+    test('a ringing end reminder checks the end switch, not the start', () {
+      final payload = RingerPayload(
+        kind: ScheduledNotificationKind.reminderEnd,
+        ownerId: 'e1',
+        originalFireAt: DateTime(2026, 10, 14, 16),
+      );
+      expect(
+          reminderStillExists([
+            day([ending()]),
+          ], payload,),
+          isTrue,);
+      expect(
+        reminderStillExists([
+          day([
+            ending().copyWith(endReminderEnabled: false, reminderEnabled: true),
+          ]),
+        ], payload,),
+        isFalse,
       );
     });
   });

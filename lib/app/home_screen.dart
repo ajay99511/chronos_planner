@@ -255,7 +255,10 @@ class _AlarmRingingOverlay extends StatelessWidget {
   IconData get _icon => switch (kind) {
         ScheduledNotificationKind.timer => Icons.timer_rounded,
         ScheduledNotificationKind.reminder => Icons.event_available_rounded,
-        ScheduledNotificationKind.calendarEvent => Icons.event_rounded,
+        ScheduledNotificationKind.reminderEnd => Icons.flag_rounded,
+        ScheduledNotificationKind.calendarEvent ||
+        ScheduledNotificationKind.calendarEventEnd =>
+          Icons.event_rounded,
         _ => Icons.alarm_rounded,
       };
 
