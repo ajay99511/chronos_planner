@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
 import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
@@ -211,29 +212,56 @@ List<AlarmEntry> buildAlarmEntries({
   }
 
   final seenEvents = <String>{};
+  final hm = DateFormat.Hm();
   for (final event in events) {
     if (event.allDay || !seenEvents.add(event.id)) continue;
     final alert = event.alert;
-    if (!alert.enabled && !keepIds.contains(event.id)) continue;
-    final fireAt = event.start.subtract(Duration(minutes: alert.leadMinutes));
-    if (!fireAt.isAfter(now)) continue;
-    final hh = event.start.hour.toString().padLeft(2, '0');
-    final mm = event.start.minute.toString().padLeft(2, '0');
-    entries.add(
-      AlarmEntry(
-        kind: AlarmEntryKind.event,
-        id: event.id,
-        title: event.displayTitle,
-        detail:
-            '${alert.leadMinutes == 0 ? 'At start' : '${alert.leadMinutes} min before'}'
-            ' · starts $hh:$mm · ${event.calendarName}',
-        nextAt: alert.enabled ? fireAt : null,
-        enabled: alert.enabled,
-        rings: alert.rings,
-        day: DateTime(event.start.year, event.start.month, event.start.day),
-        event: event,
-      ),
-    );
+    final day = DateTime(event.start.year, event.start.month, event.start.day);
+
+    if (alert.enabled || keepIds.contains(event.id)) {
+      final fireAt = event.start.subtract(Duration(minutes: alert.leadMinutes));
+      if (fireAt.isAfter(now)) {
+        entries.add(
+          AlarmEntry(
+            kind: AlarmEntryKind.event,
+            id: event.id,
+            title: event.displayTitle,
+            detail:
+                '${alert.leadMinutes == 0 ? 'At start' : '${alert.leadMinutes} min before'}'
+                ' · starts ${hm.format(event.start)} · ${event.calendarName}',
+            nextAt: alert.enabled ? fireAt : null,
+            enabled: alert.enabled,
+            rings: alert.rings,
+            day: day,
+            event: event,
+          ),
+        );
+      }
+    }
+
+    final endRow = '${event.id}${AlarmEntry.endSuffix}';
+    if (alert.endEnabled || keepIds.contains(endRow)) {
+      final fireAt =
+          event.end.subtract(Duration(minutes: alert.endLeadMinutes));
+      if (fireAt.isAfter(now)) {
+        entries.add(
+          AlarmEntry(
+            kind: AlarmEntryKind.event,
+            id: endRow,
+            title: event.displayTitle,
+            detail:
+                '${alert.endLeadMinutes == 0 ? 'At end' : '${alert.endLeadMinutes} min before end'}'
+                ' · ends ${hm.format(event.end)} · ${event.calendarName}',
+            nextAt: alert.endEnabled ? fireAt : null,
+            enabled: alert.endEnabled,
+            rings: alert.rings,
+            day: day,
+            event: event,
+            atEnd: true,
+          ),
+        );
+      }
+    }
   }
 
   for (final timer in timers) {

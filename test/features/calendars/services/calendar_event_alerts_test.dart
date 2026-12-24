@@ -64,6 +64,43 @@ void main() {
       expect(item.soundPath, 'songs/a.mp3');
     });
 
+    test('an end alert fires its lead before the end, as its own kind', () {
+      final items = calendarEventNotifications(
+        state([
+          PendingEventAlert(
+            eventId: 'review',
+            title: 'Review',
+            start: DateTime(2026, 12, 18, 9),
+            end: DateTime(2026, 12, 18, 10),
+            calendarName: 'Work',
+            alert: const EventAlert(
+              enabled: true,
+              leadMinutes: 10,
+              endEnabled: true,
+              endLeadMinutes: 5,
+            ),
+          ),
+        ]),
+        now,
+      );
+
+      expect(
+        items.map((n) => (n.kind, n.fireAt)),
+        [
+          (
+            ScheduledNotificationKind.calendarEvent,
+            DateTime(2026, 12, 18, 8, 50)
+          ),
+          (
+            ScheduledNotificationKind.calendarEventEnd,
+            DateTime(2026, 12, 18, 9, 55),
+          ),
+        ],
+      );
+      expect(items.last.body, 'Ends in 5 minutes, at 10:00 · Work');
+      expect(items.first.notificationId, isNot(items.last.notificationId));
+    });
+
     test('nothing before calendars have been read', () {
       expect(calendarEventNotifications(CalendarAlerts.unknown, now), isEmpty);
     });
@@ -99,6 +136,31 @@ void main() {
       expect(
         calendarEventStillExists(CalendarAlerts.unknown, payload('x', now)),
         isNull,
+      );
+    });
+
+    test('a ringing end alert checks the end switch', () {
+      final s = state([
+        PendingEventAlert(
+          eventId: 'review',
+          title: 'Review',
+          start: DateTime(2026, 12, 18, 9),
+          end: DateTime(2026, 12, 18, 10),
+          calendarName: 'Work',
+          alert: const EventAlert(enabled: true),
+        ),
+      ]);
+      expect(
+        calendarEventStillExists(
+          s,
+          RingerPayload(
+            kind: ScheduledNotificationKind.calendarEventEnd,
+            ownerId: 'review',
+            originalFireAt: now,
+          ),
+        ),
+        isFalse,
+        reason: 'its end alert was switched off',
       );
     });
 

@@ -30,4 +30,20 @@ void main() {
     expect(alert.leadMinutes, defaultReminderLeadMinutes);
     expect(alert.style, ReminderStyle.notify);
   });
+
+  test('carries an end alert, and an older one reads as without', () {
+    const alert = EventAlert(
+      enabled: false,
+      endEnabled: true,
+      endLeadMinutes: 5,
+      style: ReminderStyle.ring,
+    );
+    expect(EventAlert.fromJson(alert.toJson()), alert);
+    expect(alert.anyOn, isTrue);
+    expect(alert.rings, isTrue, reason: 'rings for its end');
+
+    final old = EventAlert.fromJson({'on': true, 'lead': 10});
+    expect(old.endEnabled, isFalse);
+    expect(old.endLeadMinutes, 0);
+  });
 }

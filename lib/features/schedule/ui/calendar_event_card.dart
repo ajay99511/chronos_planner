@@ -47,10 +47,14 @@ class CalendarEventCard extends StatelessWidget {
   String get _time => eventTimeLabel(event, day);
 
   String get _semanticLabel {
-    final alert = event.alert.enabled
-        ? ', ${event.alert.rings ? 'rings' : 'reminds'} '
-            '${AppStrings.reminderLeadLabel(event.alert.leadMinutes).toLowerCase()}'
-        : '';
+    final a = event.alert;
+    final verb = a.rings ? 'rings' : 'reminds';
+    final alert = [
+      if (a.enabled && !event.allDay)
+        ', $verb ${AppStrings.reminderLeadLabel(a.leadMinutes).toLowerCase()}',
+      if (a.endEnabled && !event.allDay)
+        ', $verb ${AppStrings.endReminderLeadLabel(a.endLeadMinutes).toLowerCase()} the end',
+    ].join();
     return 'Calendar event: ${event.displayTitle}, $_time, '
         'from ${event.source}$alert';
   }
@@ -172,6 +176,14 @@ class CalendarEventCard extends StatelessWidget {
                                 ),
                                 AppColors.neonBlue,
                               ),
+                            if (event.alert.endEnabled && !event.allDay)
+                              _pill(
+                                Icons.flag_rounded,
+                                AppStrings.endReminderLeadShort(
+                                  event.alert.endLeadMinutes,
+                                ),
+                                AppColors.neonBlue,
+                              ),
                           ],
                         ),
                         if (event.accountName.isNotEmpty &&
@@ -230,7 +242,7 @@ class CalendarEventCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.bodySmall,
           ),
-          trailing: event.alert.enabled && !event.allDay
+          trailing: event.alert.anyOn && !event.allDay
               ? Icon(
                   event.alert.rings
                       ? Icons.alarm_rounded

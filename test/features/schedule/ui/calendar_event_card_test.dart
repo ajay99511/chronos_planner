@@ -140,6 +140,22 @@ void main() {
       );
     });
 
+    testWidgets('shows an end pill for an end reminder', (tester) async {
+      await pump(
+        tester,
+        CalendarEventCard(
+          event: event(
+            'a',
+            alert: const EventAlert(enabled: false, endEnabled: true),
+          ),
+          day: day,
+          onTap: () {},
+        ),
+      );
+      expect(find.text('AT END'), findsOneWidget);
+      expect(find.byIcon(Icons.flag_rounded), findsOneWidget);
+    });
+
     testWidgets('has no done checkbox', (tester) async {
       await pump(
         tester,
@@ -274,10 +290,25 @@ void main() {
         ),
       );
 
+      await tester.ensureVisible(
+        find.byKey(const Key('event-alert-use-default')),
+      );
       await tester.tap(find.byKey(const Key('event-alert-use-default')));
       await tester.pumpAndSettle();
 
       expect(events.alertsSet.single, ('u', null));
+    });
+
+    testWidgets('the end reminder turns on by itself', (tester) async {
+      final events = await open(tester, upcoming);
+
+      await tester.tap(find.byKey(const Key('event-alert-end-switch')));
+      await tester.pumpAndSettle();
+
+      final set = events.alertsSet.single.$2!;
+      expect(set.endEnabled, isTrue);
+      expect(set.enabled, isFalse);
+      expect(find.text('At end'), findsOneWidget);
     });
 
     testWidgets('an all-day event offers no reminder, and says why',
@@ -288,6 +319,12 @@ void main() {
       );
       expect(toggle.onChanged, isNull);
       expect(find.textContaining('no start time'), findsOneWidget);
+      expect(
+        tester
+            .widget<Switch>(find.byKey(const Key('event-alert-end-switch')))
+            .onChanged,
+        isNull,
+      );
     });
 
     testWidgets('"Open in Calendar" opens it there', (tester) async {

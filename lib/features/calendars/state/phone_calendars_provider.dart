@@ -153,8 +153,8 @@ class PhoneCalendarsProvider extends ChangeNotifier {
   bool get alertsWanted =>
       _enabled &&
       _access == CalendarAccess.granted &&
-      (_calendarAlerts.values.any((a) => a.enabled) ||
-          _eventAlerts.values.any((o) => o.alert.enabled));
+      (_calendarAlerts.values.any((a) => a.anyOn) ||
+          _eventAlerts.values.any((o) => o.alert.anyOn));
 
   /// Starts or stops the background refresh when [alertsWanted] changes.
   void _updateBackground() {
@@ -351,11 +351,12 @@ class PhoneCalendarsProvider extends ChangeNotifier {
               visible.containsKey(e.calendarId) &&
               !e.start.isBefore(alertFrom) &&
               e.start.isBefore(alertTo))
-            if (_alertOf(e).$1 case final alert when alert.enabled)
+            if (_alertOf(e).$1 case final alert when alert.anyOn)
               PendingEventAlert(
                 eventId: e.id,
                 title: e.title,
                 start: e.start,
+                end: e.end,
                 calendarName: visible[e.calendarId]!.name,
                 alert: alert,
               ),

@@ -123,11 +123,15 @@ class _AlarmsPanelState extends State<AlarmsPanel> {
         );
       case AlarmEntryKind.event:
         final event = entry.event!;
-        setState(() => _keepIds.add(event.id));
+        setState(() => _keepIds.add(entry.id));
         // Sets this event's own reminder; its calendar's default is left
         // alone, so one meeting can be silenced without the rest.
-        await maybeCalendarEvents(context, listen: false)
-            ?.setAlert(event, event.alert.copyWith(enabled: on));
+        await maybeCalendarEvents(context, listen: false)?.setAlert(
+          event,
+          entry.atEnd
+              ? event.alert.copyWith(endEnabled: on)
+              : event.alert.copyWith(enabled: on),
+        );
       case AlarmEntryKind.timer:
         // A running timer's switch only turns it off: the timer is reset.
         if (!on) {

@@ -145,10 +145,15 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
               alert: _alert,
               canAlert: (lead) =>
                   _event.canAlert(DateTime.now(), leadMinutes: lead),
+              canAlertEnd: (lead) =>
+                  _event.canAlertEnd(DateTime.now(), leadMinutes: lead),
               unavailableReason: _event.allDay
                   ? 'All-day events have no start time to remind you of.'
                   : 'This event has already started, so a reminder cannot '
                       'reach you in time.',
+              endUnavailableReason: _event.allDay
+                  ? 'All-day events have no end time to remind you of.'
+                  : 'This event has already ended.',
               onChanged: _setAlert,
               footer: _custom
                   ? TextButton.icon(
@@ -216,10 +221,11 @@ class _InfoRow extends StatelessWidget {
       );
 }
 
-/// Switch, lead time and Notify/Ring for an [EventAlert]: one event's, or a
-/// calendar's default. The same choices a task's reminder offers.
+/// The alerts for an [EventAlert] — before it starts and before it ends,
+/// each with a switch and a lead time, sharing Notify / Ring — for one
+/// event, or a calendar's default. The same choices a task's reminders offer.
 ///
-/// Turning it on asks for notification permission first, and says so when
+/// Turning one on asks for notification permission first, and says so when
 /// it is refused, for the reason `ReminderControl` gives: a switch that
 /// looks on while the phone drops everything is the dishonest state.
 class EventAlertEditor extends StatelessWidget {
@@ -228,7 +234,9 @@ class EventAlertEditor extends StatelessWidget {
     required this.alert,
     required this.onChanged,
     this.canAlert,
+    this.canAlertEnd,
     this.unavailableReason = '',
+    this.endUnavailableReason = '',
     this.title = 'Reminder',
     this.footer,
   });
@@ -236,20 +244,20 @@ class EventAlertEditor extends StatelessWidget {
   final EventAlert alert;
   final ValueChanged<EventAlert> onChanged;
 
-  /// Whether an alert with this lead can still fire; null means always (a
-  /// calendar's default, which applies to future events).
+  /// Whether a start alert can still fire; null means always (a calendar's
+  /// default, which applies to future events).
   final bool Function(int leadMinutes)? canAlert;
 
-  /// Said instead of the controls when [canAlert] says no.
+  /// The same for the end alert.
+  final bool Function(int leadMinutes)? canAlertEnd;
+
+  /// Said instead of a row's controls when it cannot fire.
   final String unavailableReason;
+  final String endUnavailableReason;
   final String title;
   final Widget? footer;
 
-  Future<void> _toggle(BuildContext context, bool wanted) async {
-    if (!wanted) {
-      onChanged(alert.copyWith(enabled: false));
-      return;
-    }
+  Future<void> _turnOn(BuildContext context, EventAlert next) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     NotificationCoordinator? coordinator;
     try {
@@ -258,7 +266,7 @@ class EventAlertEditor extends StatelessWidget {
       coordinator = null;
     }
     final granted = await coordinator?.ensureNotificationPermission() ?? true;
-    onChanged(alert.copyWith(enabled: true));
+    onChanged(next);
     if (granted) return;
     messenger?.showSnackBar(
       const SnackBar(
@@ -273,10 +281,10 @@ class EventAlertEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final possible = canAlert?.call(0) ?? true;
-    final on = alert.enabled && possible;
-    final secondary =
-        AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary);
+    final canStart = canAlert?.call(0) ?? true;
+    final canEnd = canAlertEnd?.call(0) ?? true;
+    final startOn = alert.enabled && canStart;
+    final endOn = alert.endEnabled && canEnd;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -291,7 +299,7 @@ class EventAlertEditor extends StatelessWidget {
           Row(
             children: [
               Icon(
-                on
+                startOn || endOn
                     ? (alert.rings
                         ? Icons.alarm_rounded
                         : Icons.notifications_active_rounded)
@@ -300,53 +308,51 @@ class EventAlertEditor extends StatelessWidget {
                 color: AppColors.accentText,
               ),
               const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  title,
-                  style:
-                      AppTextStyles.label.copyWith(color: AppColors.accentText),
-                ),
-              ),
-              Semantics(
-                label: on
-                    ? '$title on, ${AppStrings.reminderLeadLabel(alert.leadMinutes).toLowerCase()}'
-                    : '$title off',
-                child: Switch(
-                  key: const Key('event-alert-switch'),
-                  value: on,
-                  onChanged: possible ? (v) => _toggle(context, v) : null,
-                ),
+              Text(
+                title,
+                style:
+                    AppTextStyles.label.copyWith(color: AppColors.accentText),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          if (!possible)
-            Text(unavailableReason, style: secondary)
-          else if (!on)
-            Text(
-              'Off. Turn it on to be notified, or rung like an alarm, '
-              'before it starts — even with the app closed.',
-              style: secondary,
-            )
-          else ...[
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final minutes in reminderLeadChoices)
-                  ChoiceChip(
-                    label: Text(
-                      AppStrings.reminderLeadLabel(minutes),
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    selected: alert.leadMinutes == minutes,
-                    onSelected: (selected) {
-                      if (!selected) return;
-                      onChanged(alert.copyWith(leadMinutes: minutes));
-                    },
-                  ),
-              ],
-            ),
+          _AlertRow(
+            switchKey: const Key('event-alert-switch'),
+            title: 'Before it starts',
+            on: startOn,
+            possible: canStart,
+            semanticsLabel: startOn
+                ? 'Start reminder on, '
+                    '${AppStrings.reminderLeadLabel(alert.leadMinutes).toLowerCase()}'
+                : 'Start reminder off',
+            unavailable: unavailableReason,
+            off: 'Off. Turn it on to be notified, or rung like an alarm, '
+                'before it starts — even with the app closed.',
+            lead: alert.leadMinutes,
+            leadLabel: AppStrings.reminderLeadLabel,
+            onToggle: (v) => v
+                ? _turnOn(context, alert.copyWith(enabled: true))
+                : onChanged(alert.copyWith(enabled: false)),
+            onLead: (m) => onChanged(alert.copyWith(leadMinutes: m)),
+          ),
+          _AlertRow(
+            switchKey: const Key('event-alert-end-switch'),
+            title: 'Before it ends',
+            on: endOn,
+            possible: canEnd,
+            semanticsLabel: endOn
+                ? 'End reminder on, '
+                    '${AppStrings.endReminderLeadLabel(alert.endLeadMinutes).toLowerCase()}'
+                : 'End reminder off',
+            unavailable: endUnavailableReason,
+            off: 'Off. Turn it on to be told when it is wrapping up.',
+            lead: alert.endLeadMinutes,
+            leadLabel: AppStrings.endReminderLeadLabel,
+            onToggle: (v) => v
+                ? _turnOn(context, alert.copyWith(endEnabled: true))
+                : onChanged(alert.copyWith(endEnabled: false)),
+            onLead: (m) => onChanged(alert.copyWith(endLeadMinutes: m)),
+          ),
+          if (startOn || endOn) ...[
             const SizedBox(height: AppSpacing.md),
             ReminderStylePicker(
               style: alert.style,
@@ -359,6 +365,93 @@ class EventAlertEditor extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             footer!,
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One of an event's two alerts: its switch, then its lead times when on,
+/// or why it is off or unavailable.
+class _AlertRow extends StatelessWidget {
+  const _AlertRow({
+    required this.switchKey,
+    required this.title,
+    required this.on,
+    required this.possible,
+    required this.semanticsLabel,
+    required this.unavailable,
+    required this.off,
+    required this.lead,
+    required this.leadLabel,
+    required this.onToggle,
+    required this.onLead,
+  });
+
+  final Key switchKey;
+  final String title;
+  final bool on;
+  final bool possible;
+  final String semanticsLabel;
+  final String unavailable;
+  final String off;
+  final int lead;
+  final String Function(int minutes) leadLabel;
+  final ValueChanged<bool> onToggle;
+  final ValueChanged<int> onLead;
+
+  @override
+  Widget build(BuildContext context) {
+    final secondary =
+        AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 14,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              Semantics(
+                label: semanticsLabel,
+                child: Switch(
+                  key: switchKey,
+                  value: on,
+                  onChanged: possible ? onToggle : null,
+                ),
+              ),
+            ],
+          ),
+          if (!possible)
+            Text(unavailable, style: secondary)
+          else if (!on)
+            Text(off, style: secondary)
+          else
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final minutes in reminderLeadChoices)
+                  ChoiceChip(
+                    label: Text(
+                      leadLabel(minutes),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    selected: lead == minutes,
+                    onSelected: (selected) {
+                      if (selected) onLead(minutes);
+                    },
+                  ),
+              ],
+            ),
         ],
       ),
     );

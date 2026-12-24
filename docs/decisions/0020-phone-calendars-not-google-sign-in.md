@@ -141,3 +141,13 @@ Now, on Android, a WorkManager job re-reads the calendars about every hour
   plugin from there. Unit tests cover the job end to end over an in-memory
   database with fake platform calls.
 
+## Amendment "end alerts" (2026-12-23): before an event ends, too
+
+An `EventAlert` now also has `endEnabled` / `endLeadMinutes`, independent of
+the start alert and sharing its Notify / Ring and song, as task reminders do
+(ADR 0012 amendment). A calendar's default and an event's own alert can each
+set either or both. The end alert is its own kind, `calendarEventEnd`, so the
+two never share an id and a ringing one is checked against the right switch.
+Stored in the same JSON preferences under `end_on` / `end_lead`; an alert
+saved before this reads as having no end alert. All-day events get neither.
+

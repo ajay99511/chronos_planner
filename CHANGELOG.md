@@ -24,6 +24,8 @@ observable effect are left to the git history, which is where they belong.
   task's panel or when adding it; the card shows a 🏁 pill for the end one,
   and the Alarms list shows both. Plans keep them, and saving a day as a plan
   now keeps all of its reminders.
+  Calendar events work the same way: a calendar's default reminder and an
+  event's own can each remind before it starts, before it ends, or both.
 
 - **Previous and next week on the schedule.** Arrows above the day strip
   page a week back or forward, and "Today" brings you back. Swiping past the

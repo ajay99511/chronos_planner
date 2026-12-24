@@ -269,6 +269,23 @@ void main() {
       expect(entry.nextAt, isNull);
     });
 
+    test('an event alerting at both ends has two rows', () {
+      final entries = withEvents([
+        meeting(
+          'm',
+          alert: const EventAlert(
+            enabled: true,
+            endEnabled: true,
+            endLeadMinutes: 5,
+          ),
+        ),
+      ]);
+      expect(entries.map((e) => e.id), ['m', 'm#end']);
+      expect(entries.last.atEnd, isTrue);
+      expect(entries.last.nextAt, DateTime(2026, 12, 6, 9, 55));
+      expect(entries.last.detail, '5 min before end · ends 10:00 · Work');
+    });
+
     test('the Reminders filter includes calendar events', () {
       expect(AlarmFilter.reminders.admits(AlarmEntryKind.event), isTrue);
       expect(AlarmFilter.alarms.admits(AlarmEntryKind.event), isFalse);

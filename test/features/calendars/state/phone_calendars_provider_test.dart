@@ -321,6 +321,22 @@ void main() {
       expect(shown(calendars, 'standup').alertIsCustom, isFalse);
     });
 
+    test('an end-only alert still alerts, and still wants the refresh',
+        () async {
+      final calendars = subject();
+      await calendars.connect();
+
+      await calendars.setCalendarAlert(
+        work,
+        const EventAlert(enabled: false, endEnabled: true),
+      );
+
+      final pending = calendars.alerts.alerts.single;
+      expect(pending.eventId, 'standup');
+      expect(pending.endFireAt, DateTime(2026, 12, 18, 9, 15));
+      expect(calendars.alertsWanted, isTrue);
+    });
+
     test('alerts are remembered', () async {
       final calendars = subject();
       await calendars.connect();

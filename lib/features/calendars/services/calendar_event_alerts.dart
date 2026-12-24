@@ -16,16 +16,25 @@ class PendingEventAlert {
     required this.start,
     required this.calendarName,
     required this.alert,
-  });
+    DateTime? end,
+  }) : end = end ?? start;
 
   /// The occurrence's id: a repeating event has one per day it happens.
   final String eventId;
   final String title;
   final DateTime start;
+
+  /// When the event ends, for an end alert.
+  final DateTime end;
   final String calendarName;
   final EventAlert alert;
 
+  /// When the start alert fires.
   DateTime get fireAt => start.subtract(Duration(minutes: alert.leadMinutes));
+
+  /// When the end alert fires.
+  DateTime get endFireAt =>
+      end.subtract(Duration(minutes: alert.endLeadMinutes));
 
   @override
   bool operator ==(Object other) =>
@@ -33,11 +42,13 @@ class PendingEventAlert {
       other.eventId == eventId &&
       other.title == title &&
       other.start == start &&
+      other.end == end &&
       other.calendarName == calendarName &&
       other.alert == alert;
 
   @override
-  int get hashCode => Object.hash(eventId, title, start, calendarName, alert);
+  int get hashCode =>
+      Object.hash(eventId, title, start, end, calendarName, alert);
 }
 
 /// What the calendars feature tells the notification schedule: the events
@@ -75,28 +86,43 @@ class CalendarAlerts {
   int get hashCode => Object.hash(ready, from, to, Object.hashAll(alerts));
 }
 
-/// The notifications and rings [state] asks for, as of [now]: one per event
-/// whose alert moment is still ahead.
+/// The notifications and rings [state] asks for, as of [now]: for each
+/// event, its start alert and its end alert, each while still ahead.
 List<ScheduledNotification> calendarEventNotifications(
   CalendarAlerts state,
   DateTime now,
 ) {
   if (!state.ready) return const [];
+  final hm = DateFormat.Hm();
   return [
-    for (final a in state.alerts)
+    for (final a in state.alerts) ...[
       if (a.alert.enabled && a.fireAt.isAfter(now))
         ScheduledNotification(
           kind: ScheduledNotificationKind.calendarEvent,
           ownerId: a.eventId,
           title: a.title.isEmpty ? '(No title)' : a.title,
           body: '${AppStrings.reminderBody(
-            start: DateFormat.Hm().format(a.start),
+            start: hm.format(a.start),
             leadMinutes: a.alert.leadMinutes,
           )} · ${a.calendarName}',
           fireAt: a.fireAt,
           rings: a.alert.rings,
           soundPath: a.alert.sound,
         ),
+      if (a.alert.endEnabled && a.endFireAt.isAfter(now))
+        ScheduledNotification(
+          kind: ScheduledNotificationKind.calendarEventEnd,
+          ownerId: a.eventId,
+          title: a.title.isEmpty ? '(No title)' : a.title,
+          body: '${AppStrings.reminderEndBody(
+            end: hm.format(a.end),
+            leadMinutes: a.alert.endLeadMinutes,
+          )} · ${a.calendarName}',
+          fireAt: a.endFireAt,
+          rings: a.alert.rings,
+          soundPath: a.alert.sound,
+        ),
+    ],
   ];
 }
 
@@ -106,10 +132,15 @@ List<ScheduledNotification> calendarEventNotifications(
 /// among the days read: an event outside them cannot be told from one that
 /// was deleted, and a meeting must not be silenced on a guess.
 bool? calendarEventStillExists(CalendarAlerts state, RingerPayload payload) {
-  if (payload.kind != ScheduledNotificationKind.calendarEvent) return null;
+  final atEnd = payload.kind == ScheduledNotificationKind.calendarEventEnd;
+  if (payload.kind != ScheduledNotificationKind.calendarEvent && !atEnd) {
+    return null;
+  }
   if (!state.ready) return null;
   for (final a in state.alerts) {
-    if (a.eventId == payload.ownerId) return a.alert.enabled;
+    if (a.eventId == payload.ownerId) {
+      return atEnd ? a.alert.endEnabled : a.alert.enabled;
+    }
   }
   final from = state.from;
   final to = state.to;

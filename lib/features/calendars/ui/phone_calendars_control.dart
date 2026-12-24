@@ -162,11 +162,20 @@ class PhoneCalendarsControl extends StatelessWidget {
   );
 }
 
-/// "Rings 10 minutes before", "Notifies at start", "No reminder".
+/// "Rings 10 minutes before", "Notifies at start and at end",
+/// "Notifies 5 minutes before the end", "No reminder".
 String alertSummary(EventAlert alert) {
-  if (!alert.enabled) return 'No reminder';
-  final lead = AppStrings.reminderLeadLabel(alert.leadMinutes).toLowerCase();
-  return '${alert.rings ? 'Rings' : 'Notifies'} $lead';
+  if (!alert.anyOn) return 'No reminder';
+  final parts = [
+    if (alert.enabled)
+      AppStrings.reminderLeadLabel(alert.leadMinutes).toLowerCase(),
+    if (alert.endEnabled)
+      alert.endLeadMinutes == 0
+          ? 'at end'
+          : '${AppStrings.reminderLeadLabel(alert.endLeadMinutes).toLowerCase()} '
+              'the end',
+  ];
+  return '${alert.rings ? 'Rings' : 'Notifies'} ${parts.join(' and ')}';
 }
 
 /// One calendar: shown or not, and the reminder its events get by default.
@@ -204,7 +213,7 @@ class _CalendarRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: alert.enabled
+                    color: alert.anyOn
                         ? AppColors.accentText
                         : AppColors.textSecondary,
                     fontSize: 12,
@@ -219,14 +228,13 @@ class _CalendarRow extends StatelessWidget {
             tooltip: 'Reminder for ${calendar.name} events',
             onPressed: () => _editAlert(context),
             icon: Icon(
-              alert.enabled
+              alert.anyOn
                   ? (alert.rings
                       ? Icons.alarm_rounded
                       : Icons.notifications_active_rounded)
                   : Icons.notifications_none_rounded,
-              color: alert.enabled
-                  ? AppColors.accentText
-                  : AppColors.textSecondary,
+              color:
+                  alert.anyOn ? AppColors.accentText : AppColors.textSecondary,
             ),
           ),
         Semantics(

@@ -65,6 +65,10 @@ class ScheduleCalendarEvent {
   bool canAlert(DateTime now, {required int leadMinutes}) =>
       !allDay && start.subtract(Duration(minutes: leadMinutes)).isAfter(now);
 
+  /// The same for an alert before it ends.
+  bool canAlertEnd(DateTime now, {required int leadMinutes}) =>
+      !allDay && end.subtract(Duration(minutes: leadMinutes)).isAfter(now);
+
   @override
   bool operator ==(Object other) =>
       other is ScheduleCalendarEvent &&

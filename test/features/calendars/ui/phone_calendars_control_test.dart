@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:chronosky/domain/reminder_style.dart';
+import 'package:chronosky/domain/event_alert.dart';
 import 'package:provider/provider.dart';
 
 import 'package:chronosky/core/logger.dart';
@@ -86,5 +88,30 @@ void main() {
     );
     expect(find.textContaining('Android and iPhone'), findsOneWidget);
     expect(find.byKey(const Key('calendars-connect')), findsNothing);
+  });
+
+  test('a calendar default reads as one line', () {
+    expect(alertSummary(EventAlert.off), 'No reminder');
+    expect(
+      alertSummary(const EventAlert(enabled: true, leadMinutes: 10)),
+      'Notifies 10 minutes before',
+    );
+    expect(
+      alertSummary(
+        const EventAlert(
+          enabled: true,
+          leadMinutes: 0,
+          endEnabled: true,
+          style: ReminderStyle.ring,
+        ),
+      ),
+      'Rings at start and at end',
+    );
+    expect(
+      alertSummary(
+        const EventAlert(enabled: false, endEnabled: true, endLeadMinutes: 5),
+      ),
+      'Notifies 5 minutes before the end',
+    );
   });
 }
