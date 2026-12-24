@@ -45,6 +45,7 @@ dependencies:
   # not (ADR 0017). Android and iOS only; elsewhere they are notifications.
   alarm: ^5.15.0
   device_calendar_plus: ^0.12.0
+  workmanager: ^0.10.11
 dev_dependencies:
   flutter_test:
     sdk: flutter

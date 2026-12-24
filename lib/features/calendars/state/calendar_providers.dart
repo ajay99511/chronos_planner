@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/features/calendars/services/calendar_background_refresh.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
 import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
 import 'package:chronosky/features/schedule/ui/calendar_events.dart';
@@ -20,6 +21,7 @@ List<SingleChildWidget> calendarProviders({
   required DeviceCalendars device,
   required Logger logger,
   PreferenceRepository? prefRepo,
+  CalendarBackgroundRefresh background = const NoCalendarBackgroundRefresh(),
 }) =>
     [
       // Off until the user turns it on in Profile; loading only reads the
@@ -30,6 +32,7 @@ List<SingleChildWidget> calendarProviders({
             device: device,
             prefRepo: prefRepo,
             logger: logger,
+            background: background,
           );
           unawaited(calendars.load());
           return calendars;

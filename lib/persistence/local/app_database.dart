@@ -104,6 +104,11 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase._() : super(openConnection());
 
+  /// A connection of its own, for a background job's isolate, which cannot
+  /// share the app's and closes this one when it is done. Not [instance],
+  /// which would hand a later job in the same engine a closed database.
+  AppDatabase.separateConnection() : super(openConnection());
+
   @visibleForTesting
   AppDatabase.forTesting(DatabaseConnection super.connection);
 
@@ -513,8 +518,8 @@ class AppDatabase extends _$AppDatabase {
             final ptCols = await getColumnNames('plan_templates');
             if (ptCols.contains('active_days')) {
               final templates = await customSelect(
-                      'SELECT id, active_days FROM plan_templates',)
-                  .get();
+                'SELECT id, active_days FROM plan_templates',
+              ).get();
               for (final row in templates) {
                 final id = row.read<String>('id');
                 final activeDaysStr = row.read<String>('active_days');
@@ -572,19 +577,23 @@ class AppDatabase extends _$AppDatabase {
 
             if (!todoColNames.contains('item_type')) {
               await customStatement(
-                  "ALTER TABLE todo_items ADD COLUMN item_type TEXT NOT NULL DEFAULT 'note'",);
+                "ALTER TABLE todo_items ADD COLUMN item_type TEXT NOT NULL DEFAULT 'note'",
+              );
             }
             if (!todoColNames.contains('duration_minutes')) {
               await customStatement(
-                  'ALTER TABLE todo_items ADD COLUMN duration_minutes INTEGER NOT NULL DEFAULT 0',);
+                'ALTER TABLE todo_items ADD COLUMN duration_minutes INTEGER NOT NULL DEFAULT 0',
+              );
             }
             if (!todoColNames.contains('checklist_json')) {
               await customStatement(
-                  "ALTER TABLE todo_items ADD COLUMN checklist_json TEXT NOT NULL DEFAULT ''",);
+                "ALTER TABLE todo_items ADD COLUMN checklist_json TEXT NOT NULL DEFAULT ''",
+              );
             }
             if (!todoColNames.contains('audio_file_path')) {
               await customStatement(
-                  "ALTER TABLE todo_items ADD COLUMN audio_file_path TEXT NOT NULL DEFAULT ''",);
+                "ALTER TABLE todo_items ADD COLUMN audio_file_path TEXT NOT NULL DEFAULT ''",
+              );
             }
           }
           if (from < 6) {
@@ -653,17 +662,17 @@ class AppDatabase extends _$AppDatabase {
               );
 
               await customStatement(
-              'UPDATE tasks SET day_plan_id = ('
-              '  SELECT dp_keep.id FROM day_plans dp_keep'
-              '  WHERE dp_keep.date = ('
-              '    SELECT dp.date FROM day_plans dp WHERE dp.id = tasks.day_plan_id'
-              '  )'
-              '  ORDER BY dp_keep.rowid LIMIT 1'
-              ') WHERE day_plan_id IN ('
-              '  SELECT id FROM day_plans WHERE rowid NOT IN ('
-              '    SELECT MIN(rowid) FROM day_plans GROUP BY date'
-              '  )'
-              ')',
+                'UPDATE tasks SET day_plan_id = ('
+                '  SELECT dp_keep.id FROM day_plans dp_keep'
+                '  WHERE dp_keep.date = ('
+                '    SELECT dp.date FROM day_plans dp WHERE dp.id = tasks.day_plan_id'
+                '  )'
+                '  ORDER BY dp_keep.rowid LIMIT 1'
+                ') WHERE day_plan_id IN ('
+                '  SELECT id FROM day_plans WHERE rowid NOT IN ('
+                '    SELECT MIN(rowid) FROM day_plans GROUP BY date'
+                '  )'
+                ')',
               );
 
               // Fail closed: refuse to delete rows that still own tasks

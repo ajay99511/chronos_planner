@@ -7,6 +7,7 @@ import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
 import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/design_system/app_notices.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
+import 'package:chronosky/features/notifications/services/notification_source.dart';
 import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notifier.dart';
@@ -819,6 +820,75 @@ void main() {
       await pumpEventQueue();
 
       expect(ringer.syncCount, before);
+    });
+  });
+
+  group('one-shot sync (autoSync: false)', () {
+    ScheduledNotification item(String id) => ScheduledNotification(
+          kind: ScheduledNotificationKind.calendarEvent,
+          ownerId: id,
+          title: id,
+          body: '',
+          fireAt: DateTime.now().add(const Duration(hours: 2)),
+        );
+
+    NotificationSource source(String name, StreamController<String> c) =>
+        StreamNotificationSource<String>(
+          name: name,
+          watch: () => c.stream,
+          project: (value, _) => value.isEmpty ? const [] : [item(value)],
+          initial: '',
+        );
+
+    test('syncs once, only after every source has delivered', () async {
+      final a = StreamController<String>.broadcast();
+      final b = StreamController<String>.broadcast();
+      addTearDown(a.close);
+      addTearDown(b.close);
+      final notifier = _FakeNotifier();
+      final coordinator = NotificationCoordinator(
+        sources: [source('a', a), source('b', b)],
+        logger: const NoOpLogger(),
+        notifier: notifier,
+        autoSync: false,
+      );
+      addTearDown(coordinator.dispose);
+
+      final done = coordinator.syncWhenAllHeard();
+      a.add('first');
+      await pumpEventQueue();
+      expect(notifier.syncCount, 0, reason: 'b has not spoken yet');
+
+      b.add('second');
+      expect(await done, isTrue);
+      expect(notifier.syncCount, 1);
+      expect(
+        notifier.lastSynced.map((n) => n.ownerId),
+        unorderedEquals(['first', 'second']),
+      );
+    });
+
+    test('a silent source means no sync at all', () async {
+      final a = StreamController<String>.broadcast();
+      final b = StreamController<String>.broadcast();
+      addTearDown(a.close);
+      addTearDown(b.close);
+      final notifier = _FakeNotifier();
+      final coordinator = NotificationCoordinator(
+        sources: [source('a', a), source('b', b)],
+        logger: const NoOpLogger(),
+        notifier: notifier,
+        autoSync: false,
+      );
+      addTearDown(coordinator.dispose);
+
+      final done = coordinator.syncWhenAllHeard(
+        timeout: const Duration(milliseconds: 20),
+      );
+      a.add('first');
+
+      expect(await done, isFalse);
+      expect(notifier.syncCount, 0);
     });
   });
 }

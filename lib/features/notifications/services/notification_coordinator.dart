@@ -40,7 +40,9 @@ class NotificationCoordinator extends ChangeNotifier {
     AlarmRinger? ringer,
     ValueListenable<String>? defaultRingSound,
     Duration retryBaseDelay = const Duration(seconds: 1),
+    bool autoSync = true,
   })  : _sources = List.unmodifiable(sources),
+        _autoSync = autoSync,
         _logger = logger,
         _prefRepo = prefRepo,
         _notifier = notifier ?? const NoOpScheduledNotifier(),
@@ -49,8 +51,22 @@ class NotificationCoordinator extends ChangeNotifier {
         _retryBaseDelay = retryBaseDelay {
     _subscribe();
     defaultRingSound?.addListener(_onDefaultRingSoundChanged);
-    unawaited(_loadReminderTone());
+    _toneLoaded = _loadReminderTone();
   }
+
+  /// Whether every change re-syncs at once, as the running app needs.
+  ///
+  /// Off for a one-shot run with no screen (the background refresh), which
+  /// syncs once with [syncWhenAllHeard] instead: a sync after only the first
+  /// source has delivered would hand the OS a schedule missing the rest, and
+  /// a run that is cut short there would leave it that way.
+  final bool _autoSync;
+
+  late final Future<void> _toneLoaded;
+
+  /// The sources that have delivered at least once since [_subscribe].
+  final Set<NotificationSource> _heard = {};
+  Completer<void>? _allHeard;
 
   /// Everything that contributes to the schedule, in no particular order:
   /// the projection is sorted by time before the cap is applied.
@@ -154,7 +170,35 @@ class NotificationCoordinator extends ChangeNotifier {
     if (tone == _reminderTone) return;
     _reminderTone = tone;
     notifyListeners();
+    if (_autoSync) await _sync();
+  }
+
+  /// Waits until every source has delivered once and the reminder tone is
+  /// read, then hands the OS the whole schedule, once. Returns false, having
+  /// changed nothing, if a source stays silent past [timeout]: an
+  /// incomplete schedule would cancel what that source had armed.
+  ///
+  /// For a coordinator built with `autoSync: false`.
+  Future<bool> syncWhenAllHeard({
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    if (_heard.length < _sources.length) {
+      final waiting = _allHeard ??= Completer<void>();
+      try {
+        await waiting.future.timeout(timeout);
+      } on TimeoutException {
+        final silent = [
+          for (final s in _sources)
+            if (!_heard.contains(s)) s.name,
+        ];
+        _logger.warning('Not syncing: no word from ${silent.join(', ')}');
+        return false;
+      }
+    }
+    await _toneLoaded;
+    if (_disposed) return false;
     await _sync();
+    return true;
   }
 
   /// Changes the reminder sound, persists it, and re-syncs.
@@ -214,7 +258,12 @@ class NotificationCoordinator extends ChangeNotifier {
           onChange: () {
             if (_disposed) return;
             _retryAttempt = 0;
-            unawaited(_sync());
+            _heard.add(source);
+            if (_heard.length == _sources.length) {
+              final waiting = _allHeard;
+              if (waiting != null && !waiting.isCompleted) waiting.complete();
+            }
+            if (_autoSync) unawaited(_sync());
           },
           onError: (Object e) => _handleStreamError(source.name, e),
         ),
@@ -348,7 +397,7 @@ class NotificationCoordinator extends ChangeNotifier {
   }
 
   void _onDefaultRingSoundChanged() {
-    if (_disposed) return;
+    if (_disposed || !_autoSync) return;
     unawaited(_sync());
   }
 

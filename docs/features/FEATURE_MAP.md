@@ -11,7 +11,7 @@ What the app does, where each capability lives, and how capabilities depend on e
 flowchart LR
   subgraph plan["Plan the week"]
     schedule["Rolling-week schedule<br/><small>24 files · 13 tests</small>"]
-    calendars["Phone calendars on the schedule<br/><small>5 files · 4 tests</small>"]
+    calendars["Phone calendars on the schedule<br/><small>6 files · 4 tests</small>"]
     work_plans["WorkPlans (templates)<br/><small>7 files · 4 tests</small>"]
   end
   subgraph act["Get it done"]
@@ -35,7 +35,7 @@ flowchart LR
     demo_data["Sample content<br/><small>2 files · 3 tests</small>"]
   end
   subgraph foundation["Foundation"]
-    app_shell["App shell #amp; composition<br/><small>4 files · 5 tests</small>"]
+    app_shell["App shell #amp; composition<br/><small>6 files · 6 tests</small>"]
     persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
     core["Core utilities<br/><small>2 files · 2 tests</small>"]
     design_system["Design system #amp; accessibility<br/><small>8 files · 10 tests</small>"]
@@ -185,10 +185,11 @@ Shows events from the calendars on the phone -- including every Google account a
 - **Depends on:** [`schedule`](#schedule), [`notifications`](#notifications)
 - **Used by:** [`settings`](#settings)
 - **Decisions:** [0020](../../docs/decisions/0020-phone-calendars-not-google-sign-in.md)
-- **Risk:** The phone's Calendar Provider / EventKit only; nothing signs in to Google, so an account not added to the phone cannot show. Reading is platform wiring (device_calendar_plus, pre-1.0, behind the DeviceCalendars seam) that only a device can verify: two Google accounts, a revoked permission, all-day and multi-day events, and a time-zone change. Alerts are armed from the last read: an event added, moved or deleted in another app is not reflected until Chronos is opened again (a deleted event's snooze is silenced once re-read).
+- **Risk:** The phone's Calendar Provider / EventKit only; nothing signs in to Google, so an account not added to the phone cannot show. Reading is platform wiring (device_calendar_plus, pre-1.0, behind the DeviceCalendars seam) that only a device can verify: two Google accounts, a revoked permission, all-day and multi-day events, and a time-zone change. Alerts are armed from the last read; on Android a WorkManager job (scheduled only while a calendar reminder is on) re-reads about hourly while Chronos is closed and re-arms the whole schedule -- unverified on a device. iOS waits for the next launch.
 
-<details><summary>5 source · 4 test · 2 asset files</summary>
+<details><summary>6 source · 4 test · 2 asset files</summary>
 
+- [`lib/features/calendars/services/calendar_background_refresh.dart`](../../lib/features/calendars/services/calendar_background_refresh.dart)
 - [`lib/features/calendars/services/calendar_event_alerts.dart`](../../lib/features/calendars/services/calendar_event_alerts.dart)
 - [`lib/features/calendars/services/device_calendars.dart`](../../lib/features/calendars/services/device_calendars.dart)
 - [`lib/features/calendars/state/calendar_providers.dart`](../../lib/features/calendars/state/calendar_providers.dart)
@@ -543,16 +544,19 @@ Three each of sample notes, timers, alarms and checklists alongside the starter 
 
 `app-shell` · Foundation · shell · **stable**
 
-Boots the app, wires repositories, services and providers together, and hosts navigation (sidebar / bottom bar from one tab list), the alarm ringing overlay and the focus-mode toggle.
+Boots the app, wires repositories, services and providers together, and hosts navigation (sidebar / bottom bar from one tab list), the alarm ringing overlay and the focus-mode toggle. Also the Android background job that re-reads phone calendars while the app is closed and re-arms the whole notification schedule from the one shared list of sources (ADR 0020).
 
 - **Decisions:** [0003](../../docs/decisions/0003-database-singleton-and-composition-seam.md)
 
-<details><summary>4 source · 5 test files</summary>
+<details><summary>6 source · 6 test files</summary>
 
+- [`lib/app/background_refresh.dart`](../../lib/app/background_refresh.dart)
 - [`lib/app/feature_tabs.dart`](../../lib/app/feature_tabs.dart)
 - [`lib/app/home_screen.dart`](../../lib/app/home_screen.dart)
+- [`lib/app/notification_sources.dart`](../../lib/app/notification_sources.dart)
 - [`lib/app/startup_failure_app.dart`](../../lib/app/startup_failure_app.dart)
 - [`lib/main.dart`](../../lib/main.dart)
+- 🧪 [`test/app/background_refresh_test.dart`](../../test/app/background_refresh_test.dart)
 - 🧪 [`test/app/bootstrap_test.dart`](../../test/app/bootstrap_test.dart)
 - 🧪 [`test/app/feature_tabs_test.dart`](../../test/app/feature_tabs_test.dart)
 - 🧪 [`test/app/navigation_contrast_test.dart`](../../test/app/navigation_contrast_test.dart)
@@ -713,8 +717,10 @@ Every source file under `lib/` and the feature(s) it belongs to.
 
 | File | Feature |
 |---|---|
+| [`lib/app/background_refresh.dart`](../../lib/app/background_refresh.dart) | [`app-shell`](#app-shell) |
 | [`lib/app/feature_tabs.dart`](../../lib/app/feature_tabs.dart) | [`app-shell`](#app-shell) |
 | [`lib/app/home_screen.dart`](../../lib/app/home_screen.dart) | [`app-shell`](#app-shell) |
+| [`lib/app/notification_sources.dart`](../../lib/app/notification_sources.dart) | [`app-shell`](#app-shell) |
 | [`lib/app/startup_failure_app.dart`](../../lib/app/startup_failure_app.dart) | [`app-shell`](#app-shell) |
 | [`lib/core/logger.dart`](../../lib/core/logger.dart) | [`core`](#core) |
 | [`lib/core/result.dart`](../../lib/core/result.dart) | [`core`](#core) |
@@ -747,6 +753,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/analytics/ui/analytics_view.dart`](../../lib/features/analytics/ui/analytics_view.dart) | [`analytics`](#analytics) |
 | [`lib/features/analytics/ui/insights_screen.dart`](../../lib/features/analytics/ui/insights_screen.dart) | [`analytics`](#analytics) |
 | [`lib/features/analytics/ui/insights_summary_card.dart`](../../lib/features/analytics/ui/insights_summary_card.dart) | [`analytics`](#analytics) |
+| [`lib/features/calendars/services/calendar_background_refresh.dart`](../../lib/features/calendars/services/calendar_background_refresh.dart) | [`calendars`](#calendars) |
 | [`lib/features/calendars/services/calendar_event_alerts.dart`](../../lib/features/calendars/services/calendar_event_alerts.dart) | [`calendars`](#calendars) |
 | [`lib/features/calendars/services/device_calendars.dart`](../../lib/features/calendars/services/device_calendars.dart) | [`calendars`](#calendars) |
 | [`lib/features/calendars/state/calendar_providers.dart`](../../lib/features/calendars/state/calendar_providers.dart) | [`calendars`](#calendars) |

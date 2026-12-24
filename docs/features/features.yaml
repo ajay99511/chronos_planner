@@ -100,9 +100,10 @@ features:
       platform wiring (device_calendar_plus, pre-1.0, behind the
       DeviceCalendars seam) that only a device can verify: two Google
       accounts, a revoked permission, all-day and multi-day events, and a
-      time-zone change. Alerts are armed from the last read: an event added,
-      moved or deleted in another app is not reflected until Chronos is
-      opened again (a deleted event's snooze is silenced once re-read).
+      time-zone change. Alerts are armed from the last read; on Android a
+      WorkManager job (scheduled only while a calendar reminder is on)
+      re-reads about hourly while Chronos is closed and re-arms the whole
+      schedule -- unverified on a device. iOS waits for the next launch.
 
   - id: work-plans
     name: WorkPlans (templates)
@@ -405,7 +406,10 @@ features:
     summary: >
       Boots the app, wires repositories, services and providers together,
       and hosts navigation (sidebar / bottom bar from one tab list), the
-      alarm ringing overlay and the focus-mode toggle.
+      alarm ringing overlay and the focus-mode toggle. Also the Android
+      background job that re-reads phone calendars while the app is closed
+      and re-arms the whole notification schedule from the one shared list
+      of sources (ADR 0020).
     files:
       - lib/main.dart
       - lib/app/**

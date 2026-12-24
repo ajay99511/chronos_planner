@@ -13,7 +13,9 @@ import 'package:chronosky/features/alarms/services/alarm_scheduler_service.dart'
 import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
 import 'package:chronosky/features/alarm_audio/state/default_ring_sound.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
-import 'package:chronosky/features/calendars/services/calendar_event_alerts.dart';
+import 'package:chronosky/app/background_refresh.dart';
+import 'package:chronosky/app/notification_sources.dart';
+import 'package:chronosky/features/calendars/services/calendar_background_refresh.dart';
 import 'package:chronosky/features/calendars/state/calendar_providers.dart';
 import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
 import 'package:chronosky/features/diagnostics/services/diagnostics_log.dart';
@@ -23,10 +25,7 @@ import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/features/purchases/services/receipt_capture.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
 import 'package:chronosky/features/notifications/services/package_alarm_ringer.dart';
-import 'package:chronosky/features/purchases/services/purchase_reminders.dart';
 import 'package:chronosky/features/purchases/services/purchase_schedule_deadlines.dart';
-import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
-import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/design_system/app_notices.dart';
 import 'package:chronosky/design_system/section_error_view.dart';
@@ -215,6 +214,12 @@ void main() async {
   // over the lock screen, the ringing alarm is already known and the alarm
   // screen shows at once. A failure is logged, not fatal: the app still runs,
   // and the coordinator logs every arm that fails.
+  // Re-reads phone calendars while Chronos is closed, when a calendar
+  // reminder is set (Android; ADR 0020). Never fatal.
+  final calendarRefresh = await WorkmanagerCalendarRefresh.forThisPlatform(
+    logger,
+  );
+
   final ringer = PackageAlarmRinger(logger);
   try {
     await ringer.initialise();
@@ -258,6 +263,7 @@ void main() async {
       defaultRingSound: defaultRingSound,
       diagnostics: diagnostics,
       ringer: ringer,
+      calendarRefresh: calendarRefresh,
       logger: logger,
     ),
   );
@@ -348,6 +354,7 @@ class MyApp extends StatelessWidget {
   final DefaultRingSound defaultRingSound;
   final DiagnosticsLog diagnostics;
   final AlarmRinger ringer;
+  final CalendarBackgroundRefresh calendarRefresh;
   final Logger logger;
 
   const MyApp({
@@ -361,6 +368,7 @@ class MyApp extends StatelessWidget {
     required this.defaultRingSound,
     required this.diagnostics,
     required this.ringer,
+    this.calendarRefresh = const NoCalendarBackgroundRefresh(),
     required this.logger,
   });
 
@@ -382,6 +390,7 @@ class MyApp extends StatelessWidget {
           device: PluginDeviceCalendars.forThisPlatform(),
           prefRepo: prefRepo,
           logger: logger,
+          background: calendarRefresh,
         ),
         // Camera, photo and PDF receipt reading for the Receipts tab. Created
         // here because it is platform wiring: the feature sees only the
@@ -437,16 +446,13 @@ class MyApp extends StatelessWidget {
           // stays correct with one caller. Sources are assembled here, the one
           // place allowed to import every feature.
           create: (context) => NotificationCoordinator(
-            sources: [
-              alarmNotificationSource(todoRepo),
-              timerNotificationSource(todoRepo),
-              taskReminderSource(scheduleRepo),
-              purchaseNotificationSource(purchaseRepo),
-              // Phone-calendar events set to remind or ring (ADR 0020).
-              calendarEventSource(
-                context.read<PhoneCalendarsProvider>().watchAlerts,
-              ),
-            ],
+            // The same list the background refresh builds (ADR 0020).
+            sources: appNotificationSources(
+              todoRepo: todoRepo,
+              scheduleRepo: scheduleRepo,
+              purchaseRepo: purchaseRepo,
+              calendars: context.read<PhoneCalendarsProvider>(),
+            ),
             prefRepo: prefRepo,
             logger: logger,
             notifier: LocalScheduledNotifier(logger),

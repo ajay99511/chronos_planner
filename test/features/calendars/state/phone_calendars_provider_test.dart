@@ -6,6 +6,7 @@ import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/domain/event_alert.dart';
 import 'package:chronosky/domain/reminder_style.dart';
+import 'package:chronosky/features/calendars/services/calendar_background_refresh.dart';
 import 'package:chronosky/features/calendars/services/calendar_event_alerts.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
 import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
@@ -14,6 +15,16 @@ import 'package:chronosky/features/schedule/ui/calendar_events.dart';
 import '../../../helpers/fake_device_calendars.dart';
 import '../../../helpers/mocks.dart';
 import '../../../helpers/notice_host.dart';
+
+class _Background implements CalendarBackgroundRefresh {
+  final List<String> calls = [];
+
+  @override
+  Future<void> start() async => calls.add('start');
+
+  @override
+  Future<void> stop() async => calls.add('stop');
+}
 
 void main() {
   // Two Google accounts on one phone, one hidden calendar.
@@ -374,6 +385,64 @@ void main() {
       await calendars.disconnect();
 
       expect(calendars.alerts.ready, isFalse);
+    });
+  });
+
+  group('background refresh', () {
+    const ring10 = EventAlert(enabled: true, style: ReminderStyle.ring);
+
+    PhoneCalendarsProvider withBackground(_Background background) {
+      final p = PhoneCalendarsProvider(
+        device: phone,
+        prefRepo: prefs,
+        logger: const NoOpLogger(),
+        clock: () => now,
+        background: background,
+      );
+      addTearDown(p.dispose);
+      return p;
+    }
+
+    test('runs only while some calendar reminder is set', () async {
+      final background = _Background();
+      final calendars = withBackground(background);
+      await calendars.load();
+      await calendars.connect();
+      expect(background.calls, ['stop'], reason: 'nothing to remind of yet');
+
+      await calendars.setCalendarAlert(work, ring10);
+      expect(background.calls.last, 'start');
+
+      await calendars.setCalendarAlert(work, EventAlert.off);
+      expect(background.calls.last, 'stop');
+
+      await calendars.setEventAlert('dinner', ring10);
+      expect(background.calls.last, 'start');
+      expect(background.calls, ['stop', 'start', 'stop', 'start']);
+    });
+
+    test('stops when calendars are turned off', () async {
+      final background = _Background();
+      final calendars = withBackground(background);
+      await calendars.load();
+      await calendars.connect();
+      await calendars.setCalendarAlert(work, ring10);
+
+      await calendars.disconnect();
+
+      expect(background.calls.last, 'stop');
+    });
+
+    test('a saved reminder restarts it on launch', () async {
+      stored[PhoneCalendarsProvider.enabledPrefKey] = 'true';
+      stored[PhoneCalendarsProvider.calendarAlertsPrefKey] =
+          '{"w":{"on":true,"lead":10,"style":"ring"}}';
+      phone.current = CalendarAccess.granted;
+      final background = _Background();
+
+      await withBackground(background).load();
+
+      expect(background.calls, ['start']);
     });
   });
 

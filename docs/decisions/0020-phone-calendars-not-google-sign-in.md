@@ -102,3 +102,42 @@ under the deadline chips, and they are no longer "not reminded".
   screen is read too when it lies outside the usual window, through
   `ScheduleCalendarEvents.showRange`. Alerts stay on the window around
   today, whatever week is on screen.
+
+## Amendment "background refresh" (2026-12-23): re-read while closed
+
+The amendment above armed alerts from the last read, so an event added or
+moved in another app while Chronos was closed alerted late or not at all.
+Now, on Android, a WorkManager job re-reads the calendars about every hour
+(`workmanager`, `calendarRefreshEvery`) and re-arms.
+
+- **Only when it can matter.** The job is scheduled while calendars are on,
+  readable, and at least one calendar or event has a reminder on
+  (`PhoneCalendarsProvider.alertsWanted`); otherwise it is cancelled.
+  Decided in the calendars feature, run by the app shell, through
+  `CalendarBackgroundRefresh`.
+- **The whole schedule, all or nothing.** A sync replaces the entire OS
+  schedule, so the job builds every source (alarms, timers, task
+  reminders, purchase deadlines, calendar alerts) from the same list the
+  app uses (`appNotificationSources`). Its coordinator does not sync on
+  each source's first word (`autoSync: false`); it waits for all of them
+  and syncs once (`syncWhenAllHeard`). If any stays silent for 30 seconds
+  it changes nothing and asks WorkManager to retry: a partial schedule
+  would cancel what the silent source had armed.
+- **Its own database connection** (`AppDatabase.separateConnection`),
+  closed when the job ends; migrations are left to the app.
+- **The app may be open meanwhile.** The job then runs in another isolate
+  of the same process. No lock is taken: both build the same full schedule,
+  and whichever "cancel all, then arm all" finishes last leaves everything
+  armed. The app re-reads calendars on resume anyway.
+- **Not on iOS yet.** BGTaskScheduler needs an Info.plist identifier and
+  AppDelegate registration, and runs only when the system chooses; it is
+  left until iOS can be verified on a device. iOS keeps the behaviour of
+  the amendment above.
+- **Hourly is a ceiling, not a promise.** Android may run the job later
+  under Doze or battery saver. An event added less than an hour before its
+  reminder may still be missed while Chronos stays closed.
+- **Unverified here:** that the job runs with the app swiped away, reads
+  calendars from the background isolate, and arms rings through the alarm
+  plugin from there. Unit tests cover the job end to end over an in-memory
+  database with fake platform calls.
+

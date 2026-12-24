@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/design_system/app_notices.dart';
 import 'package:chronosky/domain/event_alert.dart';
+import 'package:chronosky/features/calendars/services/calendar_background_refresh.dart';
 import 'package:chronosky/features/calendars/services/calendar_event_alerts.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
 import 'package:chronosky/features/schedule/ui/calendar_events.dart';
@@ -24,10 +25,18 @@ class PhoneCalendarsProvider extends ChangeNotifier {
     required Logger logger,
     PreferenceRepository? prefRepo,
     DateTime Function()? clock,
+    CalendarBackgroundRefresh background = const NoCalendarBackgroundRefresh(),
   })  : _device = device,
         _logger = logger,
         _prefRepo = prefRepo,
-        _clock = clock ?? DateTime.now;
+        _clock = clock ?? DateTime.now,
+        _background = background;
+
+  final CalendarBackgroundRefresh _background;
+
+  /// Whether the background refresh was last asked to run; null before the
+  /// first decision, so the first one is always passed on.
+  bool? _backgroundOn;
 
   /// Whether the user turned calendars on. Off by default: reading someone's
   /// calendar is asked for, never assumed.
@@ -135,6 +144,33 @@ class PhoneCalendarsProvider extends ChangeNotifier {
     _loaded = true;
     notifyListeners();
     if (_enabled) await refresh();
+    _updateBackground();
+  }
+
+  /// Whether anything could alert: calendars on, readable, and a reminder
+  /// set on some calendar or event. Only then is a background refresh worth
+  /// the battery.
+  bool get alertsWanted =>
+      _enabled &&
+      _access == CalendarAccess.granted &&
+      (_calendarAlerts.values.any((a) => a.enabled) ||
+          _eventAlerts.values.any((o) => o.alert.enabled));
+
+  /// Starts or stops the background refresh when [alertsWanted] changes.
+  void _updateBackground() {
+    if (!_loaded || _disposed) return;
+    final wanted = alertsWanted;
+    if (wanted == _backgroundOn) return;
+    _backgroundOn = wanted;
+    unawaited(
+      (wanted ? _background.start() : _background.stop()).catchError(
+        (Object e, StackTrace stackTrace) => _logger.error(
+          'Could not ${wanted ? 'start' : 'stop'} the calendar refresh',
+          e,
+          stackTrace,
+        ),
+      ),
+    );
   }
 
   /// Asks for access if it can, then turns calendars on. Returns the access
@@ -170,6 +206,7 @@ class PhoneCalendarsProvider extends ChangeNotifier {
     _calendars = const [];
     _clearEvents();
     _error = null;
+    _updateBackground();
     notifyListeners();
     await _write(enabledPrefKey, 'false');
   }
@@ -218,6 +255,7 @@ class PhoneCalendarsProvider extends ChangeNotifier {
         // comes back if access does.
         _calendars = const [];
         _clearEvents();
+        _updateBackground();
         notifyListeners();
         return;
       }
@@ -290,6 +328,7 @@ class PhoneCalendarsProvider extends ChangeNotifier {
   /// Re-derives the days and the alerts from the events last read, after a
   /// read or a change of alert; no new read.
   void _rebuild() {
+    _updateBackground();
     final from = _readFrom;
     final to = _readTo;
     if (from == null || to == null) return;

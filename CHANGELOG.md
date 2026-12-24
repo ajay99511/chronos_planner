@@ -29,8 +29,9 @@ observable effect are left to the git history, which is where they belong.
   its reminder, and "Open in Calendar". Give a whole calendar a reminder in
   Profile → Calendars (bell icon) — notify or ring, 0–60 minutes before —
   or set one for a single event from its card. Reminders are off until you
-  turn them on. An event changed in another app is picked up the next time
-  you open Chronos.
+  turn them on. On Android, Chronos re-checks your calendars about every
+  hour while closed, once a calendar reminder is on, so an event added or
+  moved in Google Calendar still reminds you on time.
   Calendar reminders also appear in the Alarms list (under All and
   Reminders) for the next three weeks, with a switch to silence just that
   event.
