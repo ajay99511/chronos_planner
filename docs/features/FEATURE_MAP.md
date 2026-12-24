@@ -38,7 +38,7 @@ flowchart LR
     app_shell["App shell #amp; composition<br/><small>6 files · 6 tests</small>"]
     persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
     core["Core utilities<br/><small>2 files · 2 tests</small>"]
-    design_system["Design system #amp; accessibility<br/><small>8 files · 10 tests</small>"]
+    design_system["Design system #amp; accessibility<br/><small>8 files · 11 tests</small>"]
     domain["Domain vocabulary<br/><small>8 files · 6 tests</small>"]
     dev_tooling["Developer tooling<br/><small>0 files · 3 tests</small>"]
   end
@@ -637,7 +637,7 @@ Theme, motion (respects reduce-motion), glass and neo components, the user-facin
 
 - **Decisions:** [0007](../../docs/decisions/0007-i18n-seam-without-localisation.md), [0018](../../docs/decisions/0018-bundled-font-and-text-contrast-floor.md), [0019](../../docs/decisions/0019-feature-folders.md)
 
-<details><summary>8 source · 10 test · 8 asset files</summary>
+<details><summary>8 source · 11 test · 8 asset files</summary>
 
 - [`lib/design_system/app_notices.dart`](../../lib/design_system/app_notices.dart)
 - [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart)
@@ -657,6 +657,7 @@ Theme, motion (respects reduce-motion), glass and neo components, the user-facin
 - 🧪 [`test/design_system/section_error_view_test.dart`](../../test/design_system/section_error_view_test.dart)
 - 🧪 [`test/design_system/strings_test.dart`](../../test/design_system/strings_test.dart)
 - 🧪 [`test/design_system/text_scale_clamp_test.dart`](../../test/design_system/text_scale_clamp_test.dart)
+- 🧪 [`test/design_system/theme_contrast_test.dart`](../../test/design_system/theme_contrast_test.dart)
 - 📦 [`assets/fonts/Inter-Black.ttf`](../../assets/fonts/Inter-Black.ttf)
 - 📦 [`assets/fonts/Inter-Bold.ttf`](../../assets/fonts/Inter-Bold.ttf)
 - 📦 [`assets/fonts/Inter-ExtraBold.ttf`](../../assets/fonts/Inter-ExtraBold.ttf)

@@ -330,9 +330,7 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                     child: OutlinedButton.icon(
                       key: const Key('receipt-date'),
                       onPressed: _pickDate,
-                      // The theme's indigo is 2.8:1 here; text needs 4.5.
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.accentText,
                         minimumSize: const Size(0, 48),
                       ),
                       icon: const Icon(Icons.event_outlined),
@@ -430,9 +428,6 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       key: const Key('receipt-add-item'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.accentText,
-                      ),
                       onPressed: () =>
                           setState(() => _items.add(_DraftItem(name: ''))),
                       icon: const Icon(Icons.add_rounded),
@@ -482,8 +477,8 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                   FilledButton(
                     key: const Key('receipt-save'),
                     onPressed: _saving || chosenCount == 0 ? null : _save,
-                    // The theme's indigo fill drew its label in black at
-                    // 2.8:1; the app's action colour is 10.9:1.
+                    // The app's main-action colour, as on every sheet's
+                    // main button.
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.action,
                       foregroundColor: AppColors.onAction,

@@ -40,8 +40,9 @@ class AppColors {
   /// Fill for a sheet's main action ("Save changes", "Create task").
   ///
   /// A light sky blue that stands out from the dark indigo panels around it,
-  /// drawn with [onAction] text (10.9:1). An indigo fill left the label in
-  /// the theme's indigo primary, so the button read as an empty bar.
+  /// drawn with [onAction] text (10.9:1). An indigo fill once left the label
+  /// in the theme's then-indigo primary, so the button read as an empty
+  /// bar.
   static const Color action = Color(0xFF7DD3FC);
   static const Color onAction = background;
 
@@ -426,15 +427,48 @@ class AppTheme {
     });
   }
 
+  /// The colours Material's own widgets draw with, chosen so that every
+  /// default meets WCAG AA without each screen having to override it
+  /// (ADR 0018 amendment, 2026-12-24).
+  ///
+  /// Material draws `primary` as **text and outlines** — text and outlined
+  /// buttons, dialog and date-picker buttons, a focused field's label and
+  /// border, checkboxes, radios, progress — and `onPrimary` on a `primary`
+  /// fill. With [AppColors.neonBlue] as primary those measured 2.3–2.8:1,
+  /// and black on it 3.3:1. As in Material's own dark schemes, primary is
+  /// the light tone ([AppColors.accentText], 6.0:1 on the background) with
+  /// dark text on it, and the vivid indigo moves to `primaryContainer`, the
+  /// role Material fills with (a FAB, a time picker's selected hour), with
+  /// white on it.
+  ///
+  /// Snack bars default to the slate the app's own snack bars already used,
+  /// instead of Material's white `inverseSurface`, with their action in
+  /// [AppColors.action]: on slate the default action colour measured 2.0:1,
+  /// which made "Undo" all but invisible.
   static ThemeData get dark => ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AppColors.background,
         fontFamily: AppTextStyles.fontFamily,
         colorScheme: const ColorScheme.dark(
-          primary: AppColors.neonBlue,
+          primary: AppColors.accentText,
+          onPrimary: AppColors.background,
+          primaryContainer: AppColors.neonBlue,
+          onPrimaryContainer: Colors.white,
           secondary: AppColors.neonPurple,
           surface: AppColors.surface,
+          inverseSurface: AppColors.surfaceLight,
+          onInverseSurface: AppColors.textPrimary,
+          inversePrimary: AppColors.action,
+        ),
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: AppColors.surfaceLight,
+          actionTextColor: AppColors.action,
+          contentTextStyle: TextStyle(
+            fontFamily: AppTextStyles.fontFamily,
+            fontSize: 14,
+            color: AppColors.textPrimary,
+          ),
         ),
       );
 }

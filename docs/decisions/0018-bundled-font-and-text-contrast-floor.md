@@ -59,3 +59,45 @@ choices; one named tier (`textTertiary`, `#8B98AD`, 6.1:1 on the background,
   contrast and may use other dim colours.
 - Inter's licence is registered with `LicenseRegistry` at startup
   (`AppTheme.registerFontLicenses`), as the OFL requires.
+
+## Amendment (2026-12-24): the theme's own colours meet the floor
+
+**Context.** The floor above covered text the app styles itself. Material's
+own widgets take their colours from the theme, whose `primary` was the
+vivid indigo `neonBlue`. Material draws `primary` as text and outlines (text
+and outlined buttons, dialog and date-picker buttons, a focused field's label
+and border, checkboxes, radios, progress) and `onPrimary` on a `primary`
+fill. Measured: indigo text 2.84:1 on the background and 2.33:1 on surfaces
+and dialogs; black on indigo (filled buttons, the selected day) 3.34:1; and
+the snack-bar action, on the slate fill most snack bars set, 2.03:1, so
+"Undo" was nearly invisible. Screens fixed their own buttons one at a time,
+and each screen that did not shipped unreadable controls.
+
+**Decision.** Follow Material's dark-scheme convention: `primary` is the light
+tone `accentText` (5.98:1 on the background, 4.90:1 on surfaces) with
+`onPrimary` the dark background (5.98:1). The vivid indigo moves to
+`primaryContainer`, the role Material fills with (FABs, a time picker's
+selected hour), with white on it (6.29:1). Snack bars default to the slate
+`surfaceLight` with `textPrimary` content and an `action` (sky blue) action
+(6.21:1), instead of Material's white `inverseSurface`.
+
+**Alternatives.** *Keep overriding per screen*: it had already failed, and
+new screens would fail the same way. *Give each button type its own theme*
+(`textButtonTheme` and the rest): it fixes buttons but leaves the date
+picker, focused fields, checkboxes and snack bars, which also draw
+`primary`.
+
+**Consequences.**
+- Filled buttons that keep the default are light indigo with dark text, not
+  deep indigo with black text. The app's sky-blue main-action buttons and
+  `NeoButton`'s gradient are unchanged, because they set their own colours.
+- Switches, checkboxes, progress bars and the text cursor draw in the light
+  indigo.
+- Every snack bar is slate. Those that never set a background used to be
+  white.
+- Overrides that only re-applied `accentText` were removed, because the
+  theme now draws that colour.
+- `test/design_system/theme_contrast_test.dart` checks the colours real
+  widgets render: four button types on two backgrounds, both kinds of snack
+  bar, the date picker, and the theme roles. It failed 12 of 13 checks on
+  the old theme.

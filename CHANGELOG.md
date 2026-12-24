@@ -274,6 +274,13 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **Readable buttons and "Undo" everywhere.** The theme's default button,
+  dialog, date-picker and field-label colours measured 2.3–3.3:1, and the
+  "Undo" on most snack bars 2.0:1. They now all meet WCAG AA, whatever the
+  screen. Filled buttons that use the default are a lighter indigo with
+  dark text. Snack bars are the app's slate everywhere; some used to be
+  white.
+
 - **Receipts: buttons readable on the review and paste screens.** "Bought
   or delivered", "Add another item", "Add N items", "Back", "Paste" and
   "Read" were drawn in the theme's indigo, or black on indigo, at 2.8:1 to

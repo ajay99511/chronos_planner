@@ -393,10 +393,6 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                   child: OutlinedButton.icon(
                     key: const Key('purchase-date'),
                     onPressed: _pickDate,
-                    // The theme's indigo is 2.8:1 here; text needs 4.5.
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.accentText,
-                    ),
                     icon: const Icon(Icons.event_outlined),
                     label: Align(
                       alignment: Alignment.centerLeft,
