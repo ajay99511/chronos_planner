@@ -96,6 +96,11 @@ class ScheduleCalendarEvent {
       );
 }
 
+/// How many days from today calendar-event alerts are armed for. The
+/// calendars feature always reads at least these, so anything listing the
+/// upcoming alerts can ask [ScheduleCalendarEvents.on] for each of them.
+const int calendarAlertHorizonDays = 21;
+
 /// The calendar events the schedule shows, by day, and what it may ask of
 /// them.
 ///

@@ -51,7 +51,7 @@ class PhoneCalendarsProvider extends ChangeNotifier {
   /// current week, and the days alerts are armed for. A browsed week
   /// outside them is loaded as well, while it is on screen.
   static const int daysBack = 7;
-  static const int daysAhead = 21;
+  static const int daysAhead = calendarAlertHorizonDays;
 
   final DeviceCalendars _device;
   final Logger _logger;

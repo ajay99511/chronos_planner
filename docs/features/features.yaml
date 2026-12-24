@@ -159,7 +159,9 @@ features:
     summary: >
       One list of everything that will go off: regular alarms (once or on
       chosen weekdays, with a song), the reminders on this week's scheduled
-      tasks, and running timers -- each labelled by kind, with a switch,
+      tasks, phone-calendar events' reminders for the next three weeks (read
+      through the ScheduleCalendarEvents seam; the switch sets that event's
+      own), and running timers -- each labelled by kind, with a switch,
       filter chips (All, Alarms, Reminders, Timers), sorting (next to ring,
       latest first, time of day, recently added) and Today / Tomorrow / Later
       groups. Tapping edits in place: an alarm's time, repeat days and song;

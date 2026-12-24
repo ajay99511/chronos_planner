@@ -6,6 +6,9 @@ import 'package:chronosky/features/schedule/data/task_model.dart';
 import 'package:chronosky/features/workspace/data/todo_item_model.dart';
 import 'package:chronosky/features/workspace/state/todo_provider.dart';
 import 'package:chronosky/features/alarms/ui/alarms_panel.dart';
+import 'package:chronosky/domain/event_alert.dart';
+import 'package:chronosky/domain/reminder_style.dart';
+import 'package:chronosky/features/schedule/ui/calendar_events.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -16,6 +19,26 @@ import '../../../helpers/widget_harness.dart';
 
 /// The Alarms list as the user meets it: alarms and task reminders side by
 /// side, each with a working switch, narrowed by the filter chips.
+class _Calendar implements ScheduleCalendarEvents {
+  _Calendar(this.event);
+  final ScheduleCalendarEvent event;
+  final List<EventAlert?> set = [];
+
+  @override
+  List<ScheduleCalendarEvent> on(DateTime date) =>
+      DateUtils.isSameDay(date, event.start) ? [event] : const [];
+
+  @override
+  Future<void> open(ScheduleCalendarEvent event) async {}
+
+  @override
+  Future<void> setAlert(ScheduleCalendarEvent event, EventAlert? alert) async =>
+      set.add(alert);
+
+  @override
+  void showRange(DateTime from, DateTime to) {}
+}
+
 void main() {
   setUpAll(registerCommonFallbacks);
 
@@ -46,6 +69,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     List<TodoItem> alarms = const [],
+    ScheduleCalendarEvents? calendar,
   }) async {
     todoRepo = MockTodoRepository();
     scheduleRepo = MockScheduleRepository();
@@ -93,7 +117,12 @@ void main() {
       tester,
       ChangeNotifierProvider<TodoProvider>.value(
         value: todos,
-        child: const Scaffold(body: AlarmsPanel()),
+        child: calendar == null
+            ? const Scaffold(body: AlarmsPanel())
+            : Provider<ScheduleCalendarEvents>.value(
+                value: calendar,
+                child: const Scaffold(body: AlarmsPanel()),
+              ),
       ),
       scheduleProvider: schedule,
       surfaceSize: const Size(411, 900),
@@ -184,5 +213,31 @@ void main() {
         .single as TodoItem;
     expect(saved.repeatDays, 0x1f);
     expect(saved.scheduledAt!.hour, 7);
+  });
+
+  testWidgets(
+      "a calendar event's reminder is listed, and its switch "
+      "sets that event's own", (tester) async {
+    final calendar = _Calendar(
+      ScheduleCalendarEvent(
+        id: 'standup',
+        title: 'Standup',
+        start: tomorrow.add(const Duration(hours: 10)),
+        end: tomorrow.add(const Duration(hours: 11)),
+        allDay: false,
+        calendarName: 'Work',
+        alert: const EventAlert(enabled: true, style: ReminderStyle.ring),
+      ),
+    );
+    await pump(tester, calendar: calendar);
+
+    expect(find.text('Standup'), findsOneWidget);
+    expect(find.text('Calendar · Rings'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('alarm-toggle-standup')));
+    await tester.pumpAndSettle();
+
+    expect(calendar.set.single?.enabled, isFalse);
+    expect(calendar.set.single?.rings, isFalse);
   });
 }

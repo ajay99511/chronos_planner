@@ -9,6 +9,8 @@ import 'package:chronosky/features/alarms/services/alarm_list.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/schedule/data/task_model.dart';
+import 'package:chronosky/features/schedule/ui/calendar_event_sheet.dart';
+import 'package:chronosky/features/schedule/ui/calendar_events.dart';
 import 'package:chronosky/features/workspace/data/todo_item_model.dart'
     as domain;
 import 'package:chronosky/domain/repeat_days.dart';
@@ -117,6 +119,13 @@ class _AlarmsPanelState extends State<AlarmsPanel> {
           task.id,
           task.copyWith(reminderEnabled: on),
         );
+      case AlarmEntryKind.event:
+        final event = entry.event!;
+        setState(() => _keepIds.add(event.id));
+        // Sets this event's own reminder; its calendar's default is left
+        // alone, so one meeting can be silenced without the rest.
+        await maybeCalendarEvents(context, listen: false)
+            ?.setAlert(event, event.alert.copyWith(enabled: on));
       case AlarmEntryKind.timer:
         // A running timer's switch only turns it off: the timer is reset.
         if (!on) {
@@ -134,6 +143,15 @@ class _AlarmsPanelState extends State<AlarmsPanel> {
         await AlarmEditSheet.show(context, entry.alarm!);
       case AlarmEntryKind.reminder:
         await _editReminder(entry.task!, entry.day!);
+      case AlarmEntryKind.event:
+        final events = maybeCalendarEvents(context, listen: false);
+        if (events == null) return;
+        await showCalendarEventSheet(
+          context,
+          event: entry.event!,
+          day: entry.day!,
+          events: events,
+        );
       case AlarmEntryKind.timer:
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -188,11 +206,20 @@ class _AlarmsPanelState extends State<AlarmsPanel> {
     final todos = context.watch<TodoProvider>();
     final schedule = context.watch<ScheduleStateProvider>();
     final now = DateTime.now();
+    final calendar = maybeCalendarEvents(context);
+    final today = DateTime(now.year, now.month, now.day);
     final entries = arrangeAlarmEntries(
       buildAlarmEntries(
         alarms: todos.alarms,
         timers: todos.timers,
         days: schedule.thisWeek,
+        // Every day calendar alerts are armed for, not just this week: the
+        // list answers "what will go off", and those will.
+        events: [
+          if (calendar != null)
+            for (var d = 0; d < calendarAlertHorizonDays; d++)
+              ...calendar.on(DateTime(today.year, today.month, today.day + d)),
+        ],
         now: now,
         keepIds: _keepIds,
       ),
@@ -346,8 +373,8 @@ class _EmptyState extends StatelessWidget {
                 'on a reminder on a task.',
             AlarmFilter.alarms => 'No alarms yet',
             AlarmFilter.reminders =>
-              'No upcoming task reminders this week. Turn one on from a '
-                  'task.',
+              'No upcoming reminders. Turn one on from a task, or from a '
+                  'calendar event.',
             AlarmFilter.timers => 'No timers running',
           };
     final emoji = searching
@@ -391,6 +418,7 @@ class _AlarmEntryCard extends StatelessWidget {
         AlarmEntryKind.reminder => entry.rings
             ? Icons.notifications_active_rounded
             : Icons.notifications_none_rounded,
+        AlarmEntryKind.event => Icons.event_rounded,
         AlarmEntryKind.timer => Icons.timer_rounded,
       };
 
@@ -398,12 +426,15 @@ class _AlarmEntryCard extends StatelessWidget {
         AlarmEntryKind.alarm => 'Alarm',
         AlarmEntryKind.reminder =>
           entry.rings ? 'Reminder · Rings' : 'Reminder · Notifies',
+        AlarmEntryKind.event =>
+          entry.rings ? 'Calendar · Rings' : 'Calendar · Notifies',
         AlarmEntryKind.timer => 'Timer',
       };
 
   Color get _accent => switch (entry.kind) {
         AlarmEntryKind.alarm => AppColors.neonBlue,
         AlarmEntryKind.reminder => AppColors.neonPurple,
+        AlarmEntryKind.event => AppColors.neonCyan,
         AlarmEntryKind.timer => AppColors.health,
       };
 

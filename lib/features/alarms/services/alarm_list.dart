@@ -4,12 +4,15 @@ import 'package:chronosky/features/notifications/services/scheduled_notification
 import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
 import 'package:chronosky/features/schedule/data/day_plan_model.dart';
 import 'package:chronosky/features/schedule/data/task_model.dart';
+import 'package:chronosky/features/schedule/ui/calendar_events.dart';
 import 'package:chronosky/features/workspace/data/todo_item_model.dart';
 import 'package:chronosky/domain/reminder_style.dart';
-import 'package:chronosky/features/workspace/state/todo_provider.dart' show AlarmSort;
+import 'package:chronosky/features/workspace/state/todo_provider.dart'
+    show AlarmSort;
 
-/// What a row in the Alarms list is.
-enum AlarmEntryKind { alarm, reminder, timer }
+/// What a row in the Alarms list is: [event] is a phone-calendar event's
+/// reminder.
+enum AlarmEntryKind { alarm, reminder, event, timer }
 
 /// Which rows the Alarms list shows.
 enum AlarmFilter {
@@ -24,7 +27,9 @@ enum AlarmFilter {
   bool admits(AlarmEntryKind kind) => switch (this) {
         AlarmFilter.all => true,
         AlarmFilter.alarms => kind == AlarmEntryKind.alarm,
-        AlarmFilter.reminders => kind == AlarmEntryKind.reminder,
+        // A meeting's reminder is a reminder, wherever the meeting lives.
+        AlarmFilter.reminders =>
+          kind == AlarmEntryKind.reminder || kind == AlarmEntryKind.event,
         AlarmFilter.timers => kind == AlarmEntryKind.timer,
       };
 }
@@ -60,6 +65,7 @@ class AlarmEntry {
     this.alarm,
     this.task,
     this.day,
+    this.event,
   });
 
   final AlarmEntryKind kind;
@@ -90,6 +96,9 @@ class AlarmEntry {
   /// The day the task is on, for a reminder.
   final DateTime? day;
 
+  /// The calendar event, for an event's reminder.
+  final ScheduleCalendarEvent? event;
+
   /// Whether it is armed and will ring.
   bool get active => enabled && nextAt != null;
 
@@ -113,12 +122,16 @@ class AlarmEntry {
 ///   still ahead and which is not done. [keepIds] keeps a task's row after
 ///   its reminder is switched off from this list, so the switch does not
 ///   make the row vanish under the user's finger.
+/// - Each phone-calendar event in [events] with a reminder on and still
+///   ahead, kept by [keepIds] the same way. An event on several days is
+///   listed once.
 /// - Each timer that is running.
 List<AlarmEntry> buildAlarmEntries({
   required List<TodoItem> alarms,
   required List<TodoItem> timers,
   required List<DayPlan> days,
   required DateTime now,
+  List<ScheduleCalendarEvent> events = const [],
   Set<String> keepIds = const {},
 }) {
   final entries = <AlarmEntry>[
@@ -150,7 +163,8 @@ List<AlarmEntry> buildAlarmEntries({
           kind: AlarmEntryKind.reminder,
           id: task.id,
           title: task.title,
-          detail: '${task.reminderLeadMinutes == 0 ? 'At start' : '${task.reminderLeadMinutes} min before'}'
+          detail:
+              '${task.reminderLeadMinutes == 0 ? 'At start' : '${task.reminderLeadMinutes} min before'}'
               ' · starts ${task.startTime}',
           nextAt: task.reminderEnabled ? fireAt : null,
           enabled: task.reminderEnabled,
@@ -160,6 +174,32 @@ List<AlarmEntry> buildAlarmEntries({
         ),
       );
     }
+  }
+
+  final seenEvents = <String>{};
+  for (final event in events) {
+    if (event.allDay || !seenEvents.add(event.id)) continue;
+    final alert = event.alert;
+    if (!alert.enabled && !keepIds.contains(event.id)) continue;
+    final fireAt = event.start.subtract(Duration(minutes: alert.leadMinutes));
+    if (!fireAt.isAfter(now)) continue;
+    final hh = event.start.hour.toString().padLeft(2, '0');
+    final mm = event.start.minute.toString().padLeft(2, '0');
+    entries.add(
+      AlarmEntry(
+        kind: AlarmEntryKind.event,
+        id: event.id,
+        title: event.displayTitle,
+        detail:
+            '${alert.leadMinutes == 0 ? 'At start' : '${alert.leadMinutes} min before'}'
+            ' · starts $hh:$mm · ${event.calendarName}',
+        nextAt: alert.enabled ? fireAt : null,
+        enabled: alert.enabled,
+        rings: alert.rings,
+        day: DateTime(event.start.year, event.start.month, event.start.day),
+        event: event,
+      ),
+    );
   }
 
   for (final timer in timers) {

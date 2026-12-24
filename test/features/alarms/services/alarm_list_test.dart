@@ -1,6 +1,8 @@
 import 'package:chronosky/features/alarms/services/alarm_list.dart';
 import 'package:chronosky/features/workspace/data/todo_item_model.dart';
+import 'package:chronosky/domain/event_alert.dart';
 import 'package:chronosky/domain/reminder_style.dart';
+import 'package:chronosky/features/schedule/ui/calendar_events.dart';
 import 'package:chronosky/features/workspace/state/todo_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -191,6 +193,85 @@ void main() {
       expect(byId['deep'], AlarmGroup.tomorrow);
       expect(byId['late'], AlarmGroup.later);
       expect(byId['off'], AlarmGroup.off);
+    });
+  });
+
+  group('calendar events', () {
+    ScheduleCalendarEvent meeting(
+      String id, {
+      EventAlert alert = const EventAlert(
+        enabled: true,
+        leadMinutes: 10,
+        style: ReminderStyle.ring,
+      ),
+      bool allDay = false,
+      int hour = 9,
+    }) =>
+        ScheduleCalendarEvent(
+          id: id,
+          title: 'Meeting $id',
+          start: DateTime(2026, 12, 6, hour),
+          end: DateTime(2026, 12, 6, hour + 1),
+          allDay: allDay,
+          calendarName: 'Work',
+          alert: alert,
+        );
+
+    List<AlarmEntry> withEvents(
+      List<ScheduleCalendarEvent> events, {
+      Set<String> keep = const {},
+    }) =>
+        buildAlarmEntries(
+          alarms: const [],
+          timers: const [],
+          days: const [],
+          events: events,
+          now: now,
+          keepIds: keep,
+        );
+
+    test('an event with a reminder on is listed, once, as it will go off', () {
+      final m = meeting('m');
+      final entry = withEvents([m, m]).single;
+
+      expect(entry.kind, AlarmEntryKind.event);
+      expect(entry.nextAt, DateTime(2026, 12, 6, 8, 50));
+      expect(entry.rings, isTrue);
+      expect(entry.detail, '10 min before · starts 09:00 · Work');
+      expect(entry.event, m);
+    });
+
+    test('off, all-day and already-passed events are left out', () {
+      expect(
+        withEvents([
+          meeting('off', alert: EventAlert.off),
+          meeting('allday', allDay: true),
+          ScheduleCalendarEvent(
+            id: 'past',
+            title: 'Past',
+            start: DateTime(2026, 12, 5, 5),
+            end: DateTime(2026, 12, 5, 6),
+            allDay: false,
+            calendarName: 'Work',
+            alert: const EventAlert(enabled: true),
+          ),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('switched off from the list, it stays as an off row', () {
+      final entry = withEvents(
+        [meeting('m', alert: const EventAlert(enabled: false))],
+        keep: {'m'},
+      ).single;
+      expect(entry.enabled, isFalse);
+      expect(entry.nextAt, isNull);
+    });
+
+    test('the Reminders filter includes calendar events', () {
+      expect(AlarmFilter.reminders.admits(AlarmEntryKind.event), isTrue);
+      expect(AlarmFilter.alarms.admits(AlarmEntryKind.event), isFalse);
     });
   });
 }

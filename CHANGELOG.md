@@ -31,6 +31,9 @@ observable effect are left to the git history, which is where they belong.
   or set one for a single event from its card. Reminders are off until you
   turn them on. An event changed in another app is picked up the next time
   you open Chronos.
+  Calendar reminders also appear in the Alarms list (under All and
+  Reminders) for the next three weeks, with a switch to silence just that
+  event.
 
 - **Diagnostics, for reporting a problem.** Profile → Diagnostics shows how
   many problems Chronos has noted recently, copies them so you can paste
