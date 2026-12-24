@@ -39,6 +39,24 @@ void main() {
     expect(s.urgent, isFalse);
   });
 
+  test('a warranty ending soon does not make the returns card urgent', () {
+    final s = of([
+      // Return open, 21 days left.
+      purchaseFixture(id: 'lamp', startDate: dec1, returnWindowDays: 30),
+      // Return long closed; a 12-month warranty ending Dec 12, in 2 days.
+      purchaseFixture(
+        id: 'blender',
+        itemName: 'Blender',
+        startDate: CalendarDate(2025, 12, 12),
+        warrantyMonths: 12,
+      ),
+    ]);
+    expect(s.nextDaysLeft, 2, reason: 'the warranty is still the next date');
+    expect(s.facts, contains('Next: Blender, in 2 days'));
+    expect(s.headline, '1 return still open');
+    expect(s.urgent, isFalse);
+  });
+
   test('adds up what the open returns cost, and marks a partial sum', () {
     final s = of([
       purchaseFixture(id: 'a', priceCents: 2599),

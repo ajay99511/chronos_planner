@@ -270,7 +270,20 @@ class _PurchasesViewState extends State<PurchasesView>
     } else if (shown.isEmpty) {
       body = [
         if (_query.isNotEmpty)
-          _NoMatches(query: _search.text.trim())
+          _NoMatches(
+            query: _search.text.trim(),
+            filter: _filter,
+            // Matches the other chip holds, so "nothing matches" is never
+            // said while something does.
+            otherCount: _filter == PurchaseFilter.active
+                ? closed.length
+                : active.length,
+            onShowOther: () => _setFilter(
+              _filter == PurchaseFilter.active
+                  ? PurchaseFilter.closed
+                  : PurchaseFilter.active,
+            ),
+          )
         else
           _EmptyState(
             filter: _filter,
@@ -730,23 +743,56 @@ class _LoadErrorBanner extends StatelessWidget {
   }
 }
 
+/// A search that found nothing under the current filter. When the other
+/// filter has matches it says so and offers to switch, rather than claiming
+/// nothing matches.
 class _NoMatches extends StatelessWidget {
-  const _NoMatches({required this.query});
+  const _NoMatches({
+    required this.query,
+    required this.filter,
+    required this.otherCount,
+    required this.onShowOther,
+  });
 
   final String query;
+  final PurchaseFilter filter;
+
+  /// How many items match under the other filter.
+  final int otherCount;
+  final VoidCallback onShowOther;
 
   @override
   Widget build(BuildContext context) {
+    final here = filter == PurchaseFilter.active ? 'active' : 'closed';
+    final there = filter == PurchaseFilter.active ? 'Closed' : 'Active';
+    final elsewhere = otherCount > 0;
     return Padding(
       padding: AppResponsive.screenPadding(context),
       child: Column(
         children: [
           EmptyState(
             emoji: '🔍',
-            title: 'Nothing matches “$query”',
-            message: 'Try an item name, a store or an order number.',
+            title: elsewhere
+                ? 'No $here items match “$query”'
+                : 'Nothing matches “$query”',
+            message: elsewhere
+                ? (otherCount == 1
+                    ? '1 match in $there.'
+                    : '$otherCount matches in $there.')
+                : 'Try an item name, a store or an order number.',
             accent: AppColors.neonCyan,
           ),
+          if (elsewhere)
+            OutlinedButton(
+              key: const Key('search-show-other'),
+              onPressed: onShowOther,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.accentText,
+                side: const BorderSide(color: AppColors.accentText),
+                minimumSize: const Size(0, 48),
+              ),
+              child: Text('Show $there ($otherCount)'),
+            ),
         ],
       ),
     );

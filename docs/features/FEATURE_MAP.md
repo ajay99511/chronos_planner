@@ -38,7 +38,7 @@ flowchart LR
     app_shell["App shell #amp; composition<br/><small>6 files · 6 tests</small>"]
     persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
     core["Core utilities<br/><small>2 files · 2 tests</small>"]
-    design_system["Design system #amp; accessibility<br/><small>8 files · 11 tests</small>"]
+    design_system["Design system #amp; accessibility<br/><small>9 files · 12 tests</small>"]
     domain["Domain vocabulary<br/><small>8 files · 6 tests</small>"]
     dev_tooling["Developer tooling<br/><small>0 files · 3 tests</small>"]
   end
@@ -372,7 +372,7 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 
 - **Where users meet it:** Receipts tab; deadline chips on the schedule
 - **Depends on:** [`demo-data`](#demo-data), [`notifications`](#notifications), [`schedule`](#schedule)
-- **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md)
+- **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md), [0022](../../docs/decisions/0022-forms-ask-before-discarding.md)
 - **Risk:** Table, column and status names ship to devices (schema v13, receipt columns v15) -- the tab says Receipts but code and storage stay `purchases`; renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
 <details><summary>21 source · 18 test · 2 asset files</summary>
@@ -636,12 +636,13 @@ Result type for fallible operations and the logger / error sink.
 
 Theme, motion (respects reduce-motion), glass and neo components, the user-facing string table (i18n seam), text-scale cap and responsive breakpoints. Inter is bundled (no network font fetch); text holds to WCAG AA via AppColors.textTertiary and an 11px floor, and every tab is tested against Flutter's tap-target, contrast and labelling guidelines.
 
-- **Decisions:** [0007](../../docs/decisions/0007-i18n-seam-without-localisation.md), [0018](../../docs/decisions/0018-bundled-font-and-text-contrast-floor.md), [0019](../../docs/decisions/0019-feature-folders.md)
+- **Decisions:** [0007](../../docs/decisions/0007-i18n-seam-without-localisation.md), [0018](../../docs/decisions/0018-bundled-font-and-text-contrast-floor.md), [0019](../../docs/decisions/0019-feature-folders.md), [0022](../../docs/decisions/0022-forms-ask-before-discarding.md)
 
-<details><summary>8 source · 11 test · 8 asset files</summary>
+<details><summary>9 source · 12 test · 8 asset files</summary>
 
 - [`lib/design_system/app_notices.dart`](../../lib/design_system/app_notices.dart)
 - [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart)
+- [`lib/design_system/discard_guard.dart`](../../lib/design_system/discard_guard.dart)
 - [`lib/design_system/empty_state.dart`](../../lib/design_system/empty_state.dart)
 - [`lib/design_system/glass_container.dart`](../../lib/design_system/glass_container.dart)
 - [`lib/design_system/motion.dart`](../../lib/design_system/motion.dart)
@@ -651,6 +652,7 @@ Theme, motion (respects reduce-motion), glass and neo components, the user-facin
 - 🧪 [`test/design_system/accessibility_all_screens_test.dart`](../../test/design_system/accessibility_all_screens_test.dart)
 - 🧪 [`test/design_system/accessibility_test.dart`](../../test/design_system/accessibility_test.dart)
 - 🧪 [`test/design_system/app_notices_test.dart`](../../test/design_system/app_notices_test.dart)
+- 🧪 [`test/design_system/discard_guard_test.dart`](../../test/design_system/discard_guard_test.dart)
 - 🧪 [`test/design_system/empty_state_test.dart`](../../test/design_system/empty_state_test.dart)
 - 🧪 [`test/design_system/min_font_size_test.dart`](../../test/design_system/min_font_size_test.dart)
 - 🧪 [`test/design_system/readable_color_test.dart`](../../test/design_system/readable_color_test.dart)
@@ -738,6 +740,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/core/result.dart`](../../lib/core/result.dart) | [`core`](#core) |
 | [`lib/design_system/app_notices.dart`](../../lib/design_system/app_notices.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/discard_guard.dart`](../../lib/design_system/discard_guard.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/empty_state.dart`](../../lib/design_system/empty_state.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/glass_container.dart`](../../lib/design_system/glass_container.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/motion.dart`](../../lib/design_system/motion.dart) | [`design-system`](#design-system) |

@@ -282,6 +282,17 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **Closing a half-filled item or receipt form no longer loses it.** The
+  close button, the back gesture and a tap outside now ask "Discard
+  changes?" first; an untouched form still closes at once. These sheets no
+  longer close by dragging down, which could not ask. See
+  [ADR 0022](docs/decisions/0022-forms-ask-before-discarding.md).
+- **The Receipts summary turns orange only for a return about to close.**
+  A warranty ending within three days made the card urgent while its
+  headline was about returns.
+- **Search no longer says "Nothing matches" when something does.** With
+  matches under the other filter it says how many, and offers to show them.
+
 - **Readable buttons and "Undo" everywhere.** The theme's default button,
   dialog, date-picker and field-label colours measured 2.3–3.3:1, and the
   "Undo" on most snack bars 2.0:1. They now all meet WCAG AA, whatever the

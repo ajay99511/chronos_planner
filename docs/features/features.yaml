@@ -288,7 +288,7 @@ features:
       reading (camera, ML Kit, PDFium) is platform wiring that only a device
       can verify; the parser is heuristic, so the review screen must stay
       between it and the database.
-    adrs: [15, 16]
+    adrs: [15, 16, 22]
 
   - id: notifications
     name: Notification delivery & tones
@@ -467,7 +467,7 @@ features:
       - test/design_system/**
     assets:
       - assets/fonts/**
-    adrs: [7, 18, 19]
+    adrs: [7, 18, 19, 22]
 
   - id: domain
     name: Domain vocabulary

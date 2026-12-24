@@ -21,6 +21,7 @@ class ReceiptsSummary {
     required this.warranties,
     required this.next,
     required this.nextDaysLeft,
+    required this.soonestReturnDaysLeft,
   });
 
   /// Returns closing within this many days count as "this week".
@@ -47,15 +48,21 @@ class ReceiptsSummary {
   /// Days until [next]'s deadline.
   final int? nextDaysLeft;
 
+  /// Days until the soonest open return closes, or null when none is open.
+  ///
+  /// Kept apart from [nextDaysLeft], which may be a warranty's: the card's
+  /// urgency is about returns, as its headline is.
+  final int? soonestReturnDaysLeft;
+
   /// Whether there is anything to summarise at all.
   bool get isEmpty => openReturns == 0 && warranties == 0;
 
-  /// Whether the soonest return is within [urgentReturnDays].
+  /// Whether the soonest open return closes within [urgentReturnDays]. A
+  /// warranty ending soon does not count: the headline would be about
+  /// returns while the colour said one was closing.
   bool get urgent =>
-      next != null &&
-      openReturns > 0 &&
-      nextDaysLeft != null &&
-      nextDaysLeft! <= urgentReturnDays;
+      soonestReturnDaysLeft != null &&
+      soonestReturnDaysLeft! <= urgentReturnDays;
 
   static ReceiptsSummary of(Iterable<Purchase> purchases, CalendarDate today) {
     var open = 0;
@@ -65,10 +72,15 @@ class ReceiptsSummary {
     var partial = false;
     Purchase? next;
     CalendarDate? nextDate;
+    int? soonestReturn;
     for (final p in purchases) {
       if (p.isReturnOpen(today)) {
         open++;
-        if (p.returnDaysLeft(today)! <= weekDays) week++;
+        final left = p.returnDaysLeft(today)!;
+        if (left <= weekDays) week++;
+        if (soonestReturn == null || left < soonestReturn) {
+          soonestReturn = left;
+        }
         final price = p.priceCents;
         if (price == null) {
           partial = true;
@@ -93,6 +105,7 @@ class ReceiptsSummary {
       warranties: warranties,
       next: next,
       nextDaysLeft: nextDate == null ? null : today.daysUntil(nextDate),
+      soonestReturnDaysLeft: soonestReturn,
     );
   }
 

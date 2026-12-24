@@ -49,3 +49,4 @@ anyone who actually knows.
 | [0019](0019-feature-folders.md) | `lib/` is organised by feature, not by layer | Accepted |
 | [0020](0020-phone-calendars-not-google-sign-in.md) | Calendars come from the phone, not from a Google sign-in | Accepted |
 | [0021](0021-release-from-github-actions.md) | Releases are built and published by GitHub Actions, from a merged release PR | Accepted |
+| [0022](0022-forms-ask-before-discarding.md) | A form with unsaved changes asks before it closes | Accepted |

@@ -633,6 +633,111 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Item 0'), findsOneWidget);
     });
+
+    testWidgets('points to matches under the other filter', (tester) async {
+      await pump(
+        tester,
+        purchases: [
+          ...many(),
+          purchaseFixture(
+            id: 'shoes',
+            itemName: 'Running shoes',
+            status: PurchaseStatus.returned,
+          ),
+        ],
+      );
+      await tester.enterText(
+        find.byKey(const Key('purchases-search')),
+        'shoes',
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Nothing matches'), findsNothing);
+      expect(find.text('No active items match “shoes”'), findsOneWidget);
+      expect(find.text('1 match in Closed.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('search-show-other')));
+      await tester.pumpAndSettle();
+      expect(find.text('Running shoes'), findsOneWidget);
+    });
+  });
+
+  group('unsaved changes', () {
+    testWidgets('closing a filled-in sheet asks first, and can keep editing',
+        (tester) async {
+      final repo = await pump(tester);
+      await tester.tap(find.byKey(const Key('add-purchase')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('purchase-name')), 'Kettle');
+      // The frame a real keystroke gets before any tap can follow it.
+      await tester.pump();
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('discard-dialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('discard-keep-editing')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PurchaseSheet), findsOneWidget);
+      expect(find.text('Kettle'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('discard-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PurchaseSheet), findsNothing);
+      expect(repo.all, isEmpty);
+    });
+
+    testWidgets('a tap outside an edited sheet asks too', (tester) async {
+      final repo = await pump(
+        tester,
+        purchases: [purchaseFixture(startDate: dec1)],
+      );
+      await tester.tap(find.text('Headphones'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('purchase-window')), '60');
+      await tester.pump();
+
+      await tester.tapAt(const Offset(200, 20));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('discard-dialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('discard-keep-editing')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PurchaseSheet), findsOneWidget);
+      expect(repo.all.single.returnWindowDays, 30);
+    });
+
+    testWidgets('an untouched sheet closes without asking', (tester) async {
+      await pump(tester);
+      await tester.tap(find.byKey(const Key('add-purchase')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('discard-dialog')), findsNothing);
+      expect(find.byType(PurchaseSheet), findsNothing);
+    });
+
+    testWidgets('the receipt sheet asks before dropping a changed store',
+        (tester) async {
+      await pump(
+        tester,
+        purchases: [
+          purchaseFixture(id: 'a', startDate: dec1, receiptId: 'r'),
+          purchaseFixture(
+            id: 'b',
+            itemName: 'Case',
+            startDate: dec1,
+            receiptId: 'r',
+          ),
+        ],
+      );
+      await tester.tap(find.byTooltip('Edit receipt'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('receipt-store')), 'Target');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('discard-dialog')), findsOneWidget);
+    });
   });
 
   testWidgets('the first visit offers both ways in, in words', (tester) async {
