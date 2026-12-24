@@ -292,6 +292,19 @@ observable effect are left to the git history, which is where they belong.
   headline was about returns.
 - **Search no longer says "Nothing matches" when something does.** With
   matches under the other filter it says how many, and offers to show them.
+- **The Receipts summary keeps the deadline when space is short.** Its
+  pill reads "Next, tomorrow: <item>", so a long name is what gets cut,
+  not when; pills take two lines before cutting anything.
+- **The notifications-off banner is no longer cut mid-word.** The whole
+  banner is now the button, with "Allow" at the end of the message, so the
+  sentence gets the full width. Where even that will not fit in two lines
+  (a small phone at large text) it says "Notifications are off. Allow"
+  instead of "Notifications are off — dea…"; screen readers hear the full
+  sentence.
+- **The "notifications are off" warning after adding an item now appears.**
+  The "Added … · Add another" message never timed out (a message with a
+  button stays until dismissed), so the warning queued behind it never
+  showed. "Added …" now clears after six seconds.
 
 - **Readable buttons and "Undo" everywhere.** The theme's default button,
   dialog, date-picker and field-label colours measured 2.3–3.3:1, and the

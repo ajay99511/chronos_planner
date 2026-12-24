@@ -126,7 +126,9 @@ class ReceiptsSummary {
         if (warranties == 1) '1 under warranty',
         if (warranties > 1) '$warranties under warranty',
         if (next != null && nextDaysLeft != null)
-          'Next: ${next!.itemName}, ${_when(nextDaysLeft!)}',
+          // When first: if the pill runs out of room, the name is cut,
+          // not the deadline.
+          'Next, ${_when(nextDaysLeft!)}: ${next!.itemName}',
       ];
 
   static String _when(int days) => switch (days) {
@@ -228,7 +230,9 @@ class ReceiptsSummaryCard extends StatelessWidget {
                               ),
                               child: Text(
                                 fact,
-                                maxLines: 1,
+                                // Two lines before an ellipsis: one cut
+                                // "$489.98 still refun…" at large text.
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.bodySmall.copyWith(
                                   fontWeight: FontWeight.w600,

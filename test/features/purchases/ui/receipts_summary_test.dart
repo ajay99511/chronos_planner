@@ -52,7 +52,7 @@ void main() {
       ),
     ]);
     expect(s.nextDaysLeft, 2, reason: 'the warranty is still the next date');
-    expect(s.facts, contains('Next: Blender, in 2 days'));
+    expect(s.facts, contains('Next, in 2 days: Blender'));
     expect(s.headline, '1 return still open');
     expect(s.urgent, isFalse);
   });
@@ -99,6 +99,6 @@ void main() {
       purchaseFixture(id: 'b', itemName: 'Kettle', returnWindowDays: 10),
     ]);
     expect(s.next?.itemName, 'Kettle');
-    expect(s.facts, contains('Next: Kettle, tomorrow'));
+    expect(s.facts, contains('Next, tomorrow: Kettle'));
   });
 }

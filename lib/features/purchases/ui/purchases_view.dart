@@ -212,6 +212,12 @@ class _PurchasesViewState extends State<PurchasesView>
     _showSnack(
       SnackBar(
         backgroundColor: AppColors.surfaceLight,
+        // A snack bar with an action stays until dismissed by default, and
+        // this one would hold back what queues behind it: the warning that
+        // notifications are off. "Add another" is a shortcut, not an undo,
+        // so it may time out.
+        persist: false,
+        duration: const Duration(seconds: 6),
         content: Text('Added ${added.itemName}.'),
         action: SnackBarAction(
           key: const Key('add-another-item'),

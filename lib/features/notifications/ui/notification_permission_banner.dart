@@ -27,11 +27,32 @@ class NotificationPermissionBanner extends StatelessWidget {
   /// not arrive.
   final String message;
 
+  /// What the banner says when [message] will not fit in two lines.
+  static const String shortMessage = 'Notifications are off.';
+
+  /// [text] followed by the underlined "Allow" that names the tap.
+  static TextSpan _sentence(String text) => TextSpan(
+        children: [
+          TextSpan(text: '$text '),
+          const TextSpan(
+            text: 'Allow',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              decoration: TextDecoration.underline,
+              decorationColor: Colors.orangeAccent,
+            ),
+          ),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final coordinator = context.watch<NotificationCoordinator>();
     if (!coordinator.notificationsBlocked) return const SizedBox.shrink();
 
+    const orange = Colors.orangeAccent;
+    final radius = BorderRadius.circular(AppRadius.md);
+    final style = AppTextStyles.bodySmall.copyWith(color: orange);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppResponsive.pagePadding(context),
@@ -39,49 +60,69 @@ class NotificationPermissionBanner extends StatelessWidget {
         AppResponsive.pagePadding(context),
         AppSpacing.sm,
       ),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          color: Colors.orangeAccent.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(
-            color: Colors.orangeAccent.withValues(alpha: 0.4),
+      // The whole banner is the button, and "Allow" ends the sentence rather
+      // than taking a column of its own: a separate button squeezed the
+      // message until it was cut mid-word ("Notifications are off — dea…").
+      child: Semantics(
+        button: true,
+        label: '$message Allow notifications.',
+        excludeSemantics: true,
+        child: Material(
+          color: orange.withValues(alpha: 0.12),
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(color: orange.withValues(alpha: 0.4)),
           ),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.notifications_off_rounded,
-              color: Colors.orangeAccent,
-              size: 18,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              // Bounded: this is a prompt competing for height with the list
-              // it sits above, and on a 320x568 phone at 1.3 text scale an
-              // unbounded three-line message pushed the whole screen over.
-              child: Text(
-                message,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    AppTextStyles.bodySmall.copyWith(color: Colors.orangeAccent),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const Key('notification-permission-allow'),
+            onTap: coordinator.requestNotificationPermission,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.notifications_off_rounded,
+                    color: orange,
+                    size: 18,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // At most two lines: the Schedule and Alarms tabs
+                        // have no height to spare on a 320x568 phone at
+                        // large text. When the whole sentence will not fit,
+                        // a short one that still says what is wrong and how
+                        // to fix it, rather than one cut mid-word; a screen
+                        // reader hears the whole sentence either way.
+                        final scaler = MediaQuery.textScalerOf(context);
+                        final full = _sentence(message);
+                        final fits = !(TextPainter(
+                          text: TextSpan(style: style, children: [full]),
+                          textScaler: scaler,
+                          textDirection: Directionality.of(context),
+                          maxLines: 2,
+                        )..layout(maxWidth: constraints.maxWidth))
+                            .didExceedMaxLines;
+                        // The banner's own orange: 7.6:1 against the
+                        // composited tint, where the theme's accent
+                        // measured 2.18:1.
+                        return Text.rich(
+                          fits ? full : _sentence(shortMessage),
+                          key: const Key('notification-permission-text'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            TextButton(
-              // Explicit, not the theme's accent: the theme's indigo over
-              // this orange tint measures 2.18:1, which the accessibility
-              // suite fails and a user in sunlight cannot read. Matching the
-              // banner's own orange gives 7.6:1 against the same composited
-              // background.
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.orangeAccent,
-              ),
-              onPressed: coordinator.requestNotificationPermission,
-              child: const Text('ALLOW'),
-            ),
-          ],
+          ),
         ),
       ),
     );

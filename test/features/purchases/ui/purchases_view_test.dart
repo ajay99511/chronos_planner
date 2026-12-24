@@ -332,10 +332,19 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('purchase-save')));
     await tester.tap(find.byKey(const Key('purchase-save')));
     await tester.pumpAndSettle();
+    // The warning is queued behind "Added Lamp.", which must time out
+    // rather than hold it back forever.
+    // (The tab's own banner is not what this checks: it says something
+    // similar, and matching it here let a missing warning pass.)
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('deadline reminders will not arrive'),
-      findsWidgets,
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.textContaining('deadline reminders will not arrive'),
+      ),
+      findsOneWidget,
     );
   });
 
@@ -573,7 +582,7 @@ void main() {
       );
       expect(find.text('1 return closes this week'), findsOneWidget);
       expect(find.text(r'$49.99+ still refundable'), findsOneWidget);
-      expect(find.text('Next: Lamp, in 2 days'), findsOneWidget);
+      expect(find.text('Next, in 2 days: Lamp'), findsOneWidget);
     });
 
     testWidgets('is one sentence to a screen reader', (tester) async {
@@ -581,7 +590,7 @@ void main() {
       await pump(tester, purchases: [purchaseFixture(startDate: dec1)]);
       expect(
         find.bySemanticsLabel(
-          RegExp(r'^1 return still open\. Next: Headphones, in 21 days$'),
+          RegExp(r'^1 return still open\. Next, in 21 days: Headphones$'),
         ),
         findsOneWidget,
       );

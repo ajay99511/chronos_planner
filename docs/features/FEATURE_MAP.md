@@ -24,7 +24,7 @@ flowchart LR
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
     purchases["Receipts (returns #amp; warranties)<br/><small>21 files · 18 tests</small>"]
-    notifications["Notification delivery #amp; tones<br/><small>10 files · 6 tests</small>"]
+    notifications["Notification delivery #amp; tones<br/><small>10 files · 7 tests</small>"]
   end
   subgraph reflect["Reflect"]
     analytics["Insights #amp; energy peaks<br/><small>5 files · 3 tests</small>"]
@@ -434,7 +434,7 @@ The one OS notification schedule, shared by every source (alarms, task reminders
 - **Decisions:** [0010](../../docs/decisions/0010-android-first-os-level-alarms.md), [0012](../../docs/decisions/0012-task-reminders.md), [0013](../../docs/decisions/0013-reminder-tones.md), [0017](../../docs/decisions/0017-alarms-ring-with-the-os.md)
 - **Risk:** Ringing depends on package:alarm's foreground service and on AlarmManager; only a device proves it (app killed, after reboot, Doze, full-screen permission refused). Renaming a ScheduledNotificationKind changes every alarm id. Renaming a ReminderTone orphans an Android notification channel on users' devices; channels are immutable once created.
 
-<details><summary>10 source · 6 test · 6 asset files</summary>
+<details><summary>10 source · 7 test · 6 asset files</summary>
 
 - [`lib/features/notifications/services/alarm_ringer.dart`](../../lib/features/notifications/services/alarm_ringer.dart)
 - [`lib/features/notifications/services/device_sounds.dart`](../../lib/features/notifications/services/device_sounds.dart)
@@ -451,6 +451,7 @@ The one OS notification schedule, shared by every source (alarms, task reminders
 - 🧪 [`test/features/notifications/services/notification_coordinator_test.dart`](../../test/features/notifications/services/notification_coordinator_test.dart)
 - 🧪 [`test/features/notifications/services/notification_source_test.dart`](../../test/features/notifications/services/notification_source_test.dart)
 - 🧪 [`test/features/notifications/services/scheduled_notification_test.dart`](../../test/features/notifications/services/scheduled_notification_test.dart)
+- 🧪 [`test/features/notifications/ui/notification_permission_banner_test.dart`](../../test/features/notifications/ui/notification_permission_banner_test.dart)
 - 🧪 [`test/features/notifications/ui/reminder_sound_picker_test.dart`](../../test/features/notifications/ui/reminder_sound_picker_test.dart)
 - 📦 [`android/app/src/main/AndroidManifest.xml`](../../android/app/src/main/AndroidManifest.xml)
 - 📦 [`android/app/src/main/res/raw/reminder_chime.wav`](../../android/app/src/main/res/raw/reminder_chime.wav)
