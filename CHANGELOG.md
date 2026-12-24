@@ -18,6 +18,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Choose any reminder sound.** Profile → Reminder sound now offers your
+  phone's own notification sounds (Android's sound picker) and songs from
+  your files, as well as the bundled tones. A chosen sound plays once —
+  swipe the notification away to stop a long one. Your current choice is
+  kept.
+
 - **Reminders before a task ends, too.** Each task now has two reminders:
   "Before it starts" and "Before it ends", each with its own time (at the
   moment, or 5–60 minutes before), sharing Notify or Ring. Set them from the

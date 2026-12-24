@@ -11,6 +11,7 @@ import 'package:chronosky/features/notifications/services/notification_source.da
 import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notifier.dart';
+import 'package:chronosky/domain/reminder_sound.dart';
 import 'package:chronosky/domain/reminder_tone.dart';
 import 'package:chronosky/features/schedule/data/day_plan_model.dart';
 import 'package:chronosky/features/workspace/data/todo_item_model.dart';
@@ -46,24 +47,26 @@ class _FakeNotifier implements ScheduledNotifier {
   }
 
   ReminderTone? lastTone;
+  ReminderSound? lastSound;
 
   @override
   Future<void> sync(
     List<ScheduledNotification> items, {
-    ReminderTone reminderTone = ReminderTone.fallback,
+    ReminderSound reminderSound = ReminderSound.fallback,
   }) async {
     syncCount++;
     lastSynced = items;
-    lastTone = reminderTone;
+    lastTone = reminderSound.tone;
+    lastSound = reminderSound;
   }
 
   List<ReminderTone> previewed = [];
 
   @override
-  Future<void> previewReminderTone({
-    required ReminderTone reminderTone,
+  Future<void> previewReminderSound({
+    required ReminderSound reminderSound,
   }) async =>
-      previewed.add(reminderTone);
+      previewed.add(reminderSound.tone!);
 
   @override
   Future<void> cancelAll() async => cancelAllCount++;
@@ -116,13 +119,13 @@ class _FailingNotifier implements ScheduledNotifier {
   @override
   Future<void> sync(
     List<ScheduledNotification> items, {
-    ReminderTone reminderTone = ReminderTone.fallback,
+    ReminderSound reminderSound = ReminderSound.fallback,
   }) async =>
       throw Exception('no platform');
 
   @override
-  Future<void> previewReminderTone({
-    required ReminderTone reminderTone,
+  Future<void> previewReminderSound({
+    required ReminderSound reminderSound,
   }) async {}
 
   @override
@@ -604,6 +607,29 @@ void main() {
       expect(subject.reminderTone, ReminderTone.marimba);
       expect(notifier.syncCount, greaterThan(before));
       verify(() => prefs.set('reminder_tone', 'marimba')).called(1);
+    });
+
+    test('a sound the user chose is synced, stored and restored', () async {
+      const chosen = ReminderSound.custom(
+        uri: 'content://media/internal/audio/media/42',
+        name: 'Bell',
+      );
+      final prefs = prefsWithTone(null);
+      final subject = coordinator(withPrefs: prefs);
+      addTearDown(subject.dispose);
+      await pumpEventQueue();
+
+      await subject.setReminderSound(chosen);
+
+      expect(subject.reminderSound, chosen);
+      expect(subject.reminderTone, isNull);
+      expect(notifier.lastSound, chosen);
+      verify(() => prefs.set('reminder_tone', chosen.encode())).called(1);
+
+      final again = coordinator(withPrefs: prefsWithTone(chosen.encode()));
+      addTearDown(again.dispose);
+      await pumpEventQueue();
+      expect(again.reminderSound, chosen);
     });
 
     test('re-selecting the current tone does nothing', () async {

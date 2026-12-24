@@ -9,6 +9,7 @@ import 'package:chronosky/features/notifications/services/notification_source.da
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notifier.dart';
 import 'package:chronosky/persistence/preference_repository.dart';
+import 'package:chronosky/domain/reminder_sound.dart';
 import 'package:chronosky/domain/reminder_tone.dart';
 
 /// The single owner of the operating system's notification schedule.
@@ -74,7 +75,7 @@ class NotificationCoordinator extends ChangeNotifier {
   final Logger _logger;
 
   /// Optional so a test can build a coordinator without a preference store;
-  /// the tone then stays at [ReminderTone.fallback].
+  /// the sound then stays at [ReminderSound.fallback].
   final PreferenceRepository? _prefRepo;
   final ScheduledNotifier _notifier;
 
@@ -103,7 +104,7 @@ class NotificationCoordinator extends ChangeNotifier {
   int _retryAttempt = 0;
 
   bool _notificationsBlocked = false;
-  ReminderTone _reminderTone = ReminderTone.fallback;
+  ReminderSound _reminderSound = ReminderSound.fallback;
 
   /// Whether the tone has been settled, by the initial load or by the user.
   ///
@@ -119,7 +120,9 @@ class NotificationCoordinator extends ChangeNotifier {
   static const String schedulingFailedMessage =
       "Couldn't set your alarms and reminders. Reopen Chronos to try again.";
 
-  /// Preference key for the chosen reminder tone.
+  /// Preference key for the chosen reminder sound. Named for the tones it
+  /// first held; a tone is still stored by its name, so older values read
+  /// unchanged (see [ReminderSound.decode]).
   static const String reminderTonePrefKey = 'reminder_tone';
 
   /// The sound reminders currently make.
@@ -127,7 +130,11 @@ class NotificationCoordinator extends ChangeNotifier {
   /// Lives here rather than in a settings provider because it decides which
   /// Android channel reminders are scheduled on, so [_sync] needs it and the
   /// channel has to exist before the first notification goes out against it.
-  ReminderTone get reminderTone => _reminderTone;
+  ReminderSound get reminderSound => _reminderSound;
+
+  /// The bundled tone reminders make, or null while a sound the user chose
+  /// is in use.
+  ReminderTone? get reminderTone => _reminderSound.tone;
 
   /// Whether the OS will refuse to deliver.
   ///
@@ -166,9 +173,9 @@ class NotificationCoordinator extends ChangeNotifier {
         return null;
       },
     );
-    final tone = ReminderTone.fromName(stored);
-    if (tone == _reminderTone) return;
-    _reminderTone = tone;
+    final sound = ReminderSound.decode(stored);
+    if (sound == _reminderSound) return;
+    _reminderSound = sound;
     notifyListeners();
     if (_autoSync) await _sync();
   }
@@ -206,20 +213,25 @@ class NotificationCoordinator extends ChangeNotifier {
   /// The re-sync is not optional: the tone determines the channel, and
   /// notifications already scheduled against the old channel keep the old
   /// sound until they are replaced.
-  Future<void> setReminderTone(ReminderTone tone) async {
-    // Set before the early return: choosing the tone that happens to already
-    // be showing is still the user settling the question, and must stop a
-    // pending load from replacing it.
+  Future<void> setReminderTone(ReminderTone tone) =>
+      setReminderSound(ReminderSound.tone(tone));
+
+  /// Changes the reminder sound to [sound] — a bundled tone or one the user
+  /// chose — persists it, and re-syncs, as [setReminderTone] does.
+  Future<void> setReminderSound(ReminderSound sound) async {
+    // Set before the early return: choosing the sound that happens to
+    // already be showing is still the user settling the question, and must
+    // stop a pending load from replacing it.
     final wasResolved = _toneResolved;
     _toneResolved = true;
-    if (tone == _reminderTone) {
+    if (sound == _reminderSound) {
       // Nothing to persist unless this is the first time it has been pinned.
       if (wasResolved) return;
     }
-    _reminderTone = tone;
+    _reminderSound = sound;
     notifyListeners();
     await _sync();
-    final result = await _prefRepo?.set(reminderTonePrefKey, tone.name);
+    final result = await _prefRepo?.set(reminderTonePrefKey, sound.encode());
     result?.fold(
       onSuccess: (_) => null,
       onFailure: (failure) => _logger.error(
@@ -242,7 +254,7 @@ class NotificationCoordinator extends ChangeNotifier {
     final granted = await ensureNotificationPermission();
     if (!granted) return false;
     try {
-      await _notifier.previewReminderTone(reminderTone: _reminderTone);
+      await _notifier.previewReminderSound(reminderSound: _reminderSound);
       return true;
     } catch (e, stackTrace) {
       _logger.error('Could not preview the reminder tone', e, stackTrace);
@@ -354,7 +366,7 @@ class NotificationCoordinator extends ChangeNotifier {
   Future<void> _sync() async {
     try {
       final (:notified, :rung) = _split(DateTime.now());
-      await _notifier.sync(notified, reminderTone: _reminderTone);
+      await _notifier.sync(notified, reminderSound: _reminderSound);
       if (_disposed) return;
       if (_ringer.isSupported) {
         await _ringer.sync(rung, isOrphaned: _isOrphaned);

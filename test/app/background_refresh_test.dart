@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:chronosky/app/background_refresh.dart';
 import 'package:chronosky/core/logger.dart';
-import 'package:chronosky/domain/reminder_tone.dart';
+import 'package:chronosky/domain/reminder_sound.dart';
 import 'package:chronosky/features/calendars/services/device_calendars.dart';
 import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
 import 'package:chronosky/features/notifications/services/alarm_ringer.dart';
@@ -27,8 +27,8 @@ class _Notifier implements ScheduledNotifier {
   @override
   Future<bool> requestPermission() async => true;
   @override
-  Future<void> previewReminderTone({
-    required ReminderTone reminderTone,
+  Future<void> previewReminderSound({
+    required ReminderSound reminderSound,
   }) async {}
   @override
   Future<void> cancelAll() async {}
@@ -36,7 +36,7 @@ class _Notifier implements ScheduledNotifier {
   @override
   Future<void> sync(
     List<ScheduledNotification> items, {
-    ReminderTone reminderTone = ReminderTone.fallback,
+    ReminderSound reminderSound = ReminderSound.fallback,
   }) async =>
       synced = items;
 }

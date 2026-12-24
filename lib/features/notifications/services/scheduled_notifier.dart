@@ -1,5 +1,5 @@
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
-import 'package:chronosky/domain/reminder_tone.dart';
+import 'package:chronosky/domain/reminder_sound.dart';
 
 /// Registers notifications with the operating system so they fire when the app
 /// is not running.
@@ -37,17 +37,17 @@ abstract class ScheduledNotifier {
   /// why both alarms and reminders converge on [ScheduledNotification] and are
   /// handed over together by `NotificationCoordinator`.
   ///
-  /// [reminderTone] is the sound reminders should make. It is a parameter
-  /// rather than state because the tone decides which Android channel the
+  /// [reminderSound] is the sound reminders should make. It is a parameter
+  /// rather than state because the sound decides which Android channel the
   /// reminders go out on, and that channel has to exist before the first
   /// notification is scheduled against it. Alarms ignore it — their sound is
   /// their own, and nothing here changes alarm behaviour.
   Future<void> sync(
     List<ScheduledNotification> items, {
-    ReminderTone reminderTone,
+    ReminderSound reminderSound,
   });
 
-  /// Shows a reminder on [reminderTone]'s channel immediately.
+  /// Shows a reminder on [reminderSound]'s channel immediately.
   ///
   /// The only way to actually hear a reminder tone. A channel's sound is
   /// played by the operating system when a notification is posted — it is not
@@ -58,7 +58,7 @@ abstract class ScheduledNotifier {
   /// real reminder: it exercises the whole delivery path — permission, the
   /// channel, the sound, its length — which is exactly what is otherwise only
   /// discoverable by setting a task and waiting.
-  Future<void> previewReminderTone({required ReminderTone reminderTone});
+  Future<void> previewReminderSound({required ReminderSound reminderSound});
 
   /// Removes every scheduled notification.
   Future<void> cancelAll();
@@ -83,12 +83,12 @@ class NoOpScheduledNotifier implements ScheduledNotifier {
   @override
   Future<void> sync(
     List<ScheduledNotification> items, {
-    ReminderTone reminderTone = ReminderTone.fallback,
+    ReminderSound reminderSound = ReminderSound.fallback,
   }) async {}
 
   @override
-  Future<void> previewReminderTone({
-    required ReminderTone reminderTone,
+  Future<void> previewReminderSound({
+    required ReminderSound reminderSound,
   }) async {}
 
   @override

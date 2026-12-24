@@ -19,6 +19,7 @@ import 'package:chronosky/features/calendars/services/calendar_background_refres
 import 'package:chronosky/features/calendars/state/calendar_providers.dart';
 import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
 import 'package:chronosky/features/diagnostics/services/diagnostics_log.dart';
+import 'package:chronosky/features/notifications/services/device_sounds.dart';
 import 'package:chronosky/features/notifications/services/local_scheduled_notifier.dart';
 import 'package:chronosky/features/purchases/services/device_receipt_capture.dart';
 import 'package:chronosky/core/logger.dart';
@@ -396,6 +397,11 @@ class MyApp extends StatelessWidget {
         // here because it is platform wiring: the feature sees only the
         // interface, and tests supply a fake.
         Provider<ReceiptCapture>(create: (_) => DeviceReceiptCapture(logger)),
+        // The phone's own sounds, for the reminder sound (Profile). Platform
+        // wiring like the above: Settings sees only the interface.
+        Provider<DeviceSounds>(
+          create: (_) => ChannelDeviceSounds.forThisPlatform(),
+        ),
         ChangeNotifierProvider.value(value: scheduleStateProvider),
         ChangeNotifierProvider(
           create: (_) => AnalyticsProvider(scheduleStateProvider, scheduleRepo),

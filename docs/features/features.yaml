@@ -301,7 +301,10 @@ features:
       closed and survive a reboot, reconciles what should be scheduled
       against what is (one owner, replaced wholesale), asks for permission
       at the first moment it has a visible reason, degrades plainly when
-      denied, and plays the chosen reminder tone for ten seconds. Items that
+      denied, and plays the chosen reminder sound: a bundled ten-second tone,
+      one of the phone's notification sounds, or a song from the user's
+      files copied into the phone's Notifications folder (Android, via the
+      DeviceSounds seam over MainActivity.kt). Items that
       ring (alarms, repeating alarms, running timers, task reminders set to
       ring) go to the alarm ringer instead: a looping song at alarm volume,
       over the lock screen, with Stop and Snooze, app closed or not and after

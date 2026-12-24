@@ -7,10 +7,10 @@ import 'package:chronosky/features/diagnostics/ui/diagnostics_control.dart';
 import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/domain/reminder_lead.dart';
-import 'package:chronosky/domain/reminder_tone.dart';
 import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/features/notifications/ui/notification_permission_banner.dart';
+import 'package:chronosky/features/notifications/ui/reminder_sound_picker.dart';
 
 /// The app's settings: reminder sound, ring sound, calendars, reminder
 /// default, sample content, and diagnostics.
@@ -195,70 +195,36 @@ class _ReminderToneSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final coordinator = context.watch<NotificationCoordinator>();
-    final selected = coordinator.reminderTone;
-
     return _Section(
       icon: Icons.music_note_rounded,
       title: 'Reminder sound',
-      subtitle: 'For task reminders and return or warranty deadlines. The '
-          'bundled tones ring for ten seconds and stop. Anything set to Ring '
-          'uses the ring sound below.',
-      // RadioGroup rather than per-tile onChanged, which is deprecated: the
-      // group owns the selection and the tiles only declare their value.
-      child: RadioGroup<ReminderTone>(
-        groupValue: selected,
-        onChanged: (chosen) {
-          if (chosen != null) coordinator.setReminderTone(chosen);
-        },
-        // Transparent Material around the tiles. A ListTile paints its ripple
-        // on the nearest Material ancestor, and the section card is a
-        // DecoratedBox with a background — so without this the tap feedback
-        // would be painted underneath the card and never seen. Flutter
-        // asserts on exactly this, which the responsive gate surfaced.
-        child: Material(
-          color: Colors.transparent,
-          child: Column(
-            children: [
-              for (final tone in ReminderTone.values)
-                RadioListTile<ReminderTone>(
-                  value: tone,
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  activeColor: AppColors.neonBlue,
-                  title: Text(
-                    tone.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.body.copyWith(fontSize: 14),
-                  ),
-                  subtitle: Text(
-                    tone.description,
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.textSecondary, fontSize: 12),
-                  ),
-                ),
-              // Not a per-row play button: the sound comes from the channel the
-              // *chosen* tone owns, so what can be heard is the current
-              // selection, not an arbitrary row.
-              const SizedBox(height: AppSpacing.sm),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () => _play(context),
-                  icon: const Icon(Icons.volume_up_rounded, size: 18),
-                  label: const Text('Hear it'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.accentText,
-                    side: BorderSide(
-                      color: AppColors.neonBlue.withValues(alpha: 0.4),
-                    ),
-                  ),
+      subtitle: 'For task and calendar reminders and return or warranty '
+          'deadlines. The bundled tones ring for ten seconds and stop; or '
+          "choose any of your phone's sounds, or a song from your files. "
+          'Anything set to Ring uses the ring sound below.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const ReminderSoundPicker(),
+          // Not a per-row play button: the sound comes from the channel the
+          // *chosen* sound owns, so what can be heard is the current
+          // selection, not an arbitrary row.
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => _play(context),
+              icon: const Icon(Icons.volume_up_rounded, size: 18),
+              label: const Text('Hear it'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.accentText,
+                side: BorderSide(
+                  color: AppColors.neonBlue.withValues(alpha: 0.4),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

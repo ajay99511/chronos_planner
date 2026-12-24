@@ -11,7 +11,7 @@ import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/features/workspace/data/todo_item_model.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/domain/clock_time.dart';
-import 'package:chronosky/domain/reminder_tone.dart';
+import 'package:chronosky/domain/reminder_sound.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_purchase_repository.dart';
@@ -313,12 +313,12 @@ class _RecordingNotifier implements ScheduledNotifier {
   @override
   Future<void> sync(
     List<ScheduledNotification> items, {
-    ReminderTone reminderTone = ReminderTone.fallback,
+    ReminderSound reminderSound = ReminderSound.fallback,
   }) async =>
       last = items;
 
   @override
-  Future<void> previewReminderTone({required ReminderTone reminderTone}) async {}
+  Future<void> previewReminderSound({required ReminderSound reminderSound}) async {}
 
   @override
   Future<void> cancelAll() async {}

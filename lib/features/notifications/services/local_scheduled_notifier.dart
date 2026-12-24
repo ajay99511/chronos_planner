@@ -7,6 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notifier.dart';
+import 'package:chronosky/domain/reminder_sound.dart';
 import 'package:chronosky/domain/reminder_tone.dart';
 
 /// Schedules notifications through `flutter_local_notifications`.
@@ -50,19 +51,28 @@ class LocalScheduledNotifier implements ScheduledNotifier {
   /// would be invisible. **One per tone** for the same reason reminders are:
   /// a channel's sound is fixed once it exists.
   @visibleForTesting
-  static AndroidNotificationChannel deadlineChannel(ReminderTone tone) =>
+  static AndroidNotificationChannel deadlineChannel(ReminderSound sound) =>
       AndroidNotificationChannel(
-        deadlineChannelId(tone),
+        deadlineChannelIdFor(sound),
         'Return & warranty deadlines',
         description: 'Nudges before a return window or a warranty ends.',
         importance: Importance.high,
         playSound: true,
         enableVibration: true,
-        sound: tone.resource == null
-            ? null
-            : RawResourceAndroidNotificationSound(tone.resource),
+        sound: channelSound(sound),
         audioAttributesUsage: AudioAttributesUsage.notification,
       );
+
+  /// What a channel for [sound] plays: a bundled tone's raw resource, the
+  /// chosen sound's `content://` address, or null for the phone's default.
+  @visibleForTesting
+  static AndroidNotificationSound? channelSound(ReminderSound sound) {
+    if (sound.isCustom) return UriAndroidNotificationSound(sound.uri);
+    final resource = sound.tone!.resource;
+    return resource == null
+        ? null
+        : RawResourceAndroidNotificationSound(resource);
+  }
 
   /// The tone-independent deadline channel used by development builds before
   /// deadlines followed the reminder tone. Never released; removed so it does
@@ -77,7 +87,7 @@ class LocalScheduledNotifier implements ScheduledNotifier {
   @visibleForTesting
   static AndroidNotificationChannel channelFor(
     ScheduledNotificationKind kind,
-    ReminderTone reminderTone,
+    ReminderSound reminderSound,
   ) =>
       switch (kind) {
         ScheduledNotificationKind.alarm ||
@@ -87,11 +97,11 @@ class LocalScheduledNotifier implements ScheduledNotifier {
         ScheduledNotificationKind.reminderEnd ||
         ScheduledNotificationKind.calendarEvent ||
         ScheduledNotificationKind.calendarEventEnd =>
-          _reminderChannel(reminderTone),
+          _reminderChannel(reminderSound),
         ScheduledNotificationKind.returnLead ||
         ScheduledNotificationKind.returnLastDay ||
         ScheduledNotificationKind.warrantyEnd =>
-          deadlineChannel(reminderTone),
+          deadlineChannel(reminderSound),
       };
 
   /// The reminder channel id used before tones existed.
@@ -101,11 +111,11 @@ class LocalScheduledNotifier implements ScheduledNotifier {
   /// can never be derived from the current scheme.
   static const String _legacyReminderChannelId = 'chronos_reminders';
 
-  /// The reminder tone whose channel is currently in place, if any.
+  /// The reminder sound whose channels are currently in place, if any.
   ///
   /// Tracked so [sync] can skip the channel churn when nothing changed, which
   /// is the common case — it runs on every repository emission.
-  ReminderTone? _installedTone;
+  ReminderSound? _installedSound;
 
   /// Reminders: a separate channel per tone, deliberately.
   ///
@@ -119,17 +129,15 @@ class LocalScheduledNotifier implements ScheduledNotifier {
   /// created — the user owns it, and re-creating the same id updates only the
   /// name and description. Changing the reminder sound therefore means a new
   /// channel, not an edited one. See `reminder_tone.dart`.
-  static AndroidNotificationChannel _reminderChannel(ReminderTone tone) =>
+  static AndroidNotificationChannel _reminderChannel(ReminderSound sound) =>
       AndroidNotificationChannel(
-        reminderChannelId(tone),
+        reminderChannelIdFor(sound),
         'Task reminders',
         description: 'Nudges before a scheduled task starts.',
         importance: Importance.high,
         playSound: true,
         enableVibration: true,
-        sound: tone.resource == null
-            ? null
-            : RawResourceAndroidNotificationSound(tone.resource),
+        sound: channelSound(sound),
         // `notification`, not `alarm`: alarm usage plays through the alarm
         // stream, which pierces silent mode and Do Not Disturb. That is right
         // for an alarm clock and wrong for a nudge about a calendar block —
@@ -139,35 +147,56 @@ class LocalScheduledNotifier implements ScheduledNotifier {
         audioAttributesUsage: AudioAttributesUsage.notification,
       );
 
-  /// Installs the reminder and deadline channels for [tone] and removes the
-  /// channels for the others.
+  /// Installs the reminder and deadline channels for [sound] and removes
+  /// every other reminder or deadline channel this app has.
   ///
-  /// The teardown matters: without it every tone the user ever tried would
+  /// The teardown matters: without it every sound the user ever tried would
   /// remain listed under "Task reminders" in Android's settings, each with its
   /// own volume and vibration switches, which is incomprehensible. The cost is
-  /// that per-channel tweaks on an abandoned tone are lost — acceptable,
-  /// because the user has just chosen a different sound.
-  Future<void> _installReminderChannel(ReminderTone tone) async {
+  /// that per-channel tweaks on an abandoned sound are lost — acceptable,
+  /// because the user has just chosen a different one.
+  ///
+  /// The installed channels are listed rather than derived from the tones,
+  /// because a sound the user chose names its channel by its address, which
+  /// nothing here remembers once another is chosen.
+  Future<void> _installReminderChannel(ReminderSound sound) async {
     final android = _android;
     if (android == null) return;
-    if (_installedTone == tone) return;
+    if (_installedSound == sound) return;
 
-    await android.createNotificationChannel(_reminderChannel(tone));
-    await android.createNotificationChannel(deadlineChannel(tone));
-    for (final other in ReminderTone.values) {
-      if (other == tone) continue;
-      for (final id in [reminderChannelId(other), deadlineChannelId(other)]) {
-        try {
-          await android.deleteNotificationChannel(channelId: id);
-        } catch (e) {
-          // Deleting a channel that was never created is not an error worth
-          // failing a sync over.
-          _logger.debug('Could not delete channel $id: $e');
-        }
+    await android.createNotificationChannel(_reminderChannel(sound));
+    await android.createNotificationChannel(deadlineChannel(sound));
+    final keep = {reminderChannelIdFor(sound), deadlineChannelIdFor(sound)};
+    final List<String> stale;
+    try {
+      stale = [
+        for (final c in await android.getNotificationChannels() ??
+            const <AndroidNotificationChannel>[])
+          if (isReplaceableSoundChannel(c.id) && !keep.contains(c.id)) c.id,
+      ];
+    } catch (e) {
+      // Leaving an old channel listed is untidy, not broken.
+      _logger.debug('Could not list notification channels: $e');
+      _installedSound = sound;
+      return;
+    }
+    for (final id in stale) {
+      try {
+        await android.deleteNotificationChannel(channelId: id);
+      } catch (e) {
+        _logger.debug('Could not delete channel $id: $e');
       }
     }
-    _installedTone = tone;
+    _installedSound = sound;
   }
+
+  /// Whether [id] is a reminder or deadline channel that follows the chosen
+  /// sound, and so is removed when another sound is chosen. Never the alarm
+  /// channel.
+  @visibleForTesting
+  static bool isReplaceableSoundChannel(String id) =>
+      id.startsWith('chronos_reminders_') ||
+      id.startsWith('chronos_deadlines_');
 
   @override
   Future<void> initialise() async {
@@ -285,14 +314,14 @@ class LocalScheduledNotifier implements ScheduledNotifier {
   @override
   Future<void> sync(
     List<ScheduledNotification> items, {
-    ReminderTone reminderTone = ReminderTone.fallback,
+    ReminderSound reminderSound = ReminderSound.fallback,
   }) async {
     if (kIsWeb) return;
     await initialise();
     // The zone can change without the process restarting, and a stale zone
     // silently offsets everything scheduled below.
     await _resolveLocalZone();
-    await _installReminderChannel(reminderTone);
+    await _installReminderChannel(reminderSound);
     await cancelAll();
 
     var scheduled = 0;
@@ -307,7 +336,7 @@ class LocalScheduledNotifier implements ScheduledNotifier {
           // subject to Doze batching.
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
           payload: '${item.kind.name}:${item.ownerId}',
-          notificationDetails: _detailsFor(item, reminderTone),
+          notificationDetails: _detailsFor(item, reminderSound),
         );
         scheduled++;
       } catch (e, stackTrace) {
@@ -324,14 +353,14 @@ class LocalScheduledNotifier implements ScheduledNotifier {
 
   NotificationDetails _detailsFor(
     ScheduledNotification item,
-    ReminderTone reminderTone,
+    ReminderSound reminderSound,
   ) {
     // A ringing item reaches this notifier only where nothing can ring it
     // (desktop, or no ringer wired): it still goes out as an alarm, so a task
     // reminder set to ring is never quieter than one set to notify.
     final isAlarm = item.rings || item.kind == ScheduledNotificationKind.alarm;
     final channel =
-        isAlarm ? _alarmChannel : channelFor(item.kind, reminderTone);
+        isAlarm ? _alarmChannel : channelFor(item.kind, reminderSound);
     return NotificationDetails(
       android: AndroidNotificationDetails(
         channel.id,
@@ -359,23 +388,26 @@ class LocalScheduledNotifier implements ScheduledNotifier {
   }
 
   @override
-  Future<void> previewReminderTone({
-    required ReminderTone reminderTone,
+  Future<void> previewReminderSound({
+    required ReminderSound reminderSound,
   }) async {
     if (kIsWeb) return;
     await initialise();
-    // The channel has to exist, and carry this tone's sound, before anything
+    // The channel has to exist, and carry this sound, before anything
     // posted against it can make a noise.
-    await _installReminderChannel(reminderTone);
+    await _installReminderChannel(reminderSound);
 
+    final label = reminderSound.label;
     try {
       await _plugin.show(
-        id: notificationIdFor('preview:${reminderTone.name}'),
+        id: notificationIdFor('preview:${reminderSound.channelSuffix}'),
         title: 'Reminder sound',
-        body: reminderTone.ringsForTenSeconds
-            ? '${reminderTone.label} — rings for about ten seconds.'
-            : '${reminderTone.label} — the short sound your phone uses.',
-        payload: 'preview:${reminderTone.name}',
+        body: reminderSound.isCustom
+            ? '$label — plays once; swipe this away to stop it.'
+            : reminderSound.ringsForTenSeconds
+                ? '$label — rings for about ten seconds.'
+                : '$label — the short sound your phone uses.',
+        payload: 'preview:${reminderSound.channelSuffix}',
         notificationDetails: _detailsFor(
           ScheduledNotification(
             kind: ScheduledNotificationKind.reminder,
@@ -384,7 +416,7 @@ class LocalScheduledNotifier implements ScheduledNotifier {
             body: '',
             fireAt: DateTime.now(),
           ),
-          reminderTone,
+          reminderSound,
         ),
       );
     } catch (e, stackTrace) {

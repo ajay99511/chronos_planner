@@ -3,7 +3,7 @@ import 'package:chronosky/features/notifications/services/notification_coordinat
 import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
 import 'package:chronosky/features/notifications/services/scheduled_notifier.dart';
-import 'package:chronosky/domain/reminder_tone.dart';
+import 'package:chronosky/domain/reminder_sound.dart';
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/schedule/data/task_model.dart';
 import 'package:chronosky/domain/reminder_style.dart';
@@ -36,12 +36,12 @@ class _FakeNotifier implements ScheduledNotifier {
   @override
   Future<void> sync(
     List<ScheduledNotification> items, {
-    ReminderTone reminderTone = ReminderTone.fallback,
+    ReminderSound reminderSound = ReminderSound.fallback,
   }) async {}
 
   @override
-  Future<void> previewReminderTone({
-    required ReminderTone reminderTone,
+  Future<void> previewReminderSound({
+    required ReminderSound reminderSound,
   }) async {}
 
   @override
