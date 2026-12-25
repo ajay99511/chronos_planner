@@ -23,7 +23,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Receipts (returns #amp; warranties)<br/><small>23 files · 19 tests</small>"]
+    purchases["Receipts (returns #amp; warranties)<br/><small>25 files · 20 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>10 files · 7 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -37,7 +37,7 @@ flowchart LR
   subgraph foundation["Foundation"]
     app_shell["App shell #amp; composition<br/><small>6 files · 6 tests</small>"]
     persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
-    core["Core utilities<br/><small>2 files · 2 tests</small>"]
+    core["Core utilities<br/><small>3 files · 2 tests</small>"]
     design_system["Design system #amp; accessibility<br/><small>9 files · 12 tests</small>"]
     domain["Domain vocabulary<br/><small>8 files · 6 tests</small>"]
     dev_tooling["Developer tooling<br/><small>0 files · 3 tests</small>"]
@@ -372,18 +372,20 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 
 - **Where users meet it:** Receipts tab; deadline chips on the schedule
 - **Depends on:** [`demo-data`](#demo-data), [`notifications`](#notifications), [`schedule`](#schedule)
-- **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md), [0022](../../docs/decisions/0022-forms-ask-before-discarding.md)
+- **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md), [0022](../../docs/decisions/0022-forms-ask-before-discarding.md), [0023](../../docs/decisions/0023-receipt-analysis-and-store-policies.md)
 - **Risk:** Table, column and status names ship to devices (schema v13, receipt columns v15) -- the tab says Receipts but code and storage stay `purchases`; renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
-<details><summary>23 source · 19 test · 2 asset files</summary>
+<details><summary>25 source · 20 test · 2 asset files</summary>
 
 - [`lib/features/purchases/data/demo_purchases.dart`](../../lib/features/purchases/data/demo_purchases.dart)
 - [`lib/features/purchases/data/local_purchase_repository.dart`](../../lib/features/purchases/data/local_purchase_repository.dart)
 - [`lib/features/purchases/data/policy_length.dart`](../../lib/features/purchases/data/policy_length.dart)
 - [`lib/features/purchases/data/purchase_model.dart`](../../lib/features/purchases/data/purchase_model.dart)
 - [`lib/features/purchases/data/purchase_repository.dart`](../../lib/features/purchases/data/purchase_repository.dart)
+- [`lib/features/purchases/data/store_policy.dart`](../../lib/features/purchases/data/store_policy.dart)
 - [`lib/features/purchases/data/store_presets.dart`](../../lib/features/purchases/data/store_presets.dart)
 - [`lib/features/purchases/receipts/ocr_layout.dart`](../../lib/features/purchases/receipts/ocr_layout.dart)
+- [`lib/features/purchases/receipts/receipt_analyzer.dart`](../../lib/features/purchases/receipts/receipt_analyzer.dart)
 - [`lib/features/purchases/receipts/receipt_import.dart`](../../lib/features/purchases/receipts/receipt_import.dart)
 - [`lib/features/purchases/receipts/receipt_parser.dart`](../../lib/features/purchases/receipts/receipt_parser.dart)
 - [`lib/features/purchases/receipts/retailer_templates.dart`](../../lib/features/purchases/receipts/retailer_templates.dart)
@@ -406,6 +408,7 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - 🧪 [`test/features/purchases/data/purchase_model_test.dart`](../../test/features/purchases/data/purchase_model_test.dart)
 - 🧪 [`test/features/purchases/receipts/amazon_order_page_test.dart`](../../test/features/purchases/receipts/amazon_order_page_test.dart)
 - 🧪 [`test/features/purchases/receipts/ocr_layout_test.dart`](../../test/features/purchases/receipts/ocr_layout_test.dart)
+- 🧪 [`test/features/purchases/receipts/receipt_analyzer_test.dart`](../../test/features/purchases/receipts/receipt_analyzer_test.dart)
 - 🧪 [`test/features/purchases/receipts/receipt_import_test.dart`](../../test/features/purchases/receipts/receipt_import_test.dart)
 - 🧪 [`test/features/purchases/receipts/receipt_parser_test.dart`](../../test/features/purchases/receipts/receipt_parser_test.dart)
 - 🧪 [`test/features/purchases/services/purchase_reminders_test.dart`](../../test/features/purchases/services/purchase_reminders_test.dart)
@@ -620,12 +623,13 @@ Drift/SQLite schema, DAOs, connections per platform, migrations (destructive ste
 
 `core` · Foundation · foundation · **stable**
 
-Result type for fallible operations and the logger / error sink.
+Result type for fallible operations, the logger / error sink, and compile-time feature flags for code that exists but is not on.
 
-- **Decisions:** [0008](../../docs/decisions/0008-error-reporting-sink.md)
+- **Decisions:** [0008](../../docs/decisions/0008-error-reporting-sink.md), [0023](../../docs/decisions/0023-receipt-analysis-and-store-policies.md)
 
-<details><summary>2 source · 2 test files</summary>
+<details><summary>3 source · 2 test files</summary>
 
+- [`lib/core/feature_flags.dart`](../../lib/core/feature_flags.dart)
 - [`lib/core/logger.dart`](../../lib/core/logger.dart)
 - [`lib/core/result.dart`](../../lib/core/result.dart)
 - 🧪 [`test/core/logger_test.dart`](../../test/core/logger_test.dart)
@@ -740,6 +744,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/app/home_screen.dart`](../../lib/app/home_screen.dart) | [`app-shell`](#app-shell) |
 | [`lib/app/notification_sources.dart`](../../lib/app/notification_sources.dart) | [`app-shell`](#app-shell) |
 | [`lib/app/startup_failure_app.dart`](../../lib/app/startup_failure_app.dart) | [`app-shell`](#app-shell) |
+| [`lib/core/feature_flags.dart`](../../lib/core/feature_flags.dart) | [`core`](#core) |
 | [`lib/core/logger.dart`](../../lib/core/logger.dart) | [`core`](#core) |
 | [`lib/core/result.dart`](../../lib/core/result.dart) | [`core`](#core) |
 | [`lib/design_system/app_notices.dart`](../../lib/design_system/app_notices.dart) | [`design-system`](#design-system) |
@@ -798,8 +803,10 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/purchases/data/policy_length.dart`](../../lib/features/purchases/data/policy_length.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/purchase_model.dart`](../../lib/features/purchases/data/purchase_model.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/purchase_repository.dart`](../../lib/features/purchases/data/purchase_repository.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/store_policy.dart`](../../lib/features/purchases/data/store_policy.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/store_presets.dart`](../../lib/features/purchases/data/store_presets.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/receipts/ocr_layout.dart`](../../lib/features/purchases/receipts/ocr_layout.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/receipts/receipt_analyzer.dart`](../../lib/features/purchases/receipts/receipt_analyzer.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/receipts/receipt_import.dart`](../../lib/features/purchases/receipts/receipt_import.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/receipts/receipt_parser.dart`](../../lib/features/purchases/receipts/receipt_parser.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/receipts/retailer_templates.dart`](../../lib/features/purchases/receipts/retailer_templates.dart) | [`purchases`](#purchases) |

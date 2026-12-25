@@ -8,6 +8,7 @@ import 'package:chronosky/features/notifications/services/notification_coordinat
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/features/purchases/receipts/receipt_import.dart';
+import 'package:chronosky/features/purchases/receipts/receipt_analyzer.dart';
 import 'package:chronosky/features/purchases/receipts/receipt_parser.dart';
 import 'package:chronosky/features/purchases/data/store_presets.dart';
 import 'package:chronosky/features/purchases/ui/length_field.dart';
@@ -70,7 +71,9 @@ class _DraftItem {
     this.priceCents,
     this.startDate,
     this.returnBy,
+    this.returnBySource = ValueSource.none,
     this.awaitingDelivery = false,
+    this.seller = '',
     this.selected = true,
   }) : controller = TextEditingController(text: name);
 
@@ -81,8 +84,21 @@ class _DraftItem {
   /// This item's own delivery date, which beats the receipt's date.
   final CalendarDate? startDate;
 
-  /// The last return day printed for this item, which beats the window.
+  /// The last return day printed for this item, or for the whole receipt,
+  /// which beats the window.
   final CalendarDate? returnBy;
+
+  /// [ValueSource.printed] or [ValueSource.holiday] when [returnBy] is set.
+  final ValueSource returnBySource;
+
+  /// "Sold by", or empty.
+  final String seller;
+
+  /// A window confirmed for [seller], which beats the receipt's window.
+  Sourced<int> sellerWindow = const Sourced.none();
+
+  /// This item's own warranty: printed for it, or its seller's policy.
+  Sourced<PolicyLength> warranty = const Sourced.none();
 
   final bool awaitingDelivery;
   bool selected;
@@ -100,10 +116,19 @@ class _DraftItem {
 class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
   late final TextEditingController _store;
   late final TextEditingController _window;
-  final TextEditingController _warranty = TextEditingController();
+  late final TextEditingController _warranty;
   late CalendarDate _date;
   late final bool _dateFound;
   late final List<_DraftItem> _items;
+  late ReceiptAnalysis _analysis;
+
+  /// Store policies the suggestions draw on. Typical ones only, until the
+  /// user can confirm their own (plan 0003, S4).
+  final PolicyBook _policies = const PolicyBook();
+  final ReceiptAnalyzer _analyzer = defaultReceiptAnalyzer();
+
+  /// Once the user types a warranty, it is theirs, not a suggestion.
+  bool _warrantyEdited = false;
   bool _remindersEnabled = true;
   DurationUnit _windowUnit = DurationUnit.day;
   DurationUnit _warrantyUnit = DurationUnit.month;
@@ -120,24 +145,37 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
     super.initState();
     final receipt = widget.receipt;
     _store = TextEditingController(text: receipt.store ?? '');
+    _analysis = _analyze();
     _window = TextEditingController(
-      text: (receipt.preset?.returnWindowDays ??
+      text: (_analysis.returnWindowDays.value ??
               ReceiptReviewScreen.defaultWindowDays)
           .toString(),
     );
+    final warranty = _analysis.warranty.value;
+    _warranty = TextEditingController(text: warranty?.amount.toString() ?? '');
+    if (warranty != null) _warrantyUnit = warranty.unit;
     _dateFound = receipt.date != null;
     _date = receipt.date ?? _today;
+    final receiptReturnBy = _analysis.returnBy.value;
 
     final existing = context.read<PurchaseProvider>().purchases;
     _items = [
-      for (final item in receipt.items)
+      for (final (i, item) in receipt.items.indexed)
         _DraftItem(
           name: item.name,
           quantity: item.quantity,
           priceCents: item.priceCents,
           startDate: item.startDate,
-          returnBy: item.returnBy,
+          // A date printed for the item, else one printed for the whole
+          // receipt: either is a fact that beats any window.
+          returnBy: item.returnBy ?? receiptReturnBy,
+          returnBySource: item.returnBy != null
+              ? _analysis.items[i].returnBy.source
+              : receiptReturnBy != null
+                  ? ValueSource.printed
+                  : ValueSource.none,
           awaitingDelivery: item.awaitingDelivery,
+          seller: item.seller ?? '',
           selected: !isAlreadyTracked(
             name: item.name,
             store: _store.text,
@@ -146,9 +184,26 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
           ),
         ),
     ];
+    _applyItemAnalysis();
     // Nothing recognised as an item: start with one empty row rather than an
     // empty list, so the screen is still a quick way in.
     if (_items.isEmpty) _items.add(_DraftItem(name: ''));
+  }
+
+  ReceiptAnalysis _analyze() => _analyzer.analyze(
+        widget.receipt,
+        store: _store.text,
+        policies: _policies,
+      );
+
+  /// Copies each parsed item's own suggestions onto its row. Rows the user
+  /// added have none.
+  void _applyItemAnalysis() {
+    for (final (i, a) in _analysis.items.indexed) {
+      _items[i]
+        ..sellerWindow = a.returnWindowDays
+        ..warranty = a.warranty;
+    }
   }
 
   @override
@@ -167,12 +222,21 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
           if (item.selected && item.controller.text.trim().isNotEmpty) item,
       ];
 
+  /// Re-reads the policies for the store as typed: a different store has a
+  /// different usual window, unless the user already chose one.
   void _onStoreChanged(String value) {
-    final preset = storePresetFor(value);
     setState(() {
-      if (preset != null && !_windowEdited) {
-        _window.text = preset.returnWindowDays.toString();
+      _analysis = _analyze();
+      _applyItemAnalysis();
+      final window = _analysis.returnWindowDays.value;
+      if (window != null && !_windowEdited) {
+        _window.text = window.toString();
         _windowUnit = DurationUnit.day;
+      }
+      final warranty = _analysis.warranty.value;
+      if (!_warrantyEdited) {
+        _warranty.text = warranty?.amount.toString() ?? '';
+        if (warranty != null) _warrantyUnit = warranty.unit;
       }
     });
   }
@@ -224,10 +288,12 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
         // A month-based window is counted from each item's own start, so
         // items delivered on different days each get exactly a month.
         returnWindowDays: item.printedWindow(start) ??
+            item.sellerWindow.value ??
             (windowAmount == null
                 ? null
                 : returnWindowDaysFor(windowAmount, _windowUnit, start)),
-        warranty: warranty,
+        warranty: item.warranty.value ?? warranty,
+        seller: item.seller,
         remindersEnabled: _remindersEnabled,
         receiptId: receiptId,
         orderNumber: fitOrderNumber(widget.receipt.orderNumber),
@@ -282,9 +348,55 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
   InputDecoration _field(String label, {String? helper}) => InputDecoration(
         labelText: label,
         helperText: helper,
-        helperMaxLines: 2,
+        helperMaxLines: 4,
         border: const OutlineInputBorder(),
       );
+
+  /// Where the receipt-wide window came from, in words, or null once the
+  /// user has typed their own.
+  String? _windowSource() {
+    if (_windowEdited) return null;
+    final store = _store.text.trim();
+    return switch (_analysis.returnWindowDays.source) {
+      ValueSource.printed || ValueSource.holiday => 'From the receipt.',
+      ValueSource.yourPolicy => 'Your policy for $store.',
+      ValueSource.typical => 'Typical for $store, not from the receipt: '
+          'check it.',
+      ValueSource.none => 'Not on the receipt. 30 days is common: check '
+          'yours.',
+    };
+  }
+
+  /// Where the receipt-wide warranty came from, in words, or null once the
+  /// user has typed their own.
+  String? _warrantySource() {
+    if (_warrantyEdited) return null;
+    return switch (_analysis.warranty.source) {
+      ValueSource.printed || ValueSource.holiday => 'From the receipt.',
+      ValueSource.yourPolicy => 'Your policy for ${_store.text.trim()}.',
+      ValueSource.typical || ValueSource.none => 'Not on the receipt.',
+    };
+  }
+
+  /// What this receipt did not say, as one sentence, or null.
+  String? _gapsLine() {
+    final gaps = _analysis.gaps;
+    final missing = [
+      if (gaps.contains(ReceiptGap.store)) 'store',
+      if (gaps.contains(ReceiptGap.date)) 'date',
+      if (gaps.contains(ReceiptGap.returnInfo)) 'return policy',
+      if (gaps.contains(ReceiptGap.warranty)) 'warranty',
+      if (gaps.contains(ReceiptGap.price))
+        _analysis.itemsWithoutPrice == widget.receipt.items.length
+            ? 'prices'
+            : _analysis.itemsWithoutPrice == 1
+                ? 'a price for 1 item'
+                : 'prices for ${_analysis.itemsWithoutPrice} items',
+      if (gaps.contains(ReceiptGap.orderNumber)) 'order number',
+    ];
+    if (missing.isEmpty) return null;
+    return 'Not on this receipt: ${missing.join(', ')}.';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -317,6 +429,28 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                     style: AppTextStyles.bodySmall
                         .copyWith(color: AppColors.textSecondary),
                   ),
+                  if (_gapsLine() case final gaps?) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      key: const Key('receipt-gaps'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            gaps,
+                            style: AppTextStyles.bodySmall
+                                .copyWith(color: AppColors.textPrimary),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.md),
                   TextField(
                     key: const Key('receipt-store'),
@@ -326,10 +460,7 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                     onChanged: _onStoreChanged,
                     decoration: _field(
                       'Store',
-                      helper: preset == null
-                          ? null
-                          : 'Typically ${preset.returnWindowDays} days · '
-                              '${preset.caveat}',
+                      helper: preset?.caveat,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -381,11 +512,14 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                     onChanged: (_) => setState(() => _windowEdited = true),
                     decoration: _field(
                       'Return window',
-                      helper: returnWindowHint(
-                        _window.text,
-                        _date,
-                        unit: _windowUnit,
-                      ),
+                      helper: [
+                        returnWindowHint(
+                          _window.text,
+                          _date,
+                          unit: _windowUnit,
+                        ),
+                        if (_windowSource() case final source?) source,
+                      ].join('\n'),
                     ),
                   ),
                   if (printedCount > 0)
@@ -411,15 +545,21 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                     unit: _warrantyUnit,
                     units: DurationUnit.warrantyUnits,
                     unitLabel: 'Warranty unit',
-                    onUnitChanged: (u) => setState(() => _warrantyUnit = u),
-                    onChanged: (_) => setState(() {}),
+                    onUnitChanged: (u) => setState(() {
+                      _warrantyEdited = true;
+                      _warrantyUnit = u;
+                    }),
+                    onChanged: (_) => setState(() => _warrantyEdited = true),
                     decoration: _field(
                       'Warranty (optional)',
-                      helper: warrantyHint(
-                        _warranty.text,
-                        _date,
-                        unit: _warrantyUnit,
-                      ),
+                      helper: [
+                        warrantyHint(
+                          _warranty.text,
+                          _date,
+                          unit: _warrantyUnit,
+                        ),
+                        if (_warrantySource() case final source?) source,
+                      ].join('\n'),
                     ),
                   ),
                   SwitchListTile(
@@ -556,16 +696,34 @@ class _ItemRow extends StatelessWidget {
         DateFormat.MMMd().format(DateTime(d.year, d.month, d.day));
     String fullDay(CalendarDate d) =>
         DateFormat.yMMMd().format(DateTime(d.year, d.month, d.day));
-    final details = [
+    // Never cut: the return date and the warranty are what the user is here
+    // to check, and an ellipsis hid them. The short facts share a line; the
+    // deadlines get one each.
+    final facts = [
       if (item.quantity > 1) 'Qty ${item.quantity}',
       if (item.priceCents != null)
         NumberFormat.simpleCurrency(locale: 'en_US')
             .format(item.priceCents! / 100),
       if (item.startDate != null) 'Delivered ${day(item.startDate!)}',
       if (item.awaitingDelivery) 'Not delivered yet, counted from the order',
-      if (item.returnBy != null) 'Return by ${fullDay(item.returnBy!)}',
-      if (duplicate) 'Already in your list',
+      if (item.seller.isNotEmpty) 'Sold by ${item.seller}',
     ].join(' · ');
+    final details = [
+      if (facts.isNotEmpty) facts,
+      if (item.returnBy != null)
+        item.returnBySource == ValueSource.holiday
+            ? 'Return by ${fullDay(item.returnBy!)} (holiday window, '
+                'from the receipt)'
+            : 'Return by ${fullDay(item.returnBy!)} (from the receipt)',
+      if (item.returnBy == null && item.sellerWindow.value != null)
+        'Return within ${item.sellerWindow.value} days (your policy for '
+            '${item.seller})',
+      if (item.warranty.value case final w?)
+        item.warranty.source == ValueSource.printed
+            ? 'Warranty ${w.label} (from the receipt)'
+            : 'Warranty ${w.label} (your policy for ${item.seller})',
+      if (duplicate) 'Already in your list',
+    ];
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
@@ -582,22 +740,37 @@ class _ItemRow extends StatelessWidget {
             },
           ),
           Expanded(
-            child: TextField(
-              key: Key('receipt-item-$index-name'),
-              controller: item.controller,
-              maxLength: PurchaseLimits.maxItemName,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => onChanged(),
-              decoration: InputDecoration(
-                labelText: 'Item',
-                helperText: details.isEmpty ? null : details,
-                helperMaxLines: 3,
-                helperStyle: duplicate
-                    ? const TextStyle(color: Colors.amberAccent)
-                    : null,
-                counterText: '',
-                border: const OutlineInputBorder(),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: Key('receipt-item-$index-name'),
+                  controller: item.controller,
+                  maxLength: PurchaseLimits.maxItemName,
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: (_) => onChanged(),
+                  decoration: const InputDecoration(
+                    labelText: 'Item',
+                    counterText: '',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                for (final line in details)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.md,
+                      top: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      line,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: duplicate && line == 'Already in your list'
+                            ? Colors.amberAccent
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],

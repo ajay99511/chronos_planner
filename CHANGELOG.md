@@ -18,6 +18,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **The receipt review says where every suggestion came from.** Each
+  return window and warranty is marked "from the receipt", "your policy",
+  "typical for Amazon, not from the receipt", or "not on the receipt".
+  Amazon's January 31st holiday return dates are marked as a holiday
+  window. A line at the top lists what the receipt did not include. A
+  printed warranty and the seller are saved with their item.
 - **Receipts are read for their policies.** A printed warranty ("1 Year
   Limited Warranty", "Warranty: 90 days"), a return policy ("90 day return
   policy", "Return by 03/01/2027") and an Amazon seller ("Sold by: …") are

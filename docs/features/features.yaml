@@ -288,7 +288,7 @@ features:
       reading (camera, ML Kit, PDFium) is platform wiring that only a device
       can verify; the parser is heuristic, so the review screen must stay
       between it and the database.
-    adrs: [15, 16, 22]
+    adrs: [15, 16, 22, 23]
 
   - id: notifications
     name: Notification delivery & tones
@@ -443,13 +443,16 @@ features:
     name: Core utilities
     area: foundation
     kind: foundation
-    summary: Result type for fallible operations and the logger / error sink.
+    summary: >
+      Result type for fallible operations, the logger / error sink, and
+      compile-time feature flags for code that exists but is not on.
     files:
       - lib/core/result.dart
       - lib/core/logger.dart
+      - lib/core/feature_flags.dart
     tests:
       - test/core/**
-    adrs: [8]
+    adrs: [8, 23]
 
   - id: design-system
     name: Design system & accessibility

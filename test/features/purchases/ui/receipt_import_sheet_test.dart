@@ -226,6 +226,104 @@ void main() {
     expect(repo.all.single.returnWindowDays, 45);
   });
 
+  testWidgets('says where each suggestion came from, and what is missing',
+      (tester) async {
+    await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonEmail);
+
+    expect(
+      find.textContaining('Typical for Amazon, not from the receipt'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Not on the receipt.'),
+      findsOneWidget,
+      reason: 'the warranty field',
+    );
+    expect(
+      find.text('Not on this receipt: return policy, warranty.'),
+      findsOneWidget,
+    );
+
+    // A store with no known policy: the window is a common default, and
+    // says so.
+    await tester.enterText(find.byKey(const Key('receipt-store')), 'Etsy');
+    await tester.pump();
+    expect(find.textContaining('30 days is common'), findsOneWidget);
+  });
+
+  testWidgets("an order page's holiday return date is labelled as one",
+      (tester) async {
+    await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonOrderPage);
+    expect(
+      find.textContaining('Return by Jan 31, 2027 (holiday window'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Sold by WatchWorldUSA'), findsOneWidget);
+  });
+
+  testWidgets('a printed warranty and the seller are saved with their item',
+      (tester) async {
+    final repo = await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, '''
+Ordered on November 28, 2026
+Cordless Drill Kit
+1 Year Limited Warranty
+Sold by: ToolCo
+\$89.00
+Phone Case
+\$12.00
+''');
+    expect(
+      find.textContaining('Warranty 1 year (from the receipt)'),
+      findsOneWidget,
+    );
+
+    await save(tester);
+
+    final saved = {for (final p in repo.all) p.itemName: p};
+    expect(
+      saved['Cordless Drill Kit']!.warranty,
+      const PolicyLength(1, DurationUnit.year),
+    );
+    expect(saved['Cordless Drill Kit']!.seller, 'ToolCo');
+    expect(
+      saved['Phone Case']!.warranty,
+      isNull,
+      reason: "the drill's warranty is not the receipt's",
+    );
+    expect(saved['Phone Case']!.seller, '');
+  });
+
+  testWidgets('a whole-receipt return date and warranty are applied',
+      (tester) async {
+    final repo = await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, '''
+BEST BUY
+12/01/2026
+USB-C Cable 6543210 19.99
+TOTAL 19.99
+Return by 12/15/2026
+All products include a 90-day manufacturer warranty.
+''');
+    expect(
+      find.textContaining('From the receipt.'),
+      findsOneWidget,
+      reason: 'the warranty field',
+    );
+
+    await save(tester);
+
+    final cable = repo.all.single;
+    expect(cable.returnBy, CalendarDate(2026, 12, 15));
+    expect(cable.warranty, const PolicyLength(90, DurationUnit.day));
+  });
+
   testWidgets('a warranty in years is saved in years for every item',
       (tester) async {
     final repo = await pump(tester);
