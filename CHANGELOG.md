@@ -18,6 +18,10 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Warranties and return windows in the unit you have them in.** A warranty
+  can be entered in days, months or years ("90-day warranty", "2 years"),
+  and a return window in days, weeks or months. The date under the field
+  shows exactly when it ends. Existing warranties keep their end dates.
 - **A calmer add/edit item form.** The form is grouped under short
   headings (What you bought, Where and when, Return and warranty,
   Reminders, More details). Store presets are one row that scrolls

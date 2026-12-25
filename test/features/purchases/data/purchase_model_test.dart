@@ -140,12 +140,12 @@ void main() {
         'zero warranty': Purchase.create(
           itemName: 'Mug',
           startDate: dec1,
-          warrantyMonths: 0,
+          warranty: const PolicyLength(0, DurationUnit.month),
         ),
         'huge warranty': Purchase.create(
           itemName: 'Mug',
           startDate: dec1,
-          warrantyMonths: 241,
+          warranty: const PolicyLength(241, DurationUnit.month),
         ),
         'lead 0': Purchase.create(
           itemName: 'Mug',
@@ -177,7 +177,7 @@ void main() {
     final p = purchaseFixture(warrantyMonths: 12);
     final cleared = p.copyWith(returnWindowDays: () => null);
     expect(cleared.returnWindowDays, isNull);
-    expect(cleared.warrantyMonths, 12);
+    expect(cleared.warranty, const PolicyLength(12, DurationUnit.month));
   });
 
   group('sortPurchases', () {
@@ -241,7 +241,7 @@ void main() {
           store: '',
           notes: '',
           returnWindowDays: 30,
-          warrantyMonths: null,
+          warranty: null,
           returnLeadDays: 3,
           orderNumber: orderNumber,
           quantity: quantity,
@@ -333,7 +333,7 @@ void main() {
     PurchaseField? fieldOf({
       String itemName = 'Mug',
       int? returnWindowDays = 30,
-      int? warrantyMonths,
+      PolicyLength? warranty,
       int quantity = 1,
       int? priceCents,
     }) =>
@@ -342,7 +342,7 @@ void main() {
           store: '',
           notes: '',
           returnWindowDays: returnWindowDays,
-          warrantyMonths: warrantyMonths,
+          warranty: warranty,
           returnLeadDays: 3,
           quantity: quantity,
           priceCents: priceCents,
@@ -352,7 +352,10 @@ void main() {
     expect(fieldOf(itemName: ' '), PurchaseField.itemName);
     expect(fieldOf(returnWindowDays: null), PurchaseField.returnWindow);
     expect(fieldOf(returnWindowDays: 400), PurchaseField.returnWindow);
-    expect(fieldOf(warrantyMonths: 0), PurchaseField.warranty);
+    expect(
+      fieldOf(warranty: const PolicyLength(0, DurationUnit.month)),
+      PurchaseField.warranty,
+    );
     expect(fieldOf(quantity: 0), PurchaseField.quantity);
     expect(fieldOf(priceCents: -1), PurchaseField.price);
   });

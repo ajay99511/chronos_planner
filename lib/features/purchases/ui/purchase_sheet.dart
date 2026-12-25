@@ -13,6 +13,7 @@ import 'package:chronosky/features/purchases/state/purchase_provider.dart';
 import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/design_system/neo_button.dart';
 import 'package:chronosky/design_system/discard_guard.dart';
+import 'package:chronosky/features/purchases/ui/length_field.dart';
 
 /// Adds an item from a receipt, or edits one.
 ///
@@ -88,6 +89,12 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
   late final TextEditingController _quantity;
   late final TextEditingController _price;
   late CalendarDate _startDate;
+
+  /// The unit the return window is typed in; it is saved as days.
+  DurationUnit _windowUnit = DurationUnit.day;
+
+  /// The unit the warranty is typed and saved in.
+  late DurationUnit _warrantyUnit;
   late bool _remindersEnabled;
   late int _leadDays;
   String? _error;
@@ -133,8 +140,9 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
       text: base == null ? '30' : (base.returnWindowDays?.toString() ?? ''),
     );
     _warranty = TextEditingController(
-      text: base?.warrantyMonths?.toString() ?? '',
+      text: base?.warranty?.amount.toString() ?? '',
     );
+    _warrantyUnit = base?.warranty?.unit ?? DurationUnit.month;
     _notes = TextEditingController(text: p?.notes ?? '');
     _orderNumber = TextEditingController(text: base?.orderNumber ?? '');
     _quantity = TextEditingController(text: '${p?.quantity ?? 1}');
@@ -162,6 +170,8 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
         _quantity.text,
         _price.text,
         _startDate,
+        _windowUnit,
+        _warrantyUnit,
         _remindersEnabled,
         _leadDays,
       );
@@ -260,16 +270,20 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
   Future<void> _save() async {
     if (_saving) return;
     final int? window;
-    final int? warranty;
+    final PolicyLength? warranty;
     final int quantity;
     final int? priceCents;
     try {
-      window = _parseOptional(_window.text, 'Return window');
+      final amount = _parseOptional(_window.text, 'Return window');
+      window = amount == null
+          ? null
+          : returnWindowDaysFor(amount, _windowUnit, _startDate);
     } on FormatException catch (e) {
       return _fail(PurchaseField.returnWindow, e.message);
     }
     try {
-      warranty = _parseOptional(_warranty.text, 'Warranty');
+      final amount = _parseOptional(_warranty.text, 'Warranty');
+      warranty = amount == null ? null : PolicyLength(amount, _warrantyUnit);
     } on FormatException catch (e) {
       return _fail(PurchaseField.warranty, e.message);
     }
@@ -291,7 +305,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
       store: _store.text.trim(),
       notes: _notes.text.trim(),
       returnWindowDays: window,
-      warrantyMonths: warranty,
+      warranty: warranty,
       returnLeadDays: _leadDays,
       orderNumber: orderNumber,
       quantity: quantity,
@@ -317,7 +331,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
         store: _store.text,
         startDate: _startDate,
         returnWindowDays: window,
-        warrantyMonths: warranty,
+        warranty: warranty,
         notes: _notes.text.trim(),
         remindersEnabled: _remindersEnabled,
         returnLeadDays: _leadDays,
@@ -338,7 +352,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
           store: _store.text.trim(),
           startDate: _startDate,
           returnWindowDays: () => window,
-          warrantyMonths: () => warranty,
+          warranty: () => warranty,
           notes: _notes.text.trim(),
           remindersEnabled: _remindersEnabled,
           returnLeadDays: _leadDays,
@@ -554,6 +568,7 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                             setState(() {
                               _store.text = preset.store;
                               _window.text = preset.returnWindowDays.toString();
+                              _windowUnit = DurationUnit.day;
                             });
                           },
                         ),
@@ -583,44 +598,56 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                           ),
                         ),
                         const _SectionLabel('Return and warranty'),
-                        TextField(
-                          key: const Key('purchase-window'),
+                        LengthField(
+                          fieldKey: const Key('purchase-window'),
+                          unitKey: const Key('purchase-window-unit'),
                           focusNode: _focus[PurchaseField.returnWindow],
                           controller: _window,
-                          keyboardType: TextInputType.number,
-                          textInputAction: TextInputAction.next,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
+                          unit: _windowUnit,
+                          units: DurationUnit.returnUnits,
+                          unitLabel: 'Return window unit',
+                          onUnitChanged: (u) {
+                            _edited(PurchaseField.returnWindow);
+                            setState(() => _windowUnit = u);
+                          },
                           onChanged: (_) {
                             _edited(PurchaseField.returnWindow);
                             setState(() {});
                           },
                           decoration: _field(
                             'Return window',
-                            suffix: 'days',
-                            helper: returnWindowHint(_window.text, _startDate),
+                            helper: returnWindowHint(
+                              _window.text,
+                              _startDate,
+                              unit: _windowUnit,
+                            ),
                             field: PurchaseField.returnWindow,
                           ),
                         ),
                         gap,
-                        TextField(
-                          key: const Key('purchase-warranty'),
+                        LengthField(
+                          fieldKey: const Key('purchase-warranty'),
+                          unitKey: const Key('purchase-warranty-unit'),
                           focusNode: _focus[PurchaseField.warranty],
                           controller: _warranty,
-                          keyboardType: TextInputType.number,
-                          textInputAction: TextInputAction.next,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
+                          unit: _warrantyUnit,
+                          units: DurationUnit.warrantyUnits,
+                          unitLabel: 'Warranty unit',
+                          onUnitChanged: (u) {
+                            _edited(PurchaseField.warranty);
+                            setState(() => _warrantyUnit = u);
+                          },
                           onChanged: (_) {
                             _edited(PurchaseField.warranty);
                             setState(() {});
                           },
                           decoration: _field(
                             'Warranty (optional)',
-                            suffix: 'months',
-                            helper: warrantyHint(_warranty.text, _startDate),
+                            helper: warrantyHint(
+                              _warranty.text,
+                              _startDate,
+                              unit: _warrantyUnit,
+                            ),
                             field: PurchaseField.warranty,
                           ),
                         ),
@@ -843,24 +870,37 @@ int? parsePriceCents(String raw) {
   return int.parse(m.group(1)!) * 100 + int.parse(cents);
 }
 
+/// The return window, in days, that [amount] [unit]s from [start] reaches:
+/// weeks are seven days, and a month is counted on the calendar, so "1
+/// month" from December 1st is 31 days. A purchase stores days, so the
+/// deadline is exactly what was typed.
+int returnWindowDaysFor(int amount, DurationUnit unit, CalendarDate start) =>
+    start.daysUntil(PolicyLength(amount, unit).after(start));
+
 /// The helper line under the return-window field, recomputed as the user
-/// types so a custom number of days is checked against a real date before
-/// it is saved.
+/// types so a custom window is checked against a real date before it is
+/// saved.
 ///
 /// Says the consequence rather than restating the number: "Last day to
 /// return: Fri, Jan 1, 2027" is what someone actually needs to compare with
 /// their receipt.
-String returnWindowHint(String raw, CalendarDate start) {
+String returnWindowHint(
+  String raw,
+  CalendarDate start, {
+  DurationUnit unit = DurationUnit.day,
+}) {
   final text = raw.trim();
   if (text.isEmpty) {
     return 'Leave blank if it cannot be returned. Check your receipt.';
   }
-  final days = int.tryParse(text);
+  final amount = int.tryParse(text);
+  final days = amount == null ? null : returnWindowDaysFor(amount, unit, start);
   if (days == null ||
       days < PurchaseLimits.minReturnWindowDays ||
       days > PurchaseLimits.maxReturnWindowDays) {
     return 'Enter ${PurchaseLimits.minReturnWindowDays} to '
-        '${PurchaseLimits.maxReturnWindowDays} days from the purchase date.';
+        '${PurchaseLimits.maxReturnWindowDays} days (12 months) from the '
+        'purchase date.';
   }
   final last = start.addDays(days);
   final label = DateFormat.yMMMEd().format(
@@ -869,19 +909,21 @@ String returnWindowHint(String raw, CalendarDate start) {
   return 'Last day to return: $label. Check your receipt.';
 }
 
-/// The helper line under the warranty field: when cover ends, so the number
-/// of months is checked against a real date, as the return window is.
-String warrantyHint(String raw, CalendarDate start) {
+/// The helper line under the warranty field: when cover ends, so the length
+/// is checked against a real date, as the return window is.
+String warrantyHint(
+  String raw,
+  CalendarDate start, {
+  DurationUnit unit = DurationUnit.month,
+}) {
   final text = raw.trim();
   if (text.isEmpty) return 'Leave blank if there is none.';
-  final months = int.tryParse(text);
-  if (months == null ||
-      months < PurchaseLimits.minWarrantyMonths ||
-      months > PurchaseLimits.maxWarrantyMonths) {
-    return 'Enter ${PurchaseLimits.minWarrantyMonths} to '
-        '${PurchaseLimits.maxWarrantyMonths} months.';
+  final amount = int.tryParse(text);
+  final length = amount == null ? null : PolicyLength(amount, unit);
+  if (length == null || !length.isValidWarranty) {
+    return 'Enter 1 day to 20 years.';
   }
-  final end = start.addMonths(months);
+  final end = length.after(start);
   final label = DateFormat.yMMMEd().format(
     DateTime(end.year, end.month, end.day),
   );

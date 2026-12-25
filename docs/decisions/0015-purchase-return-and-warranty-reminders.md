@@ -162,3 +162,37 @@ id is a key, not a reference). Editing the store or date of one item does
 not change its siblings; that is deliberate for split deliveries, and a
 "edit receipt" action can be added later if users want it.
 
+
+## Amendment (2026-12-24): warranties in any unit, and the seller (schema v17)
+
+**Decision.** A warranty is stored as a length and a unit,
+`warranty_amount` plus `warranty_unit` (`day`, `month` or `year`),
+replacing `warranty_months`. Its end date is still derived from the start
+date (`PolicyLength.after`). A return window is still stored as days; the
+forms accept days, weeks or months, and convert months on the calendar from
+the start date (1 month from December 1st is 31 days). Purchases gain
+`seller` for a marketplace seller ("Sold by: …"). Plan 0003 slice S1.
+
+**Context.** Receipts and the owner state warranties as "90 days" or "2
+years", and months could hold neither exactly. The owner first chose to
+store an end date. That was changed, with their agreement, because an
+end date would not move when a receipt's date changes, while every other
+deadline does (`ReceiptSheet` promises they move together).
+
+**Rules.**
+- Limits are twenty years in each unit: 7305 days, 240 months or 20 years.
+  The model (`PolicyLength.maxWarranty`) and the SQL CHECKs state them, and
+  a test keeps the two in step.
+- A month-based return window is converted when it is entered, so the
+  stored days are exact for that start date. Moving the date afterwards
+  keeps the number of days, not "one month". That is the same behaviour
+  as before, when every window was entered in days.
+- `weeks` are only for entering a return window; a warranty cannot be
+  stored in weeks.
+
+**Migration (v16 to v17).** The table is rebuilt with `TableMigration`,
+because SQLite cannot drop the CHECKs that name `warranty_months`. Each
+existing warranty becomes the same number of months, so every deadline is
+unchanged. The rebuild is skipped when the old column is absent, so a
+re-run or a freshly created table is left alone. `migration_chain_test`
+covers both.

@@ -177,6 +177,11 @@ void main() {
     await pasteAndRead(tester, _amazonOrderPage);
 
     expect(find.textContaining('Return by Jan 31'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Not delivered yet'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('Not delivered yet'), findsOneWidget);
     expect(
       find.text('1 of 2 items use the last return day printed on the '
@@ -219,6 +224,30 @@ void main() {
 
     expect(repo.all.single.itemName, 'Logitech MX Master 3S Wireless Mouse');
     expect(repo.all.single.returnWindowDays, 45);
+  });
+
+  testWidgets('a warranty in years is saved in years for every item',
+      (tester) async {
+    final repo = await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonEmail);
+
+    await tester.enterText(find.byKey(const Key('receipt-warranty')), '2');
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('receipt-warranty-unit')));
+    await tester.tap(find.byKey(const Key('receipt-warranty-unit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('years').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Covered until'), findsOneWidget);
+
+    await save(tester);
+
+    expect(repo.all, hasLength(2));
+    for (final p in repo.all) {
+      expect(p.warranty, const PolicyLength(2, DurationUnit.year));
+      expect(p.warrantyEndsOn, p.startDate.addMonths(24));
+    }
   });
 
   testWidgets('choosing a known store fills its window until one is typed',

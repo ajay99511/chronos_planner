@@ -3,6 +3,9 @@ import 'package:uuid/uuid.dart';
 
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/domain/calendar_date.dart';
+import 'package:chronosky/features/purchases/data/policy_length.dart';
+
+export 'package:chronosky/features/purchases/data/policy_length.dart';
 
 /// Where a purchase stands with respect to its return.
 ///
@@ -32,6 +35,7 @@ enum PurchaseStatus {
 abstract final class PurchaseLimits {
   static const int maxItemName = 200;
   static const int maxStore = 100;
+  static const int maxSeller = 100;
   static const int maxNotes = 1000;
   static const int maxOrderNumber = 64;
   static const int minQuantity = 1;
@@ -41,8 +45,6 @@ abstract final class PurchaseLimits {
   static const int maxPriceCents = 100000000;
   static const int minReturnWindowDays = 1;
   static const int maxReturnWindowDays = 365;
-  static const int minWarrantyMonths = 1;
-  static const int maxWarrantyMonths = 240;
   static const int minLeadDays = 1;
   static const int maxLeadDays = 30;
 
@@ -61,8 +63,9 @@ ValidationFailure? validatePurchaseFields({
   required String itemName,
   required String store,
   required String notes,
+  String seller = '',
   required int? returnWindowDays,
-  required int? warrantyMonths,
+  required PolicyLength? warranty,
   required int returnLeadDays,
   String orderNumber = '',
   int quantity = 1,
@@ -72,8 +75,9 @@ ValidationFailure? validatePurchaseFields({
       itemName: itemName,
       store: store,
       notes: notes,
+      seller: seller,
       returnWindowDays: returnWindowDays,
-      warrantyMonths: warrantyMonths,
+      warranty: warranty,
       returnLeadDays: returnLeadDays,
       orderNumber: orderNumber,
       quantity: quantity,
@@ -101,8 +105,9 @@ enum PurchaseField {
   required String itemName,
   required String store,
   required String notes,
+  String seller = '',
   required int? returnWindowDays,
-  required int? warrantyMonths,
+  required PolicyLength? warranty,
   required int returnLeadDays,
   String orderNumber = '',
   int quantity = 1,
@@ -121,13 +126,19 @@ enum PurchaseField {
       const ValidationFailure('Store name is too long (100 characters max).')
     );
   }
+  if (seller.length > PurchaseLimits.maxSeller) {
+    return (
+      PurchaseField.store,
+      const ValidationFailure('Seller name is too long (100 characters max).')
+    );
+  }
   if (notes.length > PurchaseLimits.maxNotes) {
     return (
       PurchaseField.notes,
       const ValidationFailure('Notes are too long (1000 characters max).')
     );
   }
-  if (returnWindowDays == null && warrantyMonths == null) {
+  if (returnWindowDays == null && warranty == null) {
     return (
       PurchaseField.returnWindow,
       const ValidationFailure(
@@ -143,12 +154,12 @@ enum PurchaseField {
       const ValidationFailure('Return window must be 1 to 365 days.')
     );
   }
-  if (warrantyMonths != null &&
-      (warrantyMonths < PurchaseLimits.minWarrantyMonths ||
-          warrantyMonths > PurchaseLimits.maxWarrantyMonths)) {
+  if (warranty != null && !warranty.isValidWarranty) {
     return (
       PurchaseField.warranty,
-      const ValidationFailure('Warranty must be 1 to 240 months.')
+      const ValidationFailure(
+        'Warranty must be 1 day to 20 years (240 months).',
+      ),
     );
   }
   if (returnLeadDays < PurchaseLimits.minLeadDays ||
@@ -200,8 +211,9 @@ class Purchase {
     required this.createdAt,
     required this.updatedAt,
     this.store = '',
+    this.seller = '',
     this.returnWindowDays,
-    this.warrantyMonths,
+    this.warranty,
     this.notes = '',
     this.status = PurchaseStatus.open,
     this.remindersEnabled = true,
@@ -222,8 +234,9 @@ class Purchase {
     required String itemName,
     required CalendarDate startDate,
     String store = '',
+    String seller = '',
     int? returnWindowDays,
-    int? warrantyMonths,
+    PolicyLength? warranty,
     String notes = '',
     bool remindersEnabled = true,
     int returnLeadDays = PurchaseLimits.defaultLeadDays,
@@ -237,9 +250,10 @@ class Purchase {
     final failure = validatePurchaseFields(
       itemName: itemName,
       store: store.trim(),
+      seller: seller.trim(),
       notes: notes,
       returnWindowDays: returnWindowDays,
-      warrantyMonths: warrantyMonths,
+      warranty: warranty,
       returnLeadDays: returnLeadDays,
       orderNumber: orderNumber.trim(),
       quantity: quantity,
@@ -252,9 +266,10 @@ class Purchase {
         id: const Uuid().v4(),
         itemName: itemName.trim(),
         store: store.trim(),
+        seller: seller.trim(),
         startDate: startDate,
         returnWindowDays: returnWindowDays,
-        warrantyMonths: warrantyMonths,
+        warranty: warranty,
         notes: notes,
         remindersEnabled: remindersEnabled,
         returnLeadDays: returnLeadDays,
@@ -273,6 +288,10 @@ class Purchase {
   final String itemName;
   final String store;
 
+  /// Who sold it when that is not [store] itself: an Amazon marketplace
+  /// seller ("Sold by: …"). Empty when the store sold it.
+  final String seller;
+
   /// The day the return window and warranty count from: purchase **or
   /// delivery** date, since many online retailers count from delivery.
   final CalendarDate startDate;
@@ -280,8 +299,9 @@ class Purchase {
   /// Days allowed for a return, or null if no return is being tracked.
   final int? returnWindowDays;
 
-  /// Warranty length in months, or null if none is being tracked.
-  final int? warrantyMonths;
+  /// How long the warranty runs from [startDate], in the unit it was stated
+  /// in, or null if none is being tracked.
+  final PolicyLength? warranty;
 
   /// Order number, size, where the receipt is — whatever helps at the counter.
   final String notes;
@@ -327,10 +347,7 @@ class Purchase {
   }
 
   /// The last day of warranty cover, inclusive, or null.
-  CalendarDate? get warrantyEndsOn {
-    final months = warrantyMonths;
-    return months == null ? null : startDate.addMonths(months);
-  }
+  CalendarDate? get warrantyEndsOn => warranty?.after(startDate);
 
   /// Days from [today] until [returnBy]: 0 on the last day, negative once
   /// past it, null when no return is tracked.
@@ -371,9 +388,10 @@ class Purchase {
   Purchase copyWith({
     String? itemName,
     String? store,
+    String? seller,
     CalendarDate? startDate,
     int? Function()? returnWindowDays,
-    int? Function()? warrantyMonths,
+    PolicyLength? Function()? warranty,
     String? notes,
     PurchaseStatus? status,
     bool? remindersEnabled,
@@ -389,11 +407,11 @@ class Purchase {
       id: id,
       itemName: itemName ?? this.itemName,
       store: store ?? this.store,
+      seller: seller ?? this.seller,
       startDate: startDate ?? this.startDate,
       returnWindowDays:
           returnWindowDays != null ? returnWindowDays() : this.returnWindowDays,
-      warrantyMonths:
-          warrantyMonths != null ? warrantyMonths() : this.warrantyMonths,
+      warranty: warranty != null ? warranty() : this.warranty,
       notes: notes ?? this.notes,
       status: status ?? this.status,
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
@@ -415,9 +433,10 @@ class Purchase {
           id == other.id &&
           itemName == other.itemName &&
           store == other.store &&
+          seller == other.seller &&
           startDate == other.startDate &&
           returnWindowDays == other.returnWindowDays &&
-          warrantyMonths == other.warrantyMonths &&
+          warranty == other.warranty &&
           notes == other.notes &&
           status == other.status &&
           remindersEnabled == other.remindersEnabled &&
@@ -435,9 +454,10 @@ class Purchase {
         id,
         itemName,
         store,
+        seller,
         startDate,
         returnWindowDays,
-        warrantyMonths,
+        warranty,
         notes,
         status,
         remindersEnabled,

@@ -469,6 +469,91 @@ void main() {
     await db.migration.onUpgrade(db.createMigrator(), 14, db.schemaVersion);
   });
 
+  test('v17 keeps every warranty as the same months, and adds the seller',
+      () async {
+    final db = await upgradedFromV1();
+    addTearDown(db.close);
+    // A device on v16: purchases with the v15 columns and warranty_months.
+    await db.customStatement('DROP TABLE purchases');
+    await db.customStatement('''
+      CREATE TABLE purchases (
+        id TEXT NOT NULL PRIMARY KEY,
+        item_name TEXT NOT NULL,
+        store TEXT NOT NULL DEFAULT '',
+        start_date TEXT NOT NULL,
+        return_window_days INTEGER NULL,
+        warranty_months INTEGER NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'open',
+        reminders_enabled INTEGER NOT NULL DEFAULT 1,
+        return_lead_days INTEGER NOT NULL DEFAULT 3,
+        created_at INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL DEFAULT 0,
+        is_demo INTEGER NOT NULL DEFAULT 0,
+        receipt_id TEXT NULL,
+        order_number TEXT NOT NULL DEFAULT '',
+        quantity INTEGER NOT NULL DEFAULT 1,
+        price_cents INTEGER NULL,
+        CHECK (warranty_months IS NULL OR warranty_months BETWEEN 1 AND 240),
+        CHECK (return_window_days IS NOT NULL OR warranty_months IS NOT NULL)
+      );
+    ''');
+    await db.customStatement(
+      'INSERT INTO purchases (id, item_name, start_date, return_window_days, '
+      'warranty_months, receipt_id, order_number, quantity, price_cents) '
+      "VALUES ('both', 'TV', '2026-12-01', 30, 24, 'r1', 'A-1', 2, 49999), "
+      "('warranty', 'Drill', '2026-01-31', NULL, 13, NULL, '', 1, NULL), "
+      "('window', 'Mug', '2026-12-01', 30, NULL, NULL, '', 1, NULL)",
+    );
+
+    await db.migration.onUpgrade(db.createMigrator(), 16, db.schemaVersion);
+
+    final columns = await columnsOf(db, 'purchases');
+    expect(
+        columns, containsAll(['warranty_amount', 'warranty_unit', 'seller']),);
+    expect(columns, isNot(contains('warranty_months')));
+    final rows = {
+      for (final r in await db
+          .customSelect(
+            'SELECT id, warranty_amount, warranty_unit, seller, receipt_id, '
+            'order_number, quantity, price_cents FROM purchases',
+          )
+          .get())
+        r.read<String>('id'): r,
+    };
+    expect(rows.keys, unorderedEquals(['both', 'warranty', 'window']));
+    expect(rows['both']!.read<int?>('warranty_amount'), 24);
+    expect(rows['both']!.read<String?>('warranty_unit'), 'month');
+    expect(rows['warranty']!.read<int?>('warranty_amount'), 13);
+    expect(rows['warranty']!.read<String?>('warranty_unit'), 'month');
+    expect(rows['window']!.read<int?>('warranty_amount'), null);
+    expect(rows['window']!.read<String?>('warranty_unit'), null);
+    for (final r in rows.values) {
+      expect(r.read<String>('seller'), '');
+    }
+    // The v15 receipt columns survive the rebuild.
+    expect(rows['both']!.read<String?>('receipt_id'), 'r1');
+    expect(rows['both']!.read<String>('order_number'), 'A-1');
+    expect(rows['both']!.read<int>('quantity'), 2);
+    expect(rows['both']!.read<int?>('price_cents'), 49999);
+
+    await expectLater(
+      db.customStatement(
+        'INSERT INTO purchases (id, item_name, start_date, warranty_amount, '
+        "warranty_unit) VALUES ('bad', 'Mug', '2026-12-01', 21, 'year')",
+      ),
+      throwsA(isA<Exception>()),
+      reason: 'the new warranty CHECKs must exist on an upgraded table',
+    );
+
+    // Idempotent: a re-run finds no warranty_months and leaves rows alone.
+    await db.migration.onUpgrade(db.createMigrator(), 16, db.schemaVersion);
+    expect(
+      await db.customSelect('SELECT * FROM purchases').get(),
+      hasLength(3),
+    );
+  });
+
   test('v16 adds end reminders, off, with a live lead-time check', () async {
     final db = await upgradedFromV1();
     addTearDown(db.close);

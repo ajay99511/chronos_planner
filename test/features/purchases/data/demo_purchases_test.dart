@@ -28,7 +28,7 @@ void main() {
             store: p.store,
             notes: p.notes,
             returnWindowDays: p.returnWindowDays,
-            warrantyMonths: p.warrantyMonths,
+            warranty: p.warranty,
             returnLeadDays: p.returnLeadDays,
           ),
           isNull,

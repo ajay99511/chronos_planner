@@ -200,6 +200,36 @@ void main() {
     expect(errorOn('purchase-price'), isNull);
   });
 
+  testWidgets('a warranty in days and a window in months save exactly',
+      (tester) async {
+    final repo = await pump(tester);
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Drill');
+
+    Future<void> pickUnit(String key, String unit) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(unit).last);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(find.byKey(const Key('purchase-window')), '1');
+    await pickUnit('purchase-window-unit', 'months');
+    await tester.enterText(find.byKey(const Key('purchase-warranty')), '90');
+    await pickUnit('purchase-warranty-unit', 'days');
+    expect(find.textContaining('Covered until'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    final saved = repo.all.single;
+    expect(saved.warranty, const PolicyLength(90, DurationUnit.day));
+    expect(saved.warrantyEndsOn, saved.startDate.addDays(90));
+    expect(saved.returnBy, saved.startDate.addMonths(1));
+  });
+
   testWidgets('nothing to track is marked on the return window',
       (tester) async {
     await pump(tester);

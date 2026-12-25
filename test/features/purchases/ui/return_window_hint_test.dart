@@ -1,4 +1,5 @@
 import 'package:chronosky/domain/calendar_date.dart';
+import 'package:chronosky/features/purchases/data/policy_length.dart';
 import 'package:chronosky/features/purchases/ui/purchase_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,9 +28,26 @@ void main() {
     for (final raw in ['0', '366', '9999']) {
       expect(
         returnWindowHint(raw, start),
-        'Enter 1 to 365 days from the purchase date.',
+        'Enter 1 to 365 days (12 months) from the purchase date.',
         reason: raw,
       );
     }
+  });
+
+  test('weeks and months reach their exact calendar day', () {
+    expect(
+      returnWindowHint('2', start, unit: DurationUnit.week),
+      startsWith('Last day to return: Tue, Dec 15, 2026'),
+    );
+    expect(
+      returnWindowHint('1', start, unit: DurationUnit.month),
+      startsWith('Last day to return: Fri, Jan 1, 2027'),
+    );
+    expect(returnWindowDaysFor(1, DurationUnit.month, start), 31);
+    expect(
+      returnWindowHint('13', start, unit: DurationUnit.month),
+      startsWith('Enter 1 to 365 days'),
+      reason: 'over a year once converted',
+    );
   });
 }

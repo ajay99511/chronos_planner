@@ -274,8 +274,13 @@ class Purchases extends Table {
   /// Days allowed for a return; null when no return is tracked.
   IntColumn get returnWindowDays => integer().nullable()();
 
-  /// Warranty length in months; null when none is tracked.
-  IntColumn get warrantyMonths => integer().nullable()();
+  /// v17: warranty length, in [warrantyUnit]s; null when none is tracked.
+  /// Replaced `warranty_months`, so "90 days" and "2 years" are exact.
+  IntColumn get warrantyAmount => integer().nullable()();
+
+  /// v17: `day`, `month` or `year` (`DurationUnit.warrantyUnits`); null
+  /// exactly when [warrantyAmount] is.
+  TextColumn get warrantyUnit => text().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
 
   /// `open`, `returned` or `kept` — see `PurchaseStatus`.
@@ -294,6 +299,9 @@ class Purchases extends Table {
   /// is its own receipt. Not a foreign key: a receipt is the group, not a
   /// row, so deleting the first item must not take the others with it.
   TextColumn get receiptId => text().nullable()();
+
+  /// v17: who sold the item when not the store itself ("Sold by: …").
+  TextColumn get seller => text().withDefault(const Constant(''))();
 
   /// v15: the retailer's order or receipt number.
   TextColumn get orderNumber => text().withDefault(const Constant(''))();
@@ -321,8 +329,14 @@ class Purchases extends Table {
             'AND date(start_date) IS start_date)',
         'CHECK (return_window_days IS NULL '
             'OR return_window_days BETWEEN 1 AND 365)',
-        'CHECK (warranty_months IS NULL OR warranty_months BETWEEN 1 AND 240)',
-        'CHECK (return_window_days IS NOT NULL OR warranty_months IS NOT NULL)',
+        "CHECK (warranty_unit IS NULL OR warranty_unit IN ('day', 'month', 'year'))",
+        'CHECK ((warranty_amount IS NULL) = (warranty_unit IS NULL))',
+        'CHECK (warranty_amount IS NULL '
+            "OR (warranty_unit = 'day' AND warranty_amount BETWEEN 1 AND 7305) "
+            "OR (warranty_unit = 'month' AND warranty_amount BETWEEN 1 AND 240) "
+            "OR (warranty_unit = 'year' AND warranty_amount BETWEEN 1 AND 20))",
+        'CHECK (return_window_days IS NOT NULL OR warranty_amount IS NOT NULL)',
+        'CHECK (length(seller) <= 100)',
         "CHECK (status IN ('open', 'returned', 'kept'))",
         'CHECK (return_lead_days BETWEEN 1 AND 30)',
         'CHECK (length(order_number) <= 64)',

@@ -34,7 +34,7 @@ List<Purchase> demoPurchases(CalendarDate today) {
     required String store,
     required int daysAgo,
     int? window,
-    int? warranty,
+    int? warranty, // months
     String notes = '',
     PurchaseStatus status = PurchaseStatus.open,
     String? receiptId,
@@ -48,7 +48,9 @@ List<Purchase> demoPurchases(CalendarDate today) {
         store: store,
         startDate: today.addDays(-daysAgo),
         returnWindowDays: window,
-        warrantyMonths: warranty,
+        warranty: warranty == null
+            ? null
+            : PolicyLength(warranty, DurationUnit.month),
         notes: notes,
         status: status,
         remindersEnabled: false,

@@ -69,8 +69,9 @@ class LocalPurchaseRepository implements PurchaseRepository {
         itemName: p.itemName,
         store: p.store,
         notes: p.notes,
+        seller: p.seller,
         returnWindowDays: p.returnWindowDays,
-        warrantyMonths: p.warrantyMonths,
+        warranty: p.warranty,
         returnLeadDays: p.returnLeadDays,
         orderNumber: p.orderNumber,
         quantity: p.quantity,
@@ -90,9 +91,10 @@ class LocalPurchaseRepository implements PurchaseRepository {
       id: row.id,
       itemName: row.itemName,
       store: row.store,
+      seller: row.seller,
       startDate: start,
       returnWindowDays: row.returnWindowDays,
-      warrantyMonths: row.warrantyMonths,
+      warranty: _warrantyOf(row),
       notes: row.notes,
       status: PurchaseStatus.fromName(row.status),
       remindersEnabled: row.remindersEnabled,
@@ -107,13 +109,24 @@ class LocalPurchaseRepository implements PurchaseRepository {
     );
   }
 
+  /// The row's warranty, or null when none is tracked. The SQL CHECKs keep
+  /// the amount and unit set together and in range; an unknown unit from
+  /// some future version reads as no warranty rather than a wrong one.
+  static PolicyLength? _warrantyOf(PurchaseRow row) {
+    final amount = row.warrantyAmount;
+    final unit = DurationUnit.fromStored(row.warrantyUnit);
+    return amount == null || unit == null ? null : PolicyLength(amount, unit);
+  }
+
   static PurchasesCompanion _toCompanion(Purchase p) => PurchasesCompanion(
         id: Value(p.id),
         itemName: Value(p.itemName),
         store: Value(p.store),
+        seller: Value(p.seller),
         startDate: Value(p.startDate.iso),
         returnWindowDays: Value(p.returnWindowDays),
-        warrantyMonths: Value(p.warrantyMonths),
+        warrantyAmount: Value(p.warranty?.amount),
+        warrantyUnit: Value(p.warranty?.unit.name),
         notes: Value(p.notes),
         status: Value(p.status.name),
         remindersEnabled: Value(p.remindersEnabled),

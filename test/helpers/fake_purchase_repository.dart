@@ -43,7 +43,7 @@ class FakePurchaseRepository implements PurchaseRepository {
       store: p.store,
       notes: p.notes,
       returnWindowDays: p.returnWindowDays,
-      warrantyMonths: p.warrantyMonths,
+      warranty: p.warranty,
       returnLeadDays: p.returnLeadDays,
     );
     if (invalid != null) return Failure(invalid);
@@ -113,7 +113,9 @@ Purchase purchaseFixture({
       store: store,
       startDate: startDate ?? CalendarDate(2026, 12, 1),
       returnWindowDays: returnWindowDays,
-      warrantyMonths: warrantyMonths,
+      warranty: warrantyMonths == null
+          ? null
+          : PolicyLength(warrantyMonths, DurationUnit.month),
       status: status,
       remindersEnabled: remindersEnabled,
       returnLeadDays: returnLeadDays,

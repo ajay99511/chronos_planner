@@ -56,6 +56,12 @@ part 'app_database.g.dart';
 /// - **v15→v16**: Added `endReminderEnabled`/`endReminderLeadMinutes` to
 ///   tasks and template tasks, for a reminder before a task ends. Additive,
 ///   defaulted off, column-level CHECKs; added at the top with v11 and v14
+/// - **v16→v17**: Purchases store the warranty as `warrantyAmount` plus
+///   `warrantyUnit` (day, month or year) instead of `warrantyMonths`, so "90
+///   days" and "2 years" are exact, and gain `seller` (plan 0003). A rebuild:
+///   the old column and the table CHECKs naming it must go, and SQLite cannot
+///   drop a CHECK. Existing warranties become the same number of months, so
+///   every deadline is unchanged
 ///
 /// ## Tables:
 /// | Table | Purpose |
@@ -124,7 +130,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   /// Tables whose child rows could be orphaned while foreign keys were off,
   /// paired with the parent they must reference.
@@ -290,6 +296,15 @@ class AppDatabase extends _$AppDatabase {
     final names = cols.map((c) => c.read<String>('name')).toSet();
     if (names.contains(name)) return;
     await customStatement('ALTER TABLE $table ADD COLUMN $name $definition');
+  }
+
+  /// Whether [table] exists and has a column called [name].
+  ///
+  /// [table] is interpolated into SQL for the reason [_addColumnIfMissing]
+  /// gives; callers pass literals only.
+  Future<bool> _hasColumn(String table, String name) async {
+    final cols = await customSelect('PRAGMA table_info($table)').get();
+    return cols.any((c) => c.read<String>('name') == name);
   }
 
   /// Whether [table] carries both v11 reminder columns.
@@ -816,6 +831,35 @@ class AppDatabase extends _$AppDatabase {
                   'CHECK (price_cents IS NULL '
                   'OR price_cents BETWEEN 0 AND 100000000)',
             );
+          }
+          if (from < 17) {
+            // Warranty as a length and unit, and the seller (plan 0003). A
+            // rebuild rather than ALTERs: `warranty_months` and the table
+            // CHECKs that name it must go, and SQLite cannot drop a CHECK.
+            // After the v15 step, so the rebuild copies a complete table.
+            // Skipped when the old column is absent: a table the v13 step
+            // just created already has the v17 shape.
+            //
+            // No quarantine: every row that met the old CHECKs (warranty 1 to
+            // 240 months; a window or a warranty) meets the new ones as the
+            // same number of months.
+            if (await _hasColumn('purchases', 'warranty_months')) {
+              await m.alterTable(
+                // ignore: experimental_member_use
+                TableMigration(
+                  purchases,
+                  columnTransformer: {
+                    purchases.warrantyAmount:
+                        const CustomExpression<int>('warranty_months'),
+                    purchases.warrantyUnit: const CustomExpression<String>(
+                      'CASE WHEN warranty_months IS NULL THEN NULL '
+                      "ELSE 'month' END",
+                    ),
+                  },
+                  newColumns: [purchases.seller],
+                ),
+              );
+            }
           }
         },
       );

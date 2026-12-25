@@ -27,7 +27,9 @@ void main() {
         createdAt: DateTime(2026, 12, 1),
         updatedAt: DateTime(2026, 12, 1),
         returnWindowDays: 30,
-        warrantyMonths: warrantyMonths,
+        warranty: warrantyMonths == null
+            ? null
+            : PolicyLength(warrantyMonths, DurationUnit.month),
         status: status,
         isDemo: isDemo,
       );
@@ -89,7 +91,7 @@ void main() {
       startDate: CalendarDate(2025, 12, 31),
       createdAt: DateTime(2025, 12, 31),
       updatedAt: DateTime(2025, 12, 31),
-      warrantyMonths: 12,
+      warranty: const PolicyLength(12, DurationUnit.month),
     );
     final deadlines = PurchaseScheduleDeadlines(
       [

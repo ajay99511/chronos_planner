@@ -40,9 +40,8 @@ void main() {
 
     test('the date is stored as YYYY-MM-DD text', () async {
       await repo.add(purchaseFixture(startDate: CalendarDate(2027, 3, 9)));
-      final row = await db
-          .customSelect('SELECT start_date FROM purchases')
-          .getSingle();
+      final row =
+          await db.customSelect('SELECT start_date FROM purchases').getSingle();
       expect(row.read<String>('start_date'), '2027-03-09');
     });
 
@@ -69,8 +68,13 @@ void main() {
       await settle();
 
       expect(emissions, [0, 1, 1, 1, 0]);
-      expect(statuses, [null, PurchaseStatus.open, PurchaseStatus.open,
-          PurchaseStatus.returned, null,]);
+      expect(statuses, [
+        null,
+        PurchaseStatus.open,
+        PurchaseStatus.open,
+        PurchaseStatus.returned,
+        null,
+      ]);
     });
 
     test('rejects invalid fields before reaching the database', () async {
@@ -142,20 +146,37 @@ void main() {
       String startDate = '2026-12-01',
       int? window = 30,
       int? warranty,
+      String? warrantyUnit,
       String status = 'open',
       int lead = 3,
+      String seller = '',
     }) =>
         db.customStatement(
           'INSERT INTO purchases (id, item_name, store, notes, start_date, '
-          'return_window_days, warranty_months, status, return_lead_days) '
-          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [id, itemName, store, notes, startDate, window, warranty, status, lead],
+          'return_window_days, warranty_amount, warranty_unit, status, '
+          'return_lead_days, seller) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            id,
+            itemName,
+            store,
+            notes,
+            startDate,
+            window,
+            warranty,
+            warrantyUnit ?? (warranty == null ? null : 'month'),
+            status,
+            lead,
+            seller,
+          ],
         );
 
     test('a valid row is accepted', () async {
       await insert();
+      await insert(id: 'y', warranty: 2, warrantyUnit: 'year');
+      await insert(id: 'd', window: null, warranty: 90, warrantyUnit: 'day');
       final rows = await db.customSelect('SELECT id FROM purchases').get();
-      expect(rows, hasLength(1));
+      expect(rows, hasLength(3));
     });
 
     final rejected = <String, Future<void> Function()>{
@@ -170,6 +191,12 @@ void main() {
       'window 366': () => insert(window: 366),
       'warranty 0': () => insert(warranty: 0),
       'warranty 241': () => insert(warranty: 241),
+      'warranty 7306 days': () => insert(warranty: 7306, warrantyUnit: 'day'),
+      'warranty 21 years': () => insert(warranty: 21, warrantyUnit: 'year'),
+      'warranty in weeks': () => insert(warranty: 4, warrantyUnit: 'week'),
+      'warranty unit without amount': () =>
+          insert(window: 30, warrantyUnit: 'month'),
+      'seller over 100': () => insert(seller: 's' * 101),
       'tracks nothing': () => insert(window: null),
       'unknown status': () => insert(status: 'lost'),
       'lead 0': () => insert(lead: 0),
@@ -188,11 +215,18 @@ void main() {
       expect(PurchaseLimits.maxStore, 100);
       expect(PurchaseLimits.maxNotes, 1000);
       expect(PurchaseLimits.maxReturnWindowDays, 365);
-      expect(PurchaseLimits.maxWarrantyMonths, 240);
+      expect(PolicyLength.maxWarranty, {
+        DurationUnit.day: 7305,
+        DurationUnit.month: 240,
+        DurationUnit.year: 20,
+      });
+      expect(PurchaseLimits.maxSeller, 100);
       expect(PurchaseLimits.minLeadDays, 1);
       expect(PurchaseLimits.maxLeadDays, 30);
-      expect(PurchaseStatus.values.map((s) => s.name),
-          ['open', 'returned', 'kept'],);
+      expect(
+        PurchaseStatus.values.map((s) => s.name),
+        ['open', 'returned', 'kept'],
+      );
     });
   });
 }

@@ -3474,12 +3474,18 @@ class $PurchasesTable extends Purchases
   late final GeneratedColumn<int> returnWindowDays = GeneratedColumn<int>(
       'return_window_days', aliasedName, true,
       type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _warrantyMonthsMeta =
-      const VerificationMeta('warrantyMonths');
+  static const VerificationMeta _warrantyAmountMeta =
+      const VerificationMeta('warrantyAmount');
   @override
-  late final GeneratedColumn<int> warrantyMonths = GeneratedColumn<int>(
-      'warranty_months', aliasedName, true,
+  late final GeneratedColumn<int> warrantyAmount = GeneratedColumn<int>(
+      'warranty_amount', aliasedName, true,
       type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _warrantyUnitMeta =
+      const VerificationMeta('warrantyUnit');
+  @override
+  late final GeneratedColumn<String> warrantyUnit = GeneratedColumn<String>(
+      'warranty_unit', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -3543,6 +3549,13 @@ class $PurchasesTable extends Purchases
   late final GeneratedColumn<String> receiptId = GeneratedColumn<String>(
       'receipt_id', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _sellerMeta = const VerificationMeta('seller');
+  @override
+  late final GeneratedColumn<String> seller = GeneratedColumn<String>(
+      'seller', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
   static const VerificationMeta _orderNumberMeta =
       const VerificationMeta('orderNumber');
   @override
@@ -3572,7 +3585,8 @@ class $PurchasesTable extends Purchases
         store,
         startDate,
         returnWindowDays,
-        warrantyMonths,
+        warrantyAmount,
+        warrantyUnit,
         notes,
         status,
         remindersEnabled,
@@ -3581,6 +3595,7 @@ class $PurchasesTable extends Purchases
         updatedAt,
         isDemo,
         receiptId,
+        seller,
         orderNumber,
         quantity,
         priceCents
@@ -3622,11 +3637,17 @@ class $PurchasesTable extends Purchases
           returnWindowDays.isAcceptableOrUnknown(
               data['return_window_days']!, _returnWindowDaysMeta));
     }
-    if (data.containsKey('warranty_months')) {
+    if (data.containsKey('warranty_amount')) {
       context.handle(
-          _warrantyMonthsMeta,
-          warrantyMonths.isAcceptableOrUnknown(
-              data['warranty_months']!, _warrantyMonthsMeta));
+          _warrantyAmountMeta,
+          warrantyAmount.isAcceptableOrUnknown(
+              data['warranty_amount']!, _warrantyAmountMeta));
+    }
+    if (data.containsKey('warranty_unit')) {
+      context.handle(
+          _warrantyUnitMeta,
+          warrantyUnit.isAcceptableOrUnknown(
+              data['warranty_unit']!, _warrantyUnitMeta));
     }
     if (data.containsKey('notes')) {
       context.handle(
@@ -3664,6 +3685,10 @@ class $PurchasesTable extends Purchases
       context.handle(_receiptIdMeta,
           receiptId.isAcceptableOrUnknown(data['receipt_id']!, _receiptIdMeta));
     }
+    if (data.containsKey('seller')) {
+      context.handle(_sellerMeta,
+          seller.isAcceptableOrUnknown(data['seller']!, _sellerMeta));
+    }
     if (data.containsKey('order_number')) {
       context.handle(
           _orderNumberMeta,
@@ -3699,8 +3724,10 @@ class $PurchasesTable extends Purchases
           .read(DriftSqlType.string, data['${effectivePrefix}start_date'])!,
       returnWindowDays: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}return_window_days']),
-      warrantyMonths: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}warranty_months']),
+      warrantyAmount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}warranty_amount']),
+      warrantyUnit: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}warranty_unit']),
       notes: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
       status: attachedDatabase.typeMapping
@@ -3717,6 +3744,8 @@ class $PurchasesTable extends Purchases
           .read(DriftSqlType.bool, data['${effectivePrefix}is_demo'])!,
       receiptId: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}receipt_id']),
+      seller: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}seller'])!,
       orderNumber: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}order_number'])!,
       quantity: attachedDatabase.typeMapping
@@ -3745,8 +3774,13 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
   /// Days allowed for a return; null when no return is tracked.
   final int? returnWindowDays;
 
-  /// Warranty length in months; null when none is tracked.
-  final int? warrantyMonths;
+  /// v17: warranty length, in [warrantyUnit]s; null when none is tracked.
+  /// Replaced `warranty_months`, so "90 days" and "2 years" are exact.
+  final int? warrantyAmount;
+
+  /// v17: `day`, `month` or `year` (`DurationUnit.warrantyUnits`); null
+  /// exactly when [warrantyAmount] is.
+  final String? warrantyUnit;
   final String notes;
 
   /// `open`, `returned` or `kept` — see `PurchaseStatus`.
@@ -3765,6 +3799,9 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
   /// row, so deleting the first item must not take the others with it.
   final String? receiptId;
 
+  /// v17: who sold the item when not the store itself ("Sold by: …").
+  final String seller;
+
   /// v15: the retailer's order or receipt number.
   final String orderNumber;
 
@@ -3780,7 +3817,8 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       required this.store,
       required this.startDate,
       this.returnWindowDays,
-      this.warrantyMonths,
+      this.warrantyAmount,
+      this.warrantyUnit,
       required this.notes,
       required this.status,
       required this.remindersEnabled,
@@ -3789,6 +3827,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       required this.updatedAt,
       required this.isDemo,
       this.receiptId,
+      required this.seller,
       required this.orderNumber,
       required this.quantity,
       this.priceCents});
@@ -3802,8 +3841,11 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
     if (!nullToAbsent || returnWindowDays != null) {
       map['return_window_days'] = Variable<int>(returnWindowDays);
     }
-    if (!nullToAbsent || warrantyMonths != null) {
-      map['warranty_months'] = Variable<int>(warrantyMonths);
+    if (!nullToAbsent || warrantyAmount != null) {
+      map['warranty_amount'] = Variable<int>(warrantyAmount);
+    }
+    if (!nullToAbsent || warrantyUnit != null) {
+      map['warranty_unit'] = Variable<String>(warrantyUnit);
     }
     map['notes'] = Variable<String>(notes);
     map['status'] = Variable<String>(status);
@@ -3815,6 +3857,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
     if (!nullToAbsent || receiptId != null) {
       map['receipt_id'] = Variable<String>(receiptId);
     }
+    map['seller'] = Variable<String>(seller);
     map['order_number'] = Variable<String>(orderNumber);
     map['quantity'] = Variable<int>(quantity);
     if (!nullToAbsent || priceCents != null) {
@@ -3832,9 +3875,12 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       returnWindowDays: returnWindowDays == null && nullToAbsent
           ? const Value.absent()
           : Value(returnWindowDays),
-      warrantyMonths: warrantyMonths == null && nullToAbsent
+      warrantyAmount: warrantyAmount == null && nullToAbsent
           ? const Value.absent()
-          : Value(warrantyMonths),
+          : Value(warrantyAmount),
+      warrantyUnit: warrantyUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(warrantyUnit),
       notes: Value(notes),
       status: Value(status),
       remindersEnabled: Value(remindersEnabled),
@@ -3845,6 +3891,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       receiptId: receiptId == null && nullToAbsent
           ? const Value.absent()
           : Value(receiptId),
+      seller: Value(seller),
       orderNumber: Value(orderNumber),
       quantity: Value(quantity),
       priceCents: priceCents == null && nullToAbsent
@@ -3862,7 +3909,8 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       store: serializer.fromJson<String>(json['store']),
       startDate: serializer.fromJson<String>(json['startDate']),
       returnWindowDays: serializer.fromJson<int?>(json['returnWindowDays']),
-      warrantyMonths: serializer.fromJson<int?>(json['warrantyMonths']),
+      warrantyAmount: serializer.fromJson<int?>(json['warrantyAmount']),
+      warrantyUnit: serializer.fromJson<String?>(json['warrantyUnit']),
       notes: serializer.fromJson<String>(json['notes']),
       status: serializer.fromJson<String>(json['status']),
       remindersEnabled: serializer.fromJson<bool>(json['remindersEnabled']),
@@ -3871,6 +3919,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       isDemo: serializer.fromJson<bool>(json['isDemo']),
       receiptId: serializer.fromJson<String?>(json['receiptId']),
+      seller: serializer.fromJson<String>(json['seller']),
       orderNumber: serializer.fromJson<String>(json['orderNumber']),
       quantity: serializer.fromJson<int>(json['quantity']),
       priceCents: serializer.fromJson<int?>(json['priceCents']),
@@ -3885,7 +3934,8 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       'store': serializer.toJson<String>(store),
       'startDate': serializer.toJson<String>(startDate),
       'returnWindowDays': serializer.toJson<int?>(returnWindowDays),
-      'warrantyMonths': serializer.toJson<int?>(warrantyMonths),
+      'warrantyAmount': serializer.toJson<int?>(warrantyAmount),
+      'warrantyUnit': serializer.toJson<String?>(warrantyUnit),
       'notes': serializer.toJson<String>(notes),
       'status': serializer.toJson<String>(status),
       'remindersEnabled': serializer.toJson<bool>(remindersEnabled),
@@ -3894,6 +3944,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'isDemo': serializer.toJson<bool>(isDemo),
       'receiptId': serializer.toJson<String?>(receiptId),
+      'seller': serializer.toJson<String>(seller),
       'orderNumber': serializer.toJson<String>(orderNumber),
       'quantity': serializer.toJson<int>(quantity),
       'priceCents': serializer.toJson<int?>(priceCents),
@@ -3906,7 +3957,8 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
           String? store,
           String? startDate,
           Value<int?> returnWindowDays = const Value.absent(),
-          Value<int?> warrantyMonths = const Value.absent(),
+          Value<int?> warrantyAmount = const Value.absent(),
+          Value<String?> warrantyUnit = const Value.absent(),
           String? notes,
           String? status,
           bool? remindersEnabled,
@@ -3915,6 +3967,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
           DateTime? updatedAt,
           bool? isDemo,
           Value<String?> receiptId = const Value.absent(),
+          String? seller,
           String? orderNumber,
           int? quantity,
           Value<int?> priceCents = const Value.absent()}) =>
@@ -3926,8 +3979,10 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
         returnWindowDays: returnWindowDays.present
             ? returnWindowDays.value
             : this.returnWindowDays,
-        warrantyMonths:
-            warrantyMonths.present ? warrantyMonths.value : this.warrantyMonths,
+        warrantyAmount:
+            warrantyAmount.present ? warrantyAmount.value : this.warrantyAmount,
+        warrantyUnit:
+            warrantyUnit.present ? warrantyUnit.value : this.warrantyUnit,
         notes: notes ?? this.notes,
         status: status ?? this.status,
         remindersEnabled: remindersEnabled ?? this.remindersEnabled,
@@ -3936,6 +3991,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
         updatedAt: updatedAt ?? this.updatedAt,
         isDemo: isDemo ?? this.isDemo,
         receiptId: receiptId.present ? receiptId.value : this.receiptId,
+        seller: seller ?? this.seller,
         orderNumber: orderNumber ?? this.orderNumber,
         quantity: quantity ?? this.quantity,
         priceCents: priceCents.present ? priceCents.value : this.priceCents,
@@ -3949,9 +4005,12 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       returnWindowDays: data.returnWindowDays.present
           ? data.returnWindowDays.value
           : this.returnWindowDays,
-      warrantyMonths: data.warrantyMonths.present
-          ? data.warrantyMonths.value
-          : this.warrantyMonths,
+      warrantyAmount: data.warrantyAmount.present
+          ? data.warrantyAmount.value
+          : this.warrantyAmount,
+      warrantyUnit: data.warrantyUnit.present
+          ? data.warrantyUnit.value
+          : this.warrantyUnit,
       notes: data.notes.present ? data.notes.value : this.notes,
       status: data.status.present ? data.status.value : this.status,
       remindersEnabled: data.remindersEnabled.present
@@ -3964,6 +4023,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isDemo: data.isDemo.present ? data.isDemo.value : this.isDemo,
       receiptId: data.receiptId.present ? data.receiptId.value : this.receiptId,
+      seller: data.seller.present ? data.seller.value : this.seller,
       orderNumber:
           data.orderNumber.present ? data.orderNumber.value : this.orderNumber,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
@@ -3980,7 +4040,8 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
           ..write('store: $store, ')
           ..write('startDate: $startDate, ')
           ..write('returnWindowDays: $returnWindowDays, ')
-          ..write('warrantyMonths: $warrantyMonths, ')
+          ..write('warrantyAmount: $warrantyAmount, ')
+          ..write('warrantyUnit: $warrantyUnit, ')
           ..write('notes: $notes, ')
           ..write('status: $status, ')
           ..write('remindersEnabled: $remindersEnabled, ')
@@ -3989,6 +4050,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('isDemo: $isDemo, ')
           ..write('receiptId: $receiptId, ')
+          ..write('seller: $seller, ')
           ..write('orderNumber: $orderNumber, ')
           ..write('quantity: $quantity, ')
           ..write('priceCents: $priceCents')
@@ -4003,7 +4065,8 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       store,
       startDate,
       returnWindowDays,
-      warrantyMonths,
+      warrantyAmount,
+      warrantyUnit,
       notes,
       status,
       remindersEnabled,
@@ -4012,6 +4075,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
       updatedAt,
       isDemo,
       receiptId,
+      seller,
       orderNumber,
       quantity,
       priceCents);
@@ -4024,7 +4088,8 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
           other.store == this.store &&
           other.startDate == this.startDate &&
           other.returnWindowDays == this.returnWindowDays &&
-          other.warrantyMonths == this.warrantyMonths &&
+          other.warrantyAmount == this.warrantyAmount &&
+          other.warrantyUnit == this.warrantyUnit &&
           other.notes == this.notes &&
           other.status == this.status &&
           other.remindersEnabled == this.remindersEnabled &&
@@ -4033,6 +4098,7 @@ class PurchaseRow extends DataClass implements Insertable<PurchaseRow> {
           other.updatedAt == this.updatedAt &&
           other.isDemo == this.isDemo &&
           other.receiptId == this.receiptId &&
+          other.seller == this.seller &&
           other.orderNumber == this.orderNumber &&
           other.quantity == this.quantity &&
           other.priceCents == this.priceCents);
@@ -4044,7 +4110,8 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
   final Value<String> store;
   final Value<String> startDate;
   final Value<int?> returnWindowDays;
-  final Value<int?> warrantyMonths;
+  final Value<int?> warrantyAmount;
+  final Value<String?> warrantyUnit;
   final Value<String> notes;
   final Value<String> status;
   final Value<bool> remindersEnabled;
@@ -4053,6 +4120,7 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
   final Value<DateTime> updatedAt;
   final Value<bool> isDemo;
   final Value<String?> receiptId;
+  final Value<String> seller;
   final Value<String> orderNumber;
   final Value<int> quantity;
   final Value<int?> priceCents;
@@ -4063,7 +4131,8 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     this.store = const Value.absent(),
     this.startDate = const Value.absent(),
     this.returnWindowDays = const Value.absent(),
-    this.warrantyMonths = const Value.absent(),
+    this.warrantyAmount = const Value.absent(),
+    this.warrantyUnit = const Value.absent(),
     this.notes = const Value.absent(),
     this.status = const Value.absent(),
     this.remindersEnabled = const Value.absent(),
@@ -4072,6 +4141,7 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     this.updatedAt = const Value.absent(),
     this.isDemo = const Value.absent(),
     this.receiptId = const Value.absent(),
+    this.seller = const Value.absent(),
     this.orderNumber = const Value.absent(),
     this.quantity = const Value.absent(),
     this.priceCents = const Value.absent(),
@@ -4083,7 +4153,8 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     this.store = const Value.absent(),
     required String startDate,
     this.returnWindowDays = const Value.absent(),
-    this.warrantyMonths = const Value.absent(),
+    this.warrantyAmount = const Value.absent(),
+    this.warrantyUnit = const Value.absent(),
     this.notes = const Value.absent(),
     this.status = const Value.absent(),
     this.remindersEnabled = const Value.absent(),
@@ -4092,6 +4163,7 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     this.updatedAt = const Value.absent(),
     this.isDemo = const Value.absent(),
     this.receiptId = const Value.absent(),
+    this.seller = const Value.absent(),
     this.orderNumber = const Value.absent(),
     this.quantity = const Value.absent(),
     this.priceCents = const Value.absent(),
@@ -4105,7 +4177,8 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     Expression<String>? store,
     Expression<String>? startDate,
     Expression<int>? returnWindowDays,
-    Expression<int>? warrantyMonths,
+    Expression<int>? warrantyAmount,
+    Expression<String>? warrantyUnit,
     Expression<String>? notes,
     Expression<String>? status,
     Expression<bool>? remindersEnabled,
@@ -4114,6 +4187,7 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     Expression<DateTime>? updatedAt,
     Expression<bool>? isDemo,
     Expression<String>? receiptId,
+    Expression<String>? seller,
     Expression<String>? orderNumber,
     Expression<int>? quantity,
     Expression<int>? priceCents,
@@ -4125,7 +4199,8 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
       if (store != null) 'store': store,
       if (startDate != null) 'start_date': startDate,
       if (returnWindowDays != null) 'return_window_days': returnWindowDays,
-      if (warrantyMonths != null) 'warranty_months': warrantyMonths,
+      if (warrantyAmount != null) 'warranty_amount': warrantyAmount,
+      if (warrantyUnit != null) 'warranty_unit': warrantyUnit,
       if (notes != null) 'notes': notes,
       if (status != null) 'status': status,
       if (remindersEnabled != null) 'reminders_enabled': remindersEnabled,
@@ -4134,6 +4209,7 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (isDemo != null) 'is_demo': isDemo,
       if (receiptId != null) 'receipt_id': receiptId,
+      if (seller != null) 'seller': seller,
       if (orderNumber != null) 'order_number': orderNumber,
       if (quantity != null) 'quantity': quantity,
       if (priceCents != null) 'price_cents': priceCents,
@@ -4147,7 +4223,8 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
       Value<String>? store,
       Value<String>? startDate,
       Value<int?>? returnWindowDays,
-      Value<int?>? warrantyMonths,
+      Value<int?>? warrantyAmount,
+      Value<String?>? warrantyUnit,
       Value<String>? notes,
       Value<String>? status,
       Value<bool>? remindersEnabled,
@@ -4156,6 +4233,7 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
       Value<DateTime>? updatedAt,
       Value<bool>? isDemo,
       Value<String?>? receiptId,
+      Value<String>? seller,
       Value<String>? orderNumber,
       Value<int>? quantity,
       Value<int?>? priceCents,
@@ -4166,7 +4244,8 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
       store: store ?? this.store,
       startDate: startDate ?? this.startDate,
       returnWindowDays: returnWindowDays ?? this.returnWindowDays,
-      warrantyMonths: warrantyMonths ?? this.warrantyMonths,
+      warrantyAmount: warrantyAmount ?? this.warrantyAmount,
+      warrantyUnit: warrantyUnit ?? this.warrantyUnit,
       notes: notes ?? this.notes,
       status: status ?? this.status,
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
@@ -4175,6 +4254,7 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
       updatedAt: updatedAt ?? this.updatedAt,
       isDemo: isDemo ?? this.isDemo,
       receiptId: receiptId ?? this.receiptId,
+      seller: seller ?? this.seller,
       orderNumber: orderNumber ?? this.orderNumber,
       quantity: quantity ?? this.quantity,
       priceCents: priceCents ?? this.priceCents,
@@ -4200,8 +4280,11 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     if (returnWindowDays.present) {
       map['return_window_days'] = Variable<int>(returnWindowDays.value);
     }
-    if (warrantyMonths.present) {
-      map['warranty_months'] = Variable<int>(warrantyMonths.value);
+    if (warrantyAmount.present) {
+      map['warranty_amount'] = Variable<int>(warrantyAmount.value);
+    }
+    if (warrantyUnit.present) {
+      map['warranty_unit'] = Variable<String>(warrantyUnit.value);
     }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
@@ -4227,6 +4310,9 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
     if (receiptId.present) {
       map['receipt_id'] = Variable<String>(receiptId.value);
     }
+    if (seller.present) {
+      map['seller'] = Variable<String>(seller.value);
+    }
     if (orderNumber.present) {
       map['order_number'] = Variable<String>(orderNumber.value);
     }
@@ -4250,7 +4336,8 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
           ..write('store: $store, ')
           ..write('startDate: $startDate, ')
           ..write('returnWindowDays: $returnWindowDays, ')
-          ..write('warrantyMonths: $warrantyMonths, ')
+          ..write('warrantyAmount: $warrantyAmount, ')
+          ..write('warrantyUnit: $warrantyUnit, ')
           ..write('notes: $notes, ')
           ..write('status: $status, ')
           ..write('remindersEnabled: $remindersEnabled, ')
@@ -4259,6 +4346,7 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('isDemo: $isDemo, ')
           ..write('receiptId: $receiptId, ')
+          ..write('seller: $seller, ')
           ..write('orderNumber: $orderNumber, ')
           ..write('quantity: $quantity, ')
           ..write('priceCents: $priceCents, ')
@@ -6520,7 +6608,8 @@ typedef $$PurchasesTableCreateCompanionBuilder = PurchasesCompanion Function({
   Value<String> store,
   required String startDate,
   Value<int?> returnWindowDays,
-  Value<int?> warrantyMonths,
+  Value<int?> warrantyAmount,
+  Value<String?> warrantyUnit,
   Value<String> notes,
   Value<String> status,
   Value<bool> remindersEnabled,
@@ -6529,6 +6618,7 @@ typedef $$PurchasesTableCreateCompanionBuilder = PurchasesCompanion Function({
   Value<DateTime> updatedAt,
   Value<bool> isDemo,
   Value<String?> receiptId,
+  Value<String> seller,
   Value<String> orderNumber,
   Value<int> quantity,
   Value<int?> priceCents,
@@ -6540,7 +6630,8 @@ typedef $$PurchasesTableUpdateCompanionBuilder = PurchasesCompanion Function({
   Value<String> store,
   Value<String> startDate,
   Value<int?> returnWindowDays,
-  Value<int?> warrantyMonths,
+  Value<int?> warrantyAmount,
+  Value<String?> warrantyUnit,
   Value<String> notes,
   Value<String> status,
   Value<bool> remindersEnabled,
@@ -6549,6 +6640,7 @@ typedef $$PurchasesTableUpdateCompanionBuilder = PurchasesCompanion Function({
   Value<DateTime> updatedAt,
   Value<bool> isDemo,
   Value<String?> receiptId,
+  Value<String> seller,
   Value<String> orderNumber,
   Value<int> quantity,
   Value<int?> priceCents,
@@ -6580,9 +6672,12 @@ class $$PurchasesTableFilterComposer
       column: $table.returnWindowDays,
       builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get warrantyMonths => $composableBuilder(
-      column: $table.warrantyMonths,
+  ColumnFilters<int> get warrantyAmount => $composableBuilder(
+      column: $table.warrantyAmount,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get warrantyUnit => $composableBuilder(
+      column: $table.warrantyUnit, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnFilters(column));
@@ -6609,6 +6704,9 @@ class $$PurchasesTableFilterComposer
 
   ColumnFilters<String> get receiptId => $composableBuilder(
       column: $table.receiptId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get seller => $composableBuilder(
+      column: $table.seller, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get orderNumber => $composableBuilder(
       column: $table.orderNumber, builder: (column) => ColumnFilters(column));
@@ -6645,8 +6743,12 @@ class $$PurchasesTableOrderingComposer
       column: $table.returnWindowDays,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get warrantyMonths => $composableBuilder(
-      column: $table.warrantyMonths,
+  ColumnOrderings<int> get warrantyAmount => $composableBuilder(
+      column: $table.warrantyAmount,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get warrantyUnit => $composableBuilder(
+      column: $table.warrantyUnit,
       builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get notes => $composableBuilder(
@@ -6674,6 +6776,9 @@ class $$PurchasesTableOrderingComposer
 
   ColumnOrderings<String> get receiptId => $composableBuilder(
       column: $table.receiptId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get seller => $composableBuilder(
+      column: $table.seller, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get orderNumber => $composableBuilder(
       column: $table.orderNumber, builder: (column) => ColumnOrderings(column));
@@ -6709,8 +6814,11 @@ class $$PurchasesTableAnnotationComposer
   GeneratedColumn<int> get returnWindowDays => $composableBuilder(
       column: $table.returnWindowDays, builder: (column) => column);
 
-  GeneratedColumn<int> get warrantyMonths => $composableBuilder(
-      column: $table.warrantyMonths, builder: (column) => column);
+  GeneratedColumn<int> get warrantyAmount => $composableBuilder(
+      column: $table.warrantyAmount, builder: (column) => column);
+
+  GeneratedColumn<String> get warrantyUnit => $composableBuilder(
+      column: $table.warrantyUnit, builder: (column) => column);
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
@@ -6735,6 +6843,9 @@ class $$PurchasesTableAnnotationComposer
 
   GeneratedColumn<String> get receiptId =>
       $composableBuilder(column: $table.receiptId, builder: (column) => column);
+
+  GeneratedColumn<String> get seller =>
+      $composableBuilder(column: $table.seller, builder: (column) => column);
 
   GeneratedColumn<String> get orderNumber => $composableBuilder(
       column: $table.orderNumber, builder: (column) => column);
@@ -6774,7 +6885,8 @@ class $$PurchasesTableTableManager extends RootTableManager<
             Value<String> store = const Value.absent(),
             Value<String> startDate = const Value.absent(),
             Value<int?> returnWindowDays = const Value.absent(),
-            Value<int?> warrantyMonths = const Value.absent(),
+            Value<int?> warrantyAmount = const Value.absent(),
+            Value<String?> warrantyUnit = const Value.absent(),
             Value<String> notes = const Value.absent(),
             Value<String> status = const Value.absent(),
             Value<bool> remindersEnabled = const Value.absent(),
@@ -6783,6 +6895,7 @@ class $$PurchasesTableTableManager extends RootTableManager<
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDemo = const Value.absent(),
             Value<String?> receiptId = const Value.absent(),
+            Value<String> seller = const Value.absent(),
             Value<String> orderNumber = const Value.absent(),
             Value<int> quantity = const Value.absent(),
             Value<int?> priceCents = const Value.absent(),
@@ -6794,7 +6907,8 @@ class $$PurchasesTableTableManager extends RootTableManager<
             store: store,
             startDate: startDate,
             returnWindowDays: returnWindowDays,
-            warrantyMonths: warrantyMonths,
+            warrantyAmount: warrantyAmount,
+            warrantyUnit: warrantyUnit,
             notes: notes,
             status: status,
             remindersEnabled: remindersEnabled,
@@ -6803,6 +6917,7 @@ class $$PurchasesTableTableManager extends RootTableManager<
             updatedAt: updatedAt,
             isDemo: isDemo,
             receiptId: receiptId,
+            seller: seller,
             orderNumber: orderNumber,
             quantity: quantity,
             priceCents: priceCents,
@@ -6814,7 +6929,8 @@ class $$PurchasesTableTableManager extends RootTableManager<
             Value<String> store = const Value.absent(),
             required String startDate,
             Value<int?> returnWindowDays = const Value.absent(),
-            Value<int?> warrantyMonths = const Value.absent(),
+            Value<int?> warrantyAmount = const Value.absent(),
+            Value<String?> warrantyUnit = const Value.absent(),
             Value<String> notes = const Value.absent(),
             Value<String> status = const Value.absent(),
             Value<bool> remindersEnabled = const Value.absent(),
@@ -6823,6 +6939,7 @@ class $$PurchasesTableTableManager extends RootTableManager<
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDemo = const Value.absent(),
             Value<String?> receiptId = const Value.absent(),
+            Value<String> seller = const Value.absent(),
             Value<String> orderNumber = const Value.absent(),
             Value<int> quantity = const Value.absent(),
             Value<int?> priceCents = const Value.absent(),
@@ -6834,7 +6951,8 @@ class $$PurchasesTableTableManager extends RootTableManager<
             store: store,
             startDate: startDate,
             returnWindowDays: returnWindowDays,
-            warrantyMonths: warrantyMonths,
+            warrantyAmount: warrantyAmount,
+            warrantyUnit: warrantyUnit,
             notes: notes,
             status: status,
             remindersEnabled: remindersEnabled,
@@ -6843,6 +6961,7 @@ class $$PurchasesTableTableManager extends RootTableManager<
             updatedAt: updatedAt,
             isDemo: isDemo,
             receiptId: receiptId,
+            seller: seller,
             orderNumber: orderNumber,
             quantity: quantity,
             priceCents: priceCents,

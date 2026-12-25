@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
@@ -11,6 +10,7 @@ import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/features/purchases/receipts/receipt_import.dart';
 import 'package:chronosky/features/purchases/receipts/receipt_parser.dart';
 import 'package:chronosky/features/purchases/data/store_presets.dart';
+import 'package:chronosky/features/purchases/ui/length_field.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
 import 'package:chronosky/features/purchases/ui/purchase_sheet.dart';
@@ -105,6 +105,8 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
   late final bool _dateFound;
   late final List<_DraftItem> _items;
   bool _remindersEnabled = true;
+  DurationUnit _windowUnit = DurationUnit.day;
+  DurationUnit _warrantyUnit = DurationUnit.month;
 
   /// Once the user types a window, a store change must not overwrite it.
   bool _windowEdited = false;
@@ -170,6 +172,7 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
     setState(() {
       if (preset != null && !_windowEdited) {
         _window.text = preset.returnWindowDays.toString();
+        _windowUnit = DurationUnit.day;
       }
     });
   }
@@ -200,8 +203,11 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
       setState(() => _error = 'Tick at least one item with a name.');
       return;
     }
-    final window = _optionalInt(_window.text);
-    final warranty = _optionalInt(_warranty.text);
+    final windowAmount = _optionalInt(_window.text);
+    final warrantyAmount = _optionalInt(_warranty.text);
+    final warranty = warrantyAmount == null
+        ? null
+        : PolicyLength(warrantyAmount, _warrantyUnit);
 
     // Every purchase is built and validated before any is saved, so a bad
     // field never leaves half a receipt imported.
@@ -215,8 +221,13 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
         itemName: item.controller.text,
         store: _store.text,
         startDate: start,
-        returnWindowDays: item.printedWindow(start) ?? window,
-        warrantyMonths: warranty,
+        // A month-based window is counted from each item's own start, so
+        // items delivered on different days each get exactly a month.
+        returnWindowDays: item.printedWindow(start) ??
+            (windowAmount == null
+                ? null
+                : returnWindowDaysFor(windowAmount, _windowUnit, start)),
+        warranty: warranty,
         remindersEnabled: _remindersEnabled,
         receiptId: receiptId,
         orderNumber: fitOrderNumber(widget.receipt.orderNumber),
@@ -356,15 +367,25 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                       ),
                     ),
                   const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    key: const Key('receipt-window'),
+                  LengthField(
+                    fieldKey: const Key('receipt-window'),
+                    unitKey: const Key('receipt-window-unit'),
                     controller: _window,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    unit: _windowUnit,
+                    units: DurationUnit.returnUnits,
+                    unitLabel: 'Return window unit',
+                    onUnitChanged: (u) => setState(() {
+                      _windowEdited = true;
+                      _windowUnit = u;
+                    }),
                     onChanged: (_) => setState(() => _windowEdited = true),
                     decoration: _field(
-                      'Return window (days)',
-                      helper: returnWindowHint(_window.text, _date),
+                      'Return window',
+                      helper: returnWindowHint(
+                        _window.text,
+                        _date,
+                        unit: _windowUnit,
+                      ),
                     ),
                   ),
                   if (printedCount > 0)
@@ -383,12 +404,23 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                       ),
                     ),
                   const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    key: const Key('receipt-warranty'),
+                  LengthField(
+                    fieldKey: const Key('receipt-warranty'),
+                    unitKey: const Key('receipt-warranty-unit'),
                     controller: _warranty,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: _field('Warranty (months, optional)'),
+                    unit: _warrantyUnit,
+                    units: DurationUnit.warrantyUnits,
+                    unitLabel: 'Warranty unit',
+                    onUnitChanged: (u) => setState(() => _warrantyUnit = u),
+                    onChanged: (_) => setState(() {}),
+                    decoration: _field(
+                      'Warranty (optional)',
+                      helper: warrantyHint(
+                        _warranty.text,
+                        _date,
+                        unit: _warrantyUnit,
+                      ),
+                    ),
                   ),
                   SwitchListTile(
                     key: const Key('receipt-reminders'),
