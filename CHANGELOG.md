@@ -18,6 +18,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **A Stores view in the Receipts tab.** Switch from Items to Stores to see
+  each store and Amazon seller you buy from, with its return window and
+  warranty and where each came from. It also says what that store's
+  receipts usually leave out, and suggests a policy when you keep
+  correcting the same one. Set or reset any store's or seller's policy,
+  including stores you have not bought from yet.
 - **The app notes what each receipt had, without keeping what you bought.**
   Each confirmed import leaves an anonymous record on the phone: counts,
   dates found or missing, and the policy you kept. It never holds item

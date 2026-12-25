@@ -19,6 +19,16 @@ import 'package:chronosky/features/purchases/ui/receipt_sheet.dart';
 import 'package:chronosky/features/purchases/ui/receipt_import_sheet.dart';
 import 'package:chronosky/features/purchases/ui/purchase_cards.dart';
 import 'package:chronosky/features/purchases/ui/receipts_summary.dart';
+import 'package:chronosky/features/purchases/ui/store_policies_view.dart';
+
+/// The two views of the Receipts tab.
+enum ReceiptsSection {
+  /// What was bought, and its deadlines.
+  items,
+
+  /// What each store and seller allows (plan 0003).
+  stores,
+}
 
 /// Which part of the list is showing.
 enum PurchaseFilter {
@@ -48,6 +58,7 @@ class PurchasesView extends StatefulWidget {
 class _PurchasesViewState extends State<PurchasesView>
     with WidgetsBindingObserver {
   PurchaseFilter _filter = PurchaseFilter.active;
+  ReceiptsSection _section = ReceiptsSection.items;
 
   /// What the search box holds, trimmed and lower-cased.
   final TextEditingController _search = TextEditingController();
@@ -368,66 +379,101 @@ class _PurchasesViewState extends State<PurchasesView>
               ],
             ),
           ),
-          // Everything below the title scrolls as one: the summary, search
-          // and filters would otherwise leave no room for the list on a
-          // small phone at a large text size.
-          Expanded(
-            child: ListView(
-              key: const Key('purchases-list'),
-              padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-              children: [
-                if (provider.loadError != null)
-                  _LoadErrorBanner(
-                    retrying: provider.retrying,
-                    onRetry: provider.retry,
-                  ),
-                if (provider.loaded && !summary.isEmpty && _query.isEmpty)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(pad, 0, pad, AppSpacing.md),
-                    child: ReceiptsSummaryCard(summary: summary),
-                  ),
-                if (searchable)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(pad, 0, pad, AppSpacing.sm),
-                    child: _SearchField(
-                      controller: _search,
-                      onChanged: (text) =>
-                          setState(() => _query = text.trim().toLowerCase()),
-                      onClear: () => setState(() {
-                        _search.clear();
-                        _query = '';
-                      }),
-                    ),
-                  ),
-                if (visible.isNotEmpty)
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: pad),
-                    child: Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        _FilterChip(
-                          label: 'Active (${active.length})',
-                          selected: _filter == PurchaseFilter.active,
-                          onSelected: () => _setFilter(PurchaseFilter.active),
-                        ),
-                        _FilterChip(
-                          label: 'Closed (${closed.length})',
-                          selected: _filter == PurchaseFilter.closed,
-                          onSelected: () => _setFilter(PurchaseFilter.closed),
-                        ),
-                      ],
-                    ),
-                  ),
-                const NotificationPermissionBanner(
-                  message: 'Notifications are off — deadline reminders will '
-                      'not arrive.',
+          Padding(
+            padding: EdgeInsets.fromLTRB(pad, 0, pad, AppSpacing.md),
+            child: SegmentedButton<ReceiptsSection>(
+              key: const Key('receipts-section'),
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                selectedBackgroundColor:
+                    AppColors.neonBlue.withValues(alpha: 0.35),
+                selectedForegroundColor: AppColors.textPrimary,
+                foregroundColor: AppColors.textSecondary,
+                side: const BorderSide(color: AppColors.glassBorder),
+              ),
+              segments: const [
+                ButtonSegment(
+                  value: ReceiptsSection.items,
+                  label: Text('Items'),
+                  icon: Icon(Icons.receipt_long_outlined),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                ...body,
+                ButtonSegment(
+                  value: ReceiptsSection.stores,
+                  label: Text('Stores'),
+                  icon: Icon(Icons.storefront_outlined),
+                ),
               ],
+              selected: {_section},
+              onSelectionChanged: (s) {
+                HapticFeedback.selectionClick();
+                setState(() => _section = s.single);
+              },
             ),
           ),
+          if (_section == ReceiptsSection.stores)
+            const Expanded(child: StorePoliciesView())
+          else
+            // Everything below the title scrolls as one: the summary, search
+            // and filters would otherwise leave no room for the list on a
+            // small phone at a large text size.
+            Expanded(
+              child: ListView(
+                key: const Key('purchases-list'),
+                padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+                children: [
+                  if (provider.loadError != null)
+                    _LoadErrorBanner(
+                      retrying: provider.retrying,
+                      onRetry: provider.retry,
+                    ),
+                  if (provider.loaded && !summary.isEmpty && _query.isEmpty)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(pad, 0, pad, AppSpacing.md),
+                      child: ReceiptsSummaryCard(summary: summary),
+                    ),
+                  if (searchable)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(pad, 0, pad, AppSpacing.sm),
+                      child: _SearchField(
+                        controller: _search,
+                        onChanged: (text) =>
+                            setState(() => _query = text.trim().toLowerCase()),
+                        onClear: () => setState(() {
+                          _search.clear();
+                          _query = '';
+                        }),
+                      ),
+                    ),
+                  if (visible.isNotEmpty)
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: pad),
+                      child: Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          _FilterChip(
+                            label: 'Active (${active.length})',
+                            selected: _filter == PurchaseFilter.active,
+                            onSelected: () => _setFilter(PurchaseFilter.active),
+                          ),
+                          _FilterChip(
+                            label: 'Closed (${closed.length})',
+                            selected: _filter == PurchaseFilter.closed,
+                            onSelected: () => _setFilter(PurchaseFilter.closed),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const NotificationPermissionBanner(
+                    message: 'Notifications are off — deadline reminders will '
+                        'not arrive.',
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  ...body,
+                ],
+              ),
+            ),
         ],
       ),
     );

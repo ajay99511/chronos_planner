@@ -99,6 +99,24 @@ suggested something else and the receipt printed nothing. Holiday imports
 never count. A suggestion the user dismisses is remembered in
 `suggestion_dismissals` and not offered again.
 
+## The Stores view (slice S6)
+
+The Receipts tab has an **Items | Stores** switch. Stores lists:
+- your stores (any you have receipts from or a policy for), each with its
+  return window and warranty, labelled "your policy" or "typical, check
+  your receipts";
+- the sellers seen at each store;
+- "Receipts from here usually don't include: …", once there are 3 or more
+  findings;
+- suggestions to accept or dismiss;
+- every other known store, collapsed under "Other stores".
+
+Policies are edited and reset in a sheet with the discard guard (ADR 0022).
+The reset is in the sheet, not on each line: at 320×568 with 1.5× text, a
+button beside each seller squeezed its text into a narrow column. A
+policy's window is entered in days or weeks only, because a policy has no
+start date and a month is not a fixed number of days.
+
 ## The cloud option, when it comes
 
 `ReceiptAnalyzer` is the seam. A cloud implementation would need all of
