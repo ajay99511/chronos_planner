@@ -282,6 +282,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **Reading an Amazon order PDF no longer adds the tax as an item.** The
+  summary's "Estimated tax to be / collected: / $5.02" wraps over three
+  lines, and its last word was read as an item called "collected". Names
+  wrapped at a hyphen now join as "Button-Type", and a PDF that puts
+  "Sold by … Eligible through … $9.99" on one line keeps the real item
+  name and its return date instead of naming the item after the seller.
 - **Closing a half-filled item or receipt form no longer loses it.** The
   close button, the back gesture and a tap outside now ask "Discard
   changes?" first; an untouched form still closes at once. These sheets no

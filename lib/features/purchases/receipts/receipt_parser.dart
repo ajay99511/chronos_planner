@@ -503,11 +503,22 @@ class _ItemReader {
 
       ParsedReceiptItem? item;
       final priceOnly = _priceOnly.firstMatch(line);
+      final detailPrice = priceOnly == null ? _detailWithPrice(line) : null;
       if (priceOnly != null) {
         item = _blockAbove(
           i,
           _cents(priceOnly.group(1)!, priceOnly.group(2)!),
           section,
+        );
+      } else if (detailPrice != null) {
+        // "Sold by: X Return or replace items: Eligible through … $9.99":
+        // a PDF text layer that merged an item's details with its price.
+        // The name is above, as for a bare price; this line is a detail.
+        item = _blockAbove(
+          i,
+          _cents(detailPrice.group(3)!, detailPrice.group(4)!),
+          section,
+          inlineDetail: line,
         );
       } else {
         item = _singleLine(i, section);
@@ -515,6 +526,15 @@ class _ItemReader {
       if (item != null && !section.closed) items.add(item);
     }
     return _merge(items);
+  }
+
+  /// [line] when it is an item's detail ("Sold by", a return date) with the
+  /// item's price at its end, as the price match; otherwise null.
+  RegExpMatch? _detailWithPrice(String line) {
+    if (!(_isDetail(line) || _returnBy.hasMatch(line))) return null;
+    final priced = _trailingPrice.firstMatch(line);
+    if (priced == null || priced.group(2)!.isNotEmpty) return null;
+    return priced;
   }
 
   /// A name, details and price on one line: a till slip or an invoice row.
@@ -551,10 +571,20 @@ class _ItemReader {
   /// Looks back from a bare price for the item it belongs to: up through
   /// details (quantity, seller, a return date) to the name, which may wrap
   /// over several lines, and stops at anything that is not part of it.
-  ParsedReceiptItem? _blockAbove(int priceAt, int cents, _Section section) {
+  ParsedReceiptItem? _blockAbove(
+    int priceAt,
+    int cents,
+    _Section section, {
+    String? inlineDetail,
+  }) {
     final names = <String>[];
     var quantity = 1;
-    String? returnLine;
+    String? returnLine =
+        inlineDetail != null && _returnBy.hasMatch(inlineDetail)
+            ? inlineDetail
+            : null;
+    // The summary label the block stopped at, when it is cut off mid-phrase.
+    String? openLabel;
 
     for (var j = priceAt - 1; j >= 0 && j >= priceAt - _maxLookBack; j--) {
       final line = lines[j];
@@ -574,6 +604,12 @@ class _ItemReader {
         if (isReturn) returnLine = line;
         continue;
       }
+      if (_notAnItem.hasMatch(line) &&
+          !_trailingPrice.hasMatch(line) &&
+          !_priceOnly.hasMatch(line)) {
+        openLabel = line;
+        break;
+      }
       if (_notAnItem.hasMatch(line) ||
           _trailingPrice.hasMatch(line) ||
           _priceOnly.hasMatch(line) ||
@@ -585,8 +621,16 @@ class _ItemReader {
       if (names.length == _maxNameLines) break;
     }
     if (names.isEmpty) return null;
+    // "Estimated tax to be" / "collected:" / "$5.02": a summary label that
+    // wrapped, whose last words sit where a name would. A label ends in a
+    // colon; an item name does not. And a label line with no amount of its
+    // own is cut off mid-phrase, so the lines under it finish it.
+    if (names.last.endsWith(':') ||
+        (openLabel != null && !openLabel.endsWith(':') && names.length == 1)) {
+      return null;
+    }
 
-    var raw = names.join(' ');
+    var raw = _joinWrapped(names);
     final of = _ofPrefix.firstMatch(raw);
     if (of != null) {
       quantity = int.parse(of.group(1)!);
@@ -629,6 +673,19 @@ class _ItemReader {
     }
     return (quantity: quantity, returnBy: returnBy);
   }
+}
+
+/// The lines of a wrapped name as one: "Button-" then "Type" is
+/// "Button-Type", not "Button- Type".
+String _joinWrapped(List<String> lines) {
+  final out = StringBuffer(lines.first);
+  for (final line in lines.skip(1)) {
+    final prev = out.toString();
+    final hyphenated = RegExp(r'[A-Za-z]-$').hasMatch(prev) &&
+        RegExp('^[A-Za-z]').hasMatch(line);
+    out.write(hyphenated ? line : ' $line');
+  }
+  return out.toString();
 }
 
 /// Codes printed beside an item: UPCs, Target's DPCI, Costco's item number,

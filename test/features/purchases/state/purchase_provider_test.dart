@@ -108,14 +108,16 @@ void main() {
       final repo = _FlakyReads(1, receipt());
       final provider = PurchaseProvider(
         repo,
-        retryBaseDelay: const Duration(milliseconds: 1),
+        // Long enough that a busy machine cannot run the retry before the
+        // first assertion: at 1ms this test failed under load.
+        retryBaseDelay: const Duration(milliseconds: 50),
       );
       addTearDown(provider.dispose);
       await pumpEventQueue();
       expect(provider.loadError, isNotNull);
       expect(provider.retrying, isTrue);
 
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(provider.loaded, isTrue);
       expect(provider.loadError, isNull);
       expect(provider.retrying, isFalse);

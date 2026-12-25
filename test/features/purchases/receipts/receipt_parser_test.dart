@@ -378,6 +378,90 @@ Phone Charger
     });
   });
 
+  group('Amazon order page as a PDF text layer', () {
+    // A real order page saved as a PDF, read from its text layer: the
+    // summary column's labels wrap ("Estimated tax to be" / "collected:"),
+    // and names wrap at hyphens. Names, address, card digits and the order
+    // number are placeholders; the layout is as extracted.
+    const page = '''
+Order Summary
+Order placed November 26, 2026 Order # 111-0000000-0000000
+Ship to
+A. Customer
+1 Example St
+ANYTOWN, AZ 85000
+United States
+Payment method
+Card •••• 0000
+View related transactions
+Order Summary
+Item(s) Subtotal: \$30.98
+Shipping & Handling: \$0.00
+Total before tax: \$30.98
+Estimated tax to be
+collected:
+\$2.82
+Grand Total: \$33.80
+Delivered November 30
+Your package was left near the front door or porch.
+Heat Shrink Tubing Kit 180PCS 2:1 Ratio - Assorted Sizes
+Range: 1/16" to 3/8" Electrical Cable Sleeve Set
+Sold by: Example Seller Inc
+Return or replace items: Eligible through January 31, 2027
+\$13.99
+Small Vibration Motors 20PCS Flat Coin Button-
+Type Vibrating Motors
+Sold by: Example Parts
+Return or replace items: Eligible through January 31, 2027
+\$16.99
+''';
+
+    test('a wrapped summary label is not an item', () {
+      final r = parseReceipt(page, today: CalendarDate(2026, 12, 24));
+      expect(names(r), isNot(contains('collected')));
+      expect(r.items, hasLength(2));
+    });
+
+    test('a name wrapped at a hyphen is joined without a space', () {
+      final r = parseReceipt(page, today: CalendarDate(2026, 12, 24));
+      expect(
+        names(r).last,
+        'Small Vibration Motors 20PCS Flat Coin Button-Type Vibrating Motors',
+      );
+    });
+
+    test('each item keeps its delivery date and printed return date', () {
+      final r = parseReceipt(page, today: CalendarDate(2026, 12, 24));
+      for (final item in r.items) {
+        expect(item.startDate, CalendarDate(2026, 11, 30));
+        expect(item.returnBy, CalendarDate(2027, 1, 31));
+        expect(item.priceCents, isNotNull);
+      }
+    });
+
+    test('"Sold by … Eligible through … \$price" on one line is not a name',
+        () {
+      // Some PDF text layers merge a name's detail lines and its price.
+      final r = parseReceipt(
+        '''
+Order placed November 26, 2026 Order # 111-0000000-0000000
+Delivered November 30
+Heat Shrink Tubing Kit 180PCS Electrical Cable Sleeve Set
+Sold by: Example Seller Inc Return or replace items: Eligible through January 31, 2027 \$13.99
+''',
+        today: CalendarDate(2026, 12, 24),
+      );
+      expect(r.items, [
+        ParsedReceiptItem(
+          name: 'Heat Shrink Tubing Kit 180PCS Electrical Cable Sleeve Set',
+          priceCents: 1399,
+          startDate: CalendarDate(2026, 11, 30),
+          returnBy: CalendarDate(2027, 1, 31),
+        ),
+      ]);
+    });
+  });
+
   group('recognising the retailer', () {
     test("two of a retailer's layout phrases identify it without its name", () {
       // An order page screenshot cropped below the logo.
