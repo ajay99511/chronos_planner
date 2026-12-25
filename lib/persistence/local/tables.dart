@@ -347,3 +347,44 @@ class Purchases extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// v18: a return window or warranty the user confirmed for a store, or for
+/// one seller at a store (plan 0003, ADR 0023). Suggestions on the receipt
+/// review use these before a store's typical policy.
+///
+/// Keyed by the normalised names (`StorePolicy.key`), so "amazon" and
+/// "Amazon " are one store; the names as the user wrote them are kept for
+/// display.
+@DataClassName('StorePolicyRow')
+class StorePolicies extends Table {
+  TextColumn get storeKey => text()();
+
+  /// Empty for the store as a whole.
+  TextColumn get sellerKey => text().withDefault(const Constant(''))();
+  TextColumn get store => text()();
+  TextColumn get seller => text().withDefault(const Constant(''))();
+  IntColumn get returnWindowDays => integer().nullable()();
+  IntColumn get warrantyAmount => integer().nullable()();
+  TextColumn get warrantyUnit => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {storeKey, sellerKey};
+
+  /// The same rules as `validateStorePolicy`, and the warranty rules of
+  /// [Purchases].
+  @override
+  List<String> get customConstraints => [
+        'CHECK (length(trim(store)) BETWEEN 1 AND 100)',
+        'CHECK (length(seller) <= 100)',
+        'CHECK (return_window_days IS NULL '
+            'OR return_window_days BETWEEN 1 AND 365)',
+        "CHECK (warranty_unit IS NULL OR warranty_unit IN ('day', 'month', 'year'))",
+        'CHECK ((warranty_amount IS NULL) = (warranty_unit IS NULL))',
+        'CHECK (warranty_amount IS NULL '
+            "OR (warranty_unit = 'day' AND warranty_amount BETWEEN 1 AND 7305) "
+            "OR (warranty_unit = 'month' AND warranty_amount BETWEEN 1 AND 240) "
+            "OR (warranty_unit = 'year' AND warranty_amount BETWEEN 1 AND 20))",
+        'CHECK (return_window_days IS NOT NULL OR warranty_amount IS NOT NULL)',
+      ];
+}

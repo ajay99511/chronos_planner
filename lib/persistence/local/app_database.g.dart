@@ -4356,6 +4356,453 @@ class PurchasesCompanion extends UpdateCompanion<PurchaseRow> {
   }
 }
 
+class $StorePoliciesTable extends StorePolicies
+    with TableInfo<$StorePoliciesTable, StorePolicyRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StorePoliciesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _storeKeyMeta =
+      const VerificationMeta('storeKey');
+  @override
+  late final GeneratedColumn<String> storeKey = GeneratedColumn<String>(
+      'store_key', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sellerKeyMeta =
+      const VerificationMeta('sellerKey');
+  @override
+  late final GeneratedColumn<String> sellerKey = GeneratedColumn<String>(
+      'seller_key', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _storeMeta = const VerificationMeta('store');
+  @override
+  late final GeneratedColumn<String> store = GeneratedColumn<String>(
+      'store', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sellerMeta = const VerificationMeta('seller');
+  @override
+  late final GeneratedColumn<String> seller = GeneratedColumn<String>(
+      'seller', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _returnWindowDaysMeta =
+      const VerificationMeta('returnWindowDays');
+  @override
+  late final GeneratedColumn<int> returnWindowDays = GeneratedColumn<int>(
+      'return_window_days', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _warrantyAmountMeta =
+      const VerificationMeta('warrantyAmount');
+  @override
+  late final GeneratedColumn<int> warrantyAmount = GeneratedColumn<int>(
+      'warranty_amount', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _warrantyUnitMeta =
+      const VerificationMeta('warrantyUnit');
+  @override
+  late final GeneratedColumn<String> warrantyUnit = GeneratedColumn<String>(
+      'warranty_unit', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns => [
+        storeKey,
+        sellerKey,
+        store,
+        seller,
+        returnWindowDays,
+        warrantyAmount,
+        warrantyUnit,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'store_policies';
+  @override
+  VerificationContext validateIntegrity(Insertable<StorePolicyRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('store_key')) {
+      context.handle(_storeKeyMeta,
+          storeKey.isAcceptableOrUnknown(data['store_key']!, _storeKeyMeta));
+    } else if (isInserting) {
+      context.missing(_storeKeyMeta);
+    }
+    if (data.containsKey('seller_key')) {
+      context.handle(_sellerKeyMeta,
+          sellerKey.isAcceptableOrUnknown(data['seller_key']!, _sellerKeyMeta));
+    }
+    if (data.containsKey('store')) {
+      context.handle(
+          _storeMeta, store.isAcceptableOrUnknown(data['store']!, _storeMeta));
+    } else if (isInserting) {
+      context.missing(_storeMeta);
+    }
+    if (data.containsKey('seller')) {
+      context.handle(_sellerMeta,
+          seller.isAcceptableOrUnknown(data['seller']!, _sellerMeta));
+    }
+    if (data.containsKey('return_window_days')) {
+      context.handle(
+          _returnWindowDaysMeta,
+          returnWindowDays.isAcceptableOrUnknown(
+              data['return_window_days']!, _returnWindowDaysMeta));
+    }
+    if (data.containsKey('warranty_amount')) {
+      context.handle(
+          _warrantyAmountMeta,
+          warrantyAmount.isAcceptableOrUnknown(
+              data['warranty_amount']!, _warrantyAmountMeta));
+    }
+    if (data.containsKey('warranty_unit')) {
+      context.handle(
+          _warrantyUnitMeta,
+          warrantyUnit.isAcceptableOrUnknown(
+              data['warranty_unit']!, _warrantyUnitMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {storeKey, sellerKey};
+  @override
+  StorePolicyRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StorePolicyRow(
+      storeKey: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}store_key'])!,
+      sellerKey: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}seller_key'])!,
+      store: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}store'])!,
+      seller: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}seller'])!,
+      returnWindowDays: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}return_window_days']),
+      warrantyAmount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}warranty_amount']),
+      warrantyUnit: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}warranty_unit']),
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $StorePoliciesTable createAlias(String alias) {
+    return $StorePoliciesTable(attachedDatabase, alias);
+  }
+}
+
+class StorePolicyRow extends DataClass implements Insertable<StorePolicyRow> {
+  final String storeKey;
+
+  /// Empty for the store as a whole.
+  final String sellerKey;
+  final String store;
+  final String seller;
+  final int? returnWindowDays;
+  final int? warrantyAmount;
+  final String? warrantyUnit;
+  final DateTime updatedAt;
+  const StorePolicyRow(
+      {required this.storeKey,
+      required this.sellerKey,
+      required this.store,
+      required this.seller,
+      this.returnWindowDays,
+      this.warrantyAmount,
+      this.warrantyUnit,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['store_key'] = Variable<String>(storeKey);
+    map['seller_key'] = Variable<String>(sellerKey);
+    map['store'] = Variable<String>(store);
+    map['seller'] = Variable<String>(seller);
+    if (!nullToAbsent || returnWindowDays != null) {
+      map['return_window_days'] = Variable<int>(returnWindowDays);
+    }
+    if (!nullToAbsent || warrantyAmount != null) {
+      map['warranty_amount'] = Variable<int>(warrantyAmount);
+    }
+    if (!nullToAbsent || warrantyUnit != null) {
+      map['warranty_unit'] = Variable<String>(warrantyUnit);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  StorePoliciesCompanion toCompanion(bool nullToAbsent) {
+    return StorePoliciesCompanion(
+      storeKey: Value(storeKey),
+      sellerKey: Value(sellerKey),
+      store: Value(store),
+      seller: Value(seller),
+      returnWindowDays: returnWindowDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(returnWindowDays),
+      warrantyAmount: warrantyAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(warrantyAmount),
+      warrantyUnit: warrantyUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(warrantyUnit),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory StorePolicyRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StorePolicyRow(
+      storeKey: serializer.fromJson<String>(json['storeKey']),
+      sellerKey: serializer.fromJson<String>(json['sellerKey']),
+      store: serializer.fromJson<String>(json['store']),
+      seller: serializer.fromJson<String>(json['seller']),
+      returnWindowDays: serializer.fromJson<int?>(json['returnWindowDays']),
+      warrantyAmount: serializer.fromJson<int?>(json['warrantyAmount']),
+      warrantyUnit: serializer.fromJson<String?>(json['warrantyUnit']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'storeKey': serializer.toJson<String>(storeKey),
+      'sellerKey': serializer.toJson<String>(sellerKey),
+      'store': serializer.toJson<String>(store),
+      'seller': serializer.toJson<String>(seller),
+      'returnWindowDays': serializer.toJson<int?>(returnWindowDays),
+      'warrantyAmount': serializer.toJson<int?>(warrantyAmount),
+      'warrantyUnit': serializer.toJson<String?>(warrantyUnit),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  StorePolicyRow copyWith(
+          {String? storeKey,
+          String? sellerKey,
+          String? store,
+          String? seller,
+          Value<int?> returnWindowDays = const Value.absent(),
+          Value<int?> warrantyAmount = const Value.absent(),
+          Value<String?> warrantyUnit = const Value.absent(),
+          DateTime? updatedAt}) =>
+      StorePolicyRow(
+        storeKey: storeKey ?? this.storeKey,
+        sellerKey: sellerKey ?? this.sellerKey,
+        store: store ?? this.store,
+        seller: seller ?? this.seller,
+        returnWindowDays: returnWindowDays.present
+            ? returnWindowDays.value
+            : this.returnWindowDays,
+        warrantyAmount:
+            warrantyAmount.present ? warrantyAmount.value : this.warrantyAmount,
+        warrantyUnit:
+            warrantyUnit.present ? warrantyUnit.value : this.warrantyUnit,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  StorePolicyRow copyWithCompanion(StorePoliciesCompanion data) {
+    return StorePolicyRow(
+      storeKey: data.storeKey.present ? data.storeKey.value : this.storeKey,
+      sellerKey: data.sellerKey.present ? data.sellerKey.value : this.sellerKey,
+      store: data.store.present ? data.store.value : this.store,
+      seller: data.seller.present ? data.seller.value : this.seller,
+      returnWindowDays: data.returnWindowDays.present
+          ? data.returnWindowDays.value
+          : this.returnWindowDays,
+      warrantyAmount: data.warrantyAmount.present
+          ? data.warrantyAmount.value
+          : this.warrantyAmount,
+      warrantyUnit: data.warrantyUnit.present
+          ? data.warrantyUnit.value
+          : this.warrantyUnit,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StorePolicyRow(')
+          ..write('storeKey: $storeKey, ')
+          ..write('sellerKey: $sellerKey, ')
+          ..write('store: $store, ')
+          ..write('seller: $seller, ')
+          ..write('returnWindowDays: $returnWindowDays, ')
+          ..write('warrantyAmount: $warrantyAmount, ')
+          ..write('warrantyUnit: $warrantyUnit, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(storeKey, sellerKey, store, seller,
+      returnWindowDays, warrantyAmount, warrantyUnit, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StorePolicyRow &&
+          other.storeKey == this.storeKey &&
+          other.sellerKey == this.sellerKey &&
+          other.store == this.store &&
+          other.seller == this.seller &&
+          other.returnWindowDays == this.returnWindowDays &&
+          other.warrantyAmount == this.warrantyAmount &&
+          other.warrantyUnit == this.warrantyUnit &&
+          other.updatedAt == this.updatedAt);
+}
+
+class StorePoliciesCompanion extends UpdateCompanion<StorePolicyRow> {
+  final Value<String> storeKey;
+  final Value<String> sellerKey;
+  final Value<String> store;
+  final Value<String> seller;
+  final Value<int?> returnWindowDays;
+  final Value<int?> warrantyAmount;
+  final Value<String?> warrantyUnit;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const StorePoliciesCompanion({
+    this.storeKey = const Value.absent(),
+    this.sellerKey = const Value.absent(),
+    this.store = const Value.absent(),
+    this.seller = const Value.absent(),
+    this.returnWindowDays = const Value.absent(),
+    this.warrantyAmount = const Value.absent(),
+    this.warrantyUnit = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StorePoliciesCompanion.insert({
+    required String storeKey,
+    this.sellerKey = const Value.absent(),
+    required String store,
+    this.seller = const Value.absent(),
+    this.returnWindowDays = const Value.absent(),
+    this.warrantyAmount = const Value.absent(),
+    this.warrantyUnit = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : storeKey = Value(storeKey),
+        store = Value(store);
+  static Insertable<StorePolicyRow> custom({
+    Expression<String>? storeKey,
+    Expression<String>? sellerKey,
+    Expression<String>? store,
+    Expression<String>? seller,
+    Expression<int>? returnWindowDays,
+    Expression<int>? warrantyAmount,
+    Expression<String>? warrantyUnit,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (storeKey != null) 'store_key': storeKey,
+      if (sellerKey != null) 'seller_key': sellerKey,
+      if (store != null) 'store': store,
+      if (seller != null) 'seller': seller,
+      if (returnWindowDays != null) 'return_window_days': returnWindowDays,
+      if (warrantyAmount != null) 'warranty_amount': warrantyAmount,
+      if (warrantyUnit != null) 'warranty_unit': warrantyUnit,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StorePoliciesCompanion copyWith(
+      {Value<String>? storeKey,
+      Value<String>? sellerKey,
+      Value<String>? store,
+      Value<String>? seller,
+      Value<int?>? returnWindowDays,
+      Value<int?>? warrantyAmount,
+      Value<String?>? warrantyUnit,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return StorePoliciesCompanion(
+      storeKey: storeKey ?? this.storeKey,
+      sellerKey: sellerKey ?? this.sellerKey,
+      store: store ?? this.store,
+      seller: seller ?? this.seller,
+      returnWindowDays: returnWindowDays ?? this.returnWindowDays,
+      warrantyAmount: warrantyAmount ?? this.warrantyAmount,
+      warrantyUnit: warrantyUnit ?? this.warrantyUnit,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (storeKey.present) {
+      map['store_key'] = Variable<String>(storeKey.value);
+    }
+    if (sellerKey.present) {
+      map['seller_key'] = Variable<String>(sellerKey.value);
+    }
+    if (store.present) {
+      map['store'] = Variable<String>(store.value);
+    }
+    if (seller.present) {
+      map['seller'] = Variable<String>(seller.value);
+    }
+    if (returnWindowDays.present) {
+      map['return_window_days'] = Variable<int>(returnWindowDays.value);
+    }
+    if (warrantyAmount.present) {
+      map['warranty_amount'] = Variable<int>(warrantyAmount.value);
+    }
+    if (warrantyUnit.present) {
+      map['warranty_unit'] = Variable<String>(warrantyUnit.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StorePoliciesCompanion(')
+          ..write('storeKey: $storeKey, ')
+          ..write('sellerKey: $sellerKey, ')
+          ..write('store: $store, ')
+          ..write('seller: $seller, ')
+          ..write('returnWindowDays: $returnWindowDays, ')
+          ..write('warrantyAmount: $warrantyAmount, ')
+          ..write('warrantyUnit: $warrantyUnit, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4368,6 +4815,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PreferencesTable preferences = $PreferencesTable(this);
   late final $TodoItemsTable todoItems = $TodoItemsTable(this);
   late final $PurchasesTable purchases = $PurchasesTable(this);
+  late final $StorePoliciesTable storePolicies = $StorePoliciesTable(this);
   late final Index idxTasksDayPlanId = Index('idx_tasks_day_plan_id',
       'CREATE INDEX idx_tasks_day_plan_id ON tasks (day_plan_id)');
   late final Index idxDayPlansWeekKey = Index('idx_day_plans_week_key',
@@ -4383,6 +4831,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final PreferenceDao preferenceDao = PreferenceDao(this as AppDatabase);
   late final TodoItemDao todoItemDao = TodoItemDao(this as AppDatabase);
   late final PurchaseDao purchaseDao = PurchaseDao(this as AppDatabase);
+  late final StorePolicyDao storePolicyDao =
+      StorePolicyDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4396,6 +4846,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         preferences,
         todoItems,
         purchases,
+        storePolicies,
         idxTasksDayPlanId,
         idxDayPlansWeekKey,
         idxDayPlansDate,
@@ -6986,6 +7437,229 @@ typedef $$PurchasesTableProcessedTableManager = ProcessedTableManager<
     (PurchaseRow, BaseReferences<_$AppDatabase, $PurchasesTable, PurchaseRow>),
     PurchaseRow,
     PrefetchHooks Function()>;
+typedef $$StorePoliciesTableCreateCompanionBuilder = StorePoliciesCompanion
+    Function({
+  required String storeKey,
+  Value<String> sellerKey,
+  required String store,
+  Value<String> seller,
+  Value<int?> returnWindowDays,
+  Value<int?> warrantyAmount,
+  Value<String?> warrantyUnit,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+typedef $$StorePoliciesTableUpdateCompanionBuilder = StorePoliciesCompanion
+    Function({
+  Value<String> storeKey,
+  Value<String> sellerKey,
+  Value<String> store,
+  Value<String> seller,
+  Value<int?> returnWindowDays,
+  Value<int?> warrantyAmount,
+  Value<String?> warrantyUnit,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$StorePoliciesTableFilterComposer
+    extends Composer<_$AppDatabase, $StorePoliciesTable> {
+  $$StorePoliciesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get storeKey => $composableBuilder(
+      column: $table.storeKey, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get sellerKey => $composableBuilder(
+      column: $table.sellerKey, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get store => $composableBuilder(
+      column: $table.store, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get seller => $composableBuilder(
+      column: $table.seller, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get returnWindowDays => $composableBuilder(
+      column: $table.returnWindowDays,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get warrantyAmount => $composableBuilder(
+      column: $table.warrantyAmount,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get warrantyUnit => $composableBuilder(
+      column: $table.warrantyUnit, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$StorePoliciesTableOrderingComposer
+    extends Composer<_$AppDatabase, $StorePoliciesTable> {
+  $$StorePoliciesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get storeKey => $composableBuilder(
+      column: $table.storeKey, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get sellerKey => $composableBuilder(
+      column: $table.sellerKey, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get store => $composableBuilder(
+      column: $table.store, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get seller => $composableBuilder(
+      column: $table.seller, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get returnWindowDays => $composableBuilder(
+      column: $table.returnWindowDays,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get warrantyAmount => $composableBuilder(
+      column: $table.warrantyAmount,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get warrantyUnit => $composableBuilder(
+      column: $table.warrantyUnit,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$StorePoliciesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StorePoliciesTable> {
+  $$StorePoliciesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get storeKey =>
+      $composableBuilder(column: $table.storeKey, builder: (column) => column);
+
+  GeneratedColumn<String> get sellerKey =>
+      $composableBuilder(column: $table.sellerKey, builder: (column) => column);
+
+  GeneratedColumn<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => column);
+
+  GeneratedColumn<String> get seller =>
+      $composableBuilder(column: $table.seller, builder: (column) => column);
+
+  GeneratedColumn<int> get returnWindowDays => $composableBuilder(
+      column: $table.returnWindowDays, builder: (column) => column);
+
+  GeneratedColumn<int> get warrantyAmount => $composableBuilder(
+      column: $table.warrantyAmount, builder: (column) => column);
+
+  GeneratedColumn<String> get warrantyUnit => $composableBuilder(
+      column: $table.warrantyUnit, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$StorePoliciesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $StorePoliciesTable,
+    StorePolicyRow,
+    $$StorePoliciesTableFilterComposer,
+    $$StorePoliciesTableOrderingComposer,
+    $$StorePoliciesTableAnnotationComposer,
+    $$StorePoliciesTableCreateCompanionBuilder,
+    $$StorePoliciesTableUpdateCompanionBuilder,
+    (
+      StorePolicyRow,
+      BaseReferences<_$AppDatabase, $StorePoliciesTable, StorePolicyRow>
+    ),
+    StorePolicyRow,
+    PrefetchHooks Function()> {
+  $$StorePoliciesTableTableManager(_$AppDatabase db, $StorePoliciesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StorePoliciesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StorePoliciesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StorePoliciesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> storeKey = const Value.absent(),
+            Value<String> sellerKey = const Value.absent(),
+            Value<String> store = const Value.absent(),
+            Value<String> seller = const Value.absent(),
+            Value<int?> returnWindowDays = const Value.absent(),
+            Value<int?> warrantyAmount = const Value.absent(),
+            Value<String?> warrantyUnit = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StorePoliciesCompanion(
+            storeKey: storeKey,
+            sellerKey: sellerKey,
+            store: store,
+            seller: seller,
+            returnWindowDays: returnWindowDays,
+            warrantyAmount: warrantyAmount,
+            warrantyUnit: warrantyUnit,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String storeKey,
+            Value<String> sellerKey = const Value.absent(),
+            required String store,
+            Value<String> seller = const Value.absent(),
+            Value<int?> returnWindowDays = const Value.absent(),
+            Value<int?> warrantyAmount = const Value.absent(),
+            Value<String?> warrantyUnit = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StorePoliciesCompanion.insert(
+            storeKey: storeKey,
+            sellerKey: sellerKey,
+            store: store,
+            seller: seller,
+            returnWindowDays: returnWindowDays,
+            warrantyAmount: warrantyAmount,
+            warrantyUnit: warrantyUnit,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$StorePoliciesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $StorePoliciesTable,
+    StorePolicyRow,
+    $$StorePoliciesTableFilterComposer,
+    $$StorePoliciesTableOrderingComposer,
+    $$StorePoliciesTableAnnotationComposer,
+    $$StorePoliciesTableCreateCompanionBuilder,
+    $$StorePoliciesTableUpdateCompanionBuilder,
+    (
+      StorePolicyRow,
+      BaseReferences<_$AppDatabase, $StorePoliciesTable, StorePolicyRow>
+    ),
+    StorePolicyRow,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7006,4 +7680,6 @@ class $AppDatabaseManager {
       $$TodoItemsTableTableManager(_db, _db.todoItems);
   $$PurchasesTableTableManager get purchases =>
       $$PurchasesTableTableManager(_db, _db.purchases);
+  $$StorePoliciesTableTableManager get storePolicies =>
+      $$StorePoliciesTableTableManager(_db, _db.storePolicies);
 }

@@ -45,6 +45,9 @@ import 'package:chronosky/features/purchases/data/demo_purchases.dart';
 import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
 import 'package:chronosky/features/analytics/state/analytics_provider.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
+import 'package:chronosky/features/purchases/state/store_policy_provider.dart';
+import 'package:chronosky/features/purchases/data/local_store_policy_repository.dart';
+import 'package:chronosky/features/purchases/data/store_policy_repository.dart';
 import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:chronosky/features/schedule/ui/deadline_chips.dart';
 import 'package:chronosky/features/workspace/state/todo_provider.dart';
@@ -61,6 +64,7 @@ class AppDependencies {
     required this.todoRepo,
     required this.prefRepo,
     required this.purchaseRepo,
+    required this.storePolicyRepo,
     required this.scheduleStateProvider,
   });
 
@@ -70,6 +74,7 @@ class AppDependencies {
   final TodoRepository todoRepo;
   final PreferenceRepository prefRepo;
   final PurchaseRepository purchaseRepo;
+  final StorePolicyRepository storePolicyRepo;
   final ScheduleStateProvider scheduleStateProvider;
 }
 
@@ -95,6 +100,7 @@ Future<AppDependencies> composeDependencies({
   final prefRepo = LocalPreferenceRepository(db.preferenceDao);
   final todoRepo = LocalTodoRepository(db.todoItemDao);
   final purchaseRepo = LocalPurchaseRepository(db.purchaseDao);
+  final storePolicyRepo = LocalStorePolicyRepository(db.storePolicyDao);
 
   return AppDependencies(
     db: db,
@@ -103,6 +109,7 @@ Future<AppDependencies> composeDependencies({
     todoRepo: todoRepo,
     prefRepo: prefRepo,
     purchaseRepo: purchaseRepo,
+    storePolicyRepo: storePolicyRepo,
     scheduleStateProvider: ScheduleStateProvider(
       scheduleRepo: scheduleRepo,
       templateRepo: templateRepo,
@@ -260,6 +267,7 @@ void main() async {
       todoRepo: deps.todoRepo,
       prefRepo: deps.prefRepo,
       purchaseRepo: deps.purchaseRepo,
+      storePolicyRepo: deps.storePolicyRepo,
       audioStore: audioStore,
       defaultRingSound: defaultRingSound,
       diagnostics: diagnostics,
@@ -351,6 +359,7 @@ class MyApp extends StatelessWidget {
   final TodoRepository todoRepo;
   final PreferenceRepository prefRepo;
   final PurchaseRepository purchaseRepo;
+  final StorePolicyRepository storePolicyRepo;
   final AudioStore audioStore;
   final DefaultRingSound defaultRingSound;
   final DiagnosticsLog diagnostics;
@@ -365,6 +374,7 @@ class MyApp extends StatelessWidget {
     required this.todoRepo,
     required this.prefRepo,
     required this.purchaseRepo,
+    required this.storePolicyRepo,
     required this.audioStore,
     required this.defaultRingSound,
     required this.diagnostics,
@@ -411,6 +421,9 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => PurchaseProvider(purchaseRepo),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => StorePolicyProvider(storePolicyRepo, logger: logger),
         ),
         ChangeNotifierProvider(
           // Not lazy: it seeds the Workspace samples on a first run, and the

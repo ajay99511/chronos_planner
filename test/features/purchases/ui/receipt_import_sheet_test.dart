@@ -4,6 +4,8 @@ import 'package:chronosky/features/purchases/services/receipt_capture.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
+import 'package:chronosky/features/purchases/state/store_policy_provider.dart';
+import 'package:chronosky/features/purchases/data/store_policy.dart';
 import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:chronosky/features/purchases/ui/purchases_view.dart';
 import 'package:chronosky/features/purchases/ui/receipt_review_screen.dart';
@@ -12,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fake_purchase_repository.dart';
+import '../../../helpers/fake_store_policy_repository.dart';
 import '../../../helpers/mocks.dart';
 import '../../../helpers/widget_harness.dart';
 
@@ -72,6 +75,7 @@ void main() {
     WidgetTester tester, {
     ReceiptCapture? capture,
     List<Purchase> purchases = const [],
+    FakeStorePolicyRepository? policies,
   }) async {
     final repo = FakePurchaseRepository(purchases);
     final provider = PurchaseProvider(repo);
@@ -107,6 +111,11 @@ void main() {
       scheduleProvider: schedule,
       settingsProvider: settings,
       purchaseProvider: provider,
+      storePolicyProvider: () {
+        final p = StorePolicyProvider(policies ?? FakeStorePolicyRepository());
+        addTearDown(p.dispose);
+        return p;
+      }(),
       receiptCapture: capture,
       surfaceSize: const Size(411, 900),
     );
@@ -216,6 +225,11 @@ void main() {
       find.textContaining('Last day to return: Tue, Jan 12, 2027'),
       findsOneWidget,
     );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('receipt-item-0-selected')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.byKey(const Key('receipt-item-0-selected')));
     await tester.pump();
     expect(find.text('Add 1 item'), findsOneWidget);
@@ -322,6 +336,105 @@ All products include a 90-day manufacturer warranty.
     final cable = repo.all.single;
     expect(cable.returnBy, CalendarDate(2026, 12, 15));
     expect(cable.warranty, const PolicyLength(90, DurationUnit.day));
+  });
+
+  group('store policies, kept only when asked', () {
+    Future<void> remember(WidgetTester tester) async {
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('receipt-remember-policy')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const Key('receipt-remember-policy')));
+      await tester.pump();
+    }
+
+    testWidgets('a typed window is offered for the store, unticked',
+        (tester) async {
+      final policies = FakeStorePolicyRepository();
+      final repo = await pump(tester, policies: policies);
+      await openImport(tester);
+      await pasteAndRead(tester, 'COSTCO\n12/01/2026\nTelevision 499.99');
+      expect(
+        find.byKey(const Key('receipt-remember-policy')),
+        findsNothing,
+        reason: 'nothing new yet: the window is the typical one',
+      );
+
+      await tester.enterText(find.byKey(const Key('receipt-window')), '45');
+      await tester.pump();
+      expect(
+        find.text('Use 45-day returns for Costco from now on'),
+        findsOneWidget,
+      );
+
+      await save(tester);
+      expect(repo.all.single.returnWindowDays, 45);
+      expect(policies.all, isEmpty, reason: 'it was not ticked');
+    });
+
+    testWidgets('ticked, it is kept and the next receipt starts with it',
+        (tester) async {
+      final policies = FakeStorePolicyRepository();
+      await pump(tester, policies: policies);
+      await openImport(tester);
+      await pasteAndRead(tester, 'COSTCO\n12/01/2026\nTelevision 499.99');
+      await tester.enterText(find.byKey(const Key('receipt-window')), '45');
+      await tester.pump();
+      await remember(tester);
+      await save(tester);
+
+      expect(policies.all, [
+        const StorePolicy(store: 'Costco', returnWindowDays: 45),
+      ]);
+
+      await openImport(tester);
+      await pasteAndRead(tester, 'COSTCO\n12/02/2026\nSoundbar 199.99');
+      final window = find.byKey(const Key('receipt-window'));
+      expect(tester.widget<TextField>(window).controller!.text, '45');
+      expect(find.textContaining('Your policy for Costco.'), findsOneWidget);
+    });
+
+    testWidgets('a printed holiday date is never offered as the policy',
+        (tester) async {
+      await pump(tester);
+      await openImport(tester);
+      await pasteAndRead(tester, _amazonOrderPage);
+      expect(find.byKey(const Key('receipt-remember-policy')), findsNothing);
+    });
+
+    testWidgets('a window printed for the receipt is offered', (tester) async {
+      await pump(tester);
+      await openImport(tester);
+      await pasteAndRead(
+        tester,
+        'WALMART\n12/01/2026\nKettle 24.00\n'
+        'Returns accepted within 30 days with receipt.',
+      );
+      expect(
+        find.text('Use 30-day returns for Walmart from now on'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('if the policy cannot be kept, nothing is saved',
+        (tester) async {
+      final policies = FakeStorePolicyRepository()
+        ..failWrites = const DatabaseFailure('disk full');
+      final repo = await pump(tester, policies: policies);
+      await openImport(tester);
+      await pasteAndRead(tester, 'COSTCO\n12/01/2026\nTelevision 499.99');
+      await tester.enterText(find.byKey(const Key('receipt-window')), '45');
+      await tester.pump();
+      await remember(tester);
+      await save(tester);
+
+      expect(repo.all, isEmpty);
+      expect(
+        find.textContaining('Could not keep the policy for Costco'),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('a warranty in years is saved in years for every item',

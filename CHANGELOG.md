@@ -18,6 +18,11 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Your own return policy per store.** When a receipt shows a different
+  window from the one the app expected, the review screen offers to use it
+  for that store from now on. It is unticked, so nothing changes unless you
+  ask. Later receipts from that store start with your policy, and the
+  add-item sheet lists your stores first.
 - **The receipt review says where every suggestion came from.** Each
   return window and warranty is marked "from the receipt", "your policy",
   "typical for Amazon, not from the receipt", or "not on the receipt".

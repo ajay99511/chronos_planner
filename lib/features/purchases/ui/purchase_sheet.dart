@@ -10,6 +10,7 @@ import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/features/purchases/data/store_presets.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
+import 'package:chronosky/features/purchases/state/store_policy_provider.dart';
 import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/design_system/neo_button.dart';
 import 'package:chronosky/design_system/discard_guard.dart';
@@ -811,13 +812,40 @@ class _StorePresets extends StatelessWidget {
 
   final ValueChanged<StorePreset> onPicked;
 
+  /// The chips to offer: the user's own store policies first, labelled as
+  /// theirs, then the typical ones they have not replaced.
+  static List<(StorePreset, bool)> _choices(BuildContext context) {
+    final book = context.watch<StorePolicyProvider>().book;
+    final yours = [
+      for (final p in book.confirmed)
+        if (p.seller.isEmpty && p.returnWindowDays != null)
+          StorePreset(
+            store: p.store,
+            returnWindowDays: p.returnWindowDays!,
+            caveat: 'Your policy for ${p.store}',
+          ),
+    ];
+    bool replaced(StorePreset preset) => yours.any(
+          (y) => y.store.toLowerCase() == preset.store.toLowerCase(),
+        );
+    return [
+      for (final y in yours) (y, true),
+      for (final preset in usStorePresets)
+        if (!replaced(preset)) (preset, false),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final choices = _choices(context);
+    final anyYours = choices.any((c) => c.$2);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Typical windows — check your receipt',
+          anyYours
+              ? 'Your stores, then typical windows — check your receipt'
+              : 'Typical windows — check your receipt',
           style:
               AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
         ),
@@ -828,20 +856,22 @@ class _StorePresets extends StatelessWidget {
           height: AppResponsive.scaled(context, 48),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: usStorePresets.length,
+            itemCount: choices.length,
             separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
             itemBuilder: (context, i) {
-              final preset = usStorePresets[i];
+              final (preset, yours) = choices[i];
+              final label = AppStrings.storePresetLabel(
+                store: preset.store,
+                days: preset.returnWindowDays,
+              );
               return Center(
                 child: Tooltip(
                   message: preset.caveat,
                   child: ActionChip(
-                    label: Text(
-                      AppStrings.storePresetLabel(
-                        store: preset.store,
-                        days: preset.returnWindowDays,
-                      ),
-                    ),
+                    avatar: yours
+                        ? const Icon(Icons.person_outline_rounded, size: 18)
+                        : null,
+                    label: Text(yours ? '$label (yours)' : label),
                     onPressed: () => onPicked(preset),
                   ),
                 ),

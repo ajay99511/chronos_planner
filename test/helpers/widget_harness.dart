@@ -15,6 +15,7 @@ import 'package:chronosky/features/notifications/services/scheduled_notifier.dar
 import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/analytics/state/analytics_provider.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
+import 'package:chronosky/features/purchases/state/store_policy_provider.dart';
 import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
 import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ import 'package:provider/provider.dart';
 
 import 'fake_device_calendars.dart';
 import 'fake_purchase_repository.dart';
+import 'fake_store_policy_repository.dart';
 import 'mocks.dart';
 
 /// Mounts a widget inside the providers and Material ancestors the real app
@@ -41,6 +43,7 @@ Future<void> pumpWithProviders(
   SettingsProvider? settingsProvider,
   AlarmSchedulerService? alarmSchedulerService,
   PurchaseProvider? purchaseProvider,
+  StorePolicyProvider? storePolicyProvider,
   ReceiptCapture? receiptCapture,
   DefaultRingSound? defaultRingSound,
   PhoneCalendarsProvider? phoneCalendars,
@@ -100,6 +103,11 @@ Future<void> pumpWithProviders(
         // The Returns tab reads this; empty unless the test supplies one.
         ChangeNotifierProvider<PurchaseProvider>.value(
           value: purchaseProvider ?? _inertPurchases(),
+        ),
+        // The receipt review reads confirmed store policies; none unless
+        // the test supplies some.
+        ChangeNotifierProvider<StorePolicyProvider>.value(
+          value: storePolicyProvider ?? _inertStorePolicies(),
         ),
       ],
       child: MaterialApp(
@@ -169,6 +177,13 @@ PhoneCalendarsProvider _inertPhoneCalendars() {
 /// Purchases over an empty in-memory store.
 PurchaseProvider _inertPurchases() {
   final provider = PurchaseProvider(FakePurchaseRepository());
+  addTearDown(provider.dispose);
+  return provider;
+}
+
+/// No confirmed store policies, in memory.
+StorePolicyProvider _inertStorePolicies() {
+  final provider = StorePolicyProvider(FakeStorePolicyRepository());
   addTearDown(provider.dispose);
   return provider;
 }

@@ -14,6 +14,8 @@ import 'package:chronosky/features/purchases/data/store_presets.dart';
 import 'package:chronosky/features/purchases/ui/length_field.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
+import 'package:chronosky/features/purchases/state/store_policy_provider.dart';
+import 'package:chronosky/features/purchases/data/store_policy.dart';
 import 'package:chronosky/features/purchases/ui/purchase_sheet.dart';
 
 /// Shows what was read from a receipt and creates purchases from it — but
@@ -122,9 +124,13 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
   late final List<_DraftItem> _items;
   late ReceiptAnalysis _analysis;
 
-  /// Store policies the suggestions draw on. Typical ones only, until the
-  /// user can confirm their own (plan 0003, S4).
-  final PolicyBook _policies = const PolicyBook();
+  /// Store policies the suggestions draw on, read once on opening.
+  late final PolicyBook _policies;
+
+  /// Whether to keep this receipt's window and warranty as the store's
+  /// policy. Unticked by default: a policy changes only when the user says
+  /// so (ADR 0023).
+  bool _rememberPolicy = false;
   final ReceiptAnalyzer _analyzer = defaultReceiptAnalyzer();
 
   /// Once the user types a warranty, it is theirs, not a suggestion.
@@ -145,6 +151,7 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
     super.initState();
     final receipt = widget.receipt;
     _store = TextEditingController(text: receipt.store ?? '');
+    _policies = context.read<StorePolicyProvider>().book;
     _analysis = _analyze();
     _window = TextEditingController(
       text: (_analysis.returnWindowDays.value ??
@@ -313,6 +320,23 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
       _saving = true;
       _error = null;
     });
+    // The policy first: if it cannot be kept, nothing has changed yet and
+    // the user can untick it or try again.
+    final offer = _rememberPolicy ? _policyOffer() : null;
+    if (offer != null) {
+      final kept = await context.read<StorePolicyProvider>().save(offer);
+      if (!mounted) return;
+      if (kept case Failure(:final failure)) {
+        setState(() {
+          _saving = false;
+          _error = failure is ValidationFailure
+              ? failure.message
+              : 'Could not keep the policy for ${offer.store}. Nothing was '
+                  'saved; untick it or try again.';
+        });
+        return;
+      }
+    }
     final provider = context.read<PurchaseProvider>();
     var added = 0;
     for (final draft in drafts) {
@@ -396,6 +420,62 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
     ];
     if (missing.isEmpty) return null;
     return 'Not on this receipt: ${missing.join(', ')}.';
+  }
+
+  /// What this receipt would teach the store's policy, when that differs
+  /// from what the app already uses for the store; null when there is
+  /// nothing new to offer.
+  ///
+  /// Only values the user typed, or printed for the whole receipt, count:
+  /// a typical value is what the policy already says, and an item's own
+  /// printed date (Amazon's holiday January 31st) is about that item.
+  StorePolicy? _policyOffer() {
+    final store = _store.text.trim();
+    if (store.isEmpty) return null;
+    final windowSource = _analysis.returnWindowDays.source;
+    int? window;
+    if (_windowEdited || windowSource == ValueSource.printed) {
+      final amount = _optionalInt(_window.text);
+      window = amount == null
+          ? null
+          : returnWindowDaysFor(amount, _windowUnit, _date);
+    }
+    PolicyLength? warranty;
+    if (_warrantyEdited || _analysis.warranty.source == ValueSource.printed) {
+      final amount = _optionalInt(_warranty.text);
+      warranty = amount == null ? null : PolicyLength(amount, _warrantyUnit);
+    }
+    final current = _policies.returnWindow(store);
+    final currentWarranty = _policies.warranty(store);
+    final newWindow = window != null &&
+        (current.source != ValueSource.yourPolicy || current.value != window);
+    final newWarranty = warranty != null &&
+        warranty.isValidWarranty &&
+        currentWarranty.value != warranty;
+    if (!newWindow && !newWarranty) return null;
+    final confirmed =
+        _policies.confirmed.where((p) => p.matches(store, '')).firstOrNull;
+    return StorePolicy(
+      store: store,
+      returnWindowDays: newWindow ? window : confirmed?.returnWindowDays,
+      warranty: newWarranty ? warranty : confirmed?.warranty,
+    );
+  }
+
+  /// "Use 45-day returns for Costco from now on", naming only what changes.
+  String _offerTitle(StorePolicy offer) {
+    final store = offer.store;
+    final current = _policies.returnWindow(store);
+    final parts = [
+      if (offer.returnWindowDays != null &&
+          (current.source != ValueSource.yourPolicy ||
+              current.value != offer.returnWindowDays))
+        '${offer.returnWindowDays}-day returns',
+      if (offer.warranty != null &&
+          _policies.warranty(store).value != offer.warranty)
+        'a ${offer.warranty!.label} warranty',
+    ];
+    return 'Use ${parts.join(' and ')} for $store from now on';
   }
 
   @override
@@ -562,6 +642,25 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                       ].join('\n'),
                     ),
                   ),
+                  if (_policyOffer() case final offer?)
+                    CheckboxListTile(
+                      key: const Key('receipt-remember-policy'),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _rememberPolicy,
+                      onChanged: (v) =>
+                          setState(() => _rememberPolicy = v ?? false),
+                      title: Text(
+                        _offerTitle(offer),
+                        style: AppTextStyles.body,
+                      ),
+                      subtitle: Text(
+                        'Later receipts from ${offer.store} start with this. '
+                        'A date printed on a receipt still comes first.',
+                        style: AppTextStyles.bodySmall
+                            .copyWith(color: AppColors.textSecondary),
+                      ),
+                    ),
                   SwitchListTile(
                     key: const Key('receipt-reminders'),
                     contentPadding: EdgeInsets.zero,

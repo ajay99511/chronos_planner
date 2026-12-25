@@ -255,6 +255,8 @@ void main() {
     // v3 created todo_items; v5 created the active-days junction table.
     expect(await tableExists(db, 'todo_items'), isTrue);
     expect(await tableExists(db, 'template_active_days'), isTrue);
+    // v18 created the confirmed store policies.
+    expect(await tableExists(db, 'store_policies'), isTrue);
 
     // v5 and v7/v8 between them give todo_items its full column set.
     expect(

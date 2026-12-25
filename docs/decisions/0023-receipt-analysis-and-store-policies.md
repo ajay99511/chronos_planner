@@ -44,6 +44,27 @@ defaults can later be improved for everyone. They chose:
 - **The analyser is pure and synchronous.** It reads the parse and the
   policy book, writes nothing, and calls nothing.
 
+## Store policies (schema v18, slice S4)
+
+The user's own policies are kept in `store_policies`, one row per store or
+per seller at a store. The key is the normalised name, so "amazon" and
+"Amazon " are the same store.
+- **Asked, never learned silently.** The review screen offers "Use 45-day
+  returns for Costco from now on" as an *unticked* box. It appears only when
+  the receipt's window or warranty is new for that store: one the user
+  typed, or one printed for the whole receipt. Typical values and an item's
+  own printed dates (a holiday January 31st) are never offered.
+- **Saved before the purchases.** If the policy cannot be stored, nothing
+  is saved and the user can untick it. This deviates from the plan's single
+  transaction, which would need one repository to reach into another's
+  tables. A policy saved without its purchases (if they then fail) is
+  harmless: the user asked for it.
+- **Read failures are not blocking.** The policies are advisory. If they
+  cannot be read, suggestions fall back to typical values, which are
+  labelled as such, and the error is logged.
+- The item sheet's store shortcuts show the user's policies first, marked
+  "(yours)", in place of the typical value for that store.
+
 ## The cloud option, when it comes
 
 `ReceiptAnalyzer` is the seam. A cloud implementation would need all of

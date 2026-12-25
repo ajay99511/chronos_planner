@@ -1,6 +1,10 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:chronosky/core/result.dart';
+
 import 'package:chronosky/features/purchases/data/policy_length.dart';
+import 'package:chronosky/features/purchases/data/purchase_model.dart'
+    show PurchaseLimits;
 import 'package:chronosky/features/purchases/data/store_presets.dart';
 
 /// Where a suggested value came from, in the order one beats another.
@@ -76,6 +80,52 @@ class StorePolicy {
 
   bool matches(String store, String seller) =>
       key(this.store) == key(store) && key(this.seller) == key(seller);
+
+  @override
+  bool operator ==(Object other) =>
+      other is StorePolicy &&
+      other.store == store &&
+      other.seller == seller &&
+      other.returnWindowDays == returnWindowDays &&
+      other.warranty == warranty;
+
+  @override
+  int get hashCode => Object.hash(store, seller, returnWindowDays, warranty);
+
+  @override
+  String toString() =>
+      'StorePolicy($store${seller.isEmpty ? '' : ' / $seller'}, '
+      '$returnWindowDays days, ${warranty?.label})';
+}
+
+/// The first problem with [policy], or null when it can be stored. The SQL
+/// CHECKs on `store_policies` state the same rules.
+ValidationFailure? validateStorePolicy(StorePolicy policy) {
+  final store = policy.store.trim();
+  if (store.isEmpty || store.length > PurchaseLimits.maxStore) {
+    return const ValidationFailure('A policy needs a store name.');
+  }
+  if (policy.seller.length > PurchaseLimits.maxSeller) {
+    return const ValidationFailure(
+      'Seller name is too long (100 characters max).',
+    );
+  }
+  final window = policy.returnWindowDays;
+  if (window != null &&
+      (window < PurchaseLimits.minReturnWindowDays ||
+          window > PurchaseLimits.maxReturnWindowDays)) {
+    return const ValidationFailure('Return window must be 1 to 365 days.');
+  }
+  final warranty = policy.warranty;
+  if (warranty != null && !warranty.isValidWarranty) {
+    return const ValidationFailure(
+      'Warranty must be 1 day to 20 years (240 months).',
+    );
+  }
+  if (window == null && warranty == null) {
+    return const ValidationFailure('Add a return window or a warranty.');
+  }
+  return null;
 }
 
 /// Every policy the app knows, and the order they apply in: a seller's

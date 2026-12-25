@@ -3,6 +3,8 @@ import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
+import 'package:chronosky/features/purchases/state/store_policy_provider.dart';
+import 'package:chronosky/features/purchases/data/store_policy.dart';
 import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:chronosky/features/purchases/ui/purchases_view.dart';
 import 'package:chronosky/features/purchases/ui/purchase_sheet.dart';
@@ -11,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fake_purchase_repository.dart';
+import '../../../helpers/fake_store_policy_repository.dart';
 import '../../../helpers/mocks.dart';
 import '../../../helpers/widget_harness.dart';
 
@@ -38,6 +41,7 @@ void main() {
     List<Purchase> purchases = const [],
     bool demoVisible = true,
     FakePurchaseRepository? repository,
+    List<StorePolicy> policies = const [],
   }) async {
     final repo = repository ?? FakePurchaseRepository(purchases);
     final provider = PurchaseProvider(repo, retryBaseDelay: Duration.zero);
@@ -81,6 +85,11 @@ void main() {
       scheduleProvider: schedule,
       settingsProvider: settings,
       purchaseProvider: provider,
+      storePolicyProvider: () {
+        final p = StorePolicyProvider(FakeStorePolicyRepository(policies));
+        addTearDown(p.dispose);
+        return p;
+      }(),
       surfaceSize: const Size(411, 900),
     );
     await tester.pumpAndSettle();
@@ -228,6 +237,31 @@ void main() {
     expect(saved.warranty, const PolicyLength(90, DurationUnit.day));
     expect(saved.warrantyEndsOn, saved.startDate.addDays(90));
     expect(saved.returnBy, saved.startDate.addMonths(1));
+  });
+
+  testWidgets("your store policy comes first in the sheet, and fills it",
+      (tester) async {
+    final repo = await pump(
+      tester,
+      policies: const [StorePolicy(store: 'Costco', returnWindowDays: 45)],
+    );
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    expect(find.text('Costco · 45 days (yours)'), findsOneWidget);
+    expect(
+      find.text('Costco · 90 days'),
+      findsNothing,
+      reason: 'your policy replaces the typical one',
+    );
+
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Sofa');
+    await tester.tap(find.text('Costco · 45 days (yours)'));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+
+    expect(repo.all.single.store, 'Costco');
+    expect(repo.all.single.returnWindowDays, 45);
   });
 
   testWidgets('nothing to track is marked on the return window',

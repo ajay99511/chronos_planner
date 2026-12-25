@@ -9,6 +9,7 @@ import 'package:chronosky/persistence/local/daos/template_dao.dart';
 import 'package:chronosky/persistence/local/daos/preference_dao.dart';
 import 'package:chronosky/persistence/local/daos/todo_item_dao.dart';
 import 'package:chronosky/persistence/local/daos/purchase_dao.dart';
+import 'package:chronosky/persistence/local/daos/store_policy_dao.dart';
 
 part 'app_database.g.dart';
 
@@ -62,6 +63,9 @@ part 'app_database.g.dart';
 ///   the old column and the table CHECKs naming it must go, and SQLite cannot
 ///   drop a CHECK. Existing warranties become the same number of months, so
 ///   every deadline is unchanged
+/// - **v17→v18**: Added the `StorePolicies` table, for return windows and
+///   warranties the user confirmed per store or seller (plan 0003). A new
+///   table, created rather than rebuilt
 ///
 /// ## Tables:
 /// | Table | Purpose |
@@ -73,6 +77,7 @@ part 'app_database.g.dart';
 /// | [Preferences] | Key-value store |
 /// | [TodoItems] | Standalone todo tasks |
 /// | [Purchases] | Receipt items: return windows and warranties |
+/// | [StorePolicies] | Return windows and warranties confirmed per store or seller |
 ///
 /// ## Usage:
 /// ```dart
@@ -100,6 +105,7 @@ part 'app_database.g.dart';
     Preferences,
     TodoItems,
     Purchases,
+    StorePolicies,
   ],
   daos: [
     TaskDao,
@@ -108,6 +114,7 @@ part 'app_database.g.dart';
     PreferenceDao,
     TodoItemDao,
     PurchaseDao,
+    StorePolicyDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -130,7 +137,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   /// Tables whose child rows could be orphaned while foreign keys were off,
   /// paired with the parent they must reference.
@@ -859,6 +866,17 @@ class AppDatabase extends _$AppDatabase {
                   newColumns: [purchases.seller],
                 ),
               );
+            }
+          }
+          if (from < 18) {
+            // A new table: nothing to copy. Existence-checked like the v13
+            // step, so a re-run after a half-applied upgrade is a no-op.
+            final existing = await customSelect(
+              'SELECT COUNT(*) AS cnt FROM sqlite_master '
+              "WHERE type='table' AND name='store_policies'",
+            ).getSingle();
+            if (existing.read<int>('cnt') == 0) {
+              await m.createTable(storePolicies);
             }
           }
         },
