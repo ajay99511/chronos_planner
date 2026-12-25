@@ -49,6 +49,7 @@ void main() {
         priceCents: 3999,
         startDate: CalendarDate(2026, 11, 24),
         returnBy: CalendarDate(2027, 1, 31),
+        seller: 'WatchWorldUSA',
       ),
       ParsedReceiptItem(
         name: "ELLEN TRACY Women's Watch, Wrist Watch for Women I Rose "
@@ -57,6 +58,7 @@ void main() {
         priceCents: 3999,
         startDate: CalendarDate(2026, 11, 23),
         returnBy: CalendarDate(2027, 1, 31),
+        seller: 'WatchWorldUSA',
       ),
     ]);
   });
@@ -73,6 +75,7 @@ void main() {
             '(Pack of 10)',
         priceCents: 653,
         awaitingDelivery: true,
+        seller: 'E-Projects, LLC',
       ),
       const ParsedReceiptItem(
         name: 'IOPairs JST-PH 2.0 2 Pin Male and Female Connector Soft '
@@ -80,6 +83,7 @@ void main() {
             'EOIO',
         priceCents: 769,
         awaitingDelivery: true,
+        seller: 'Zhansheng Electronics',
       ),
       const ParsedReceiptItem(
         name: 'Electriduct 180PCS Heat Shrink Tubing Kit 2:1 Ratio - 4" '
@@ -87,6 +91,7 @@ void main() {
             'Blue, Red, White, Yellow) Electrical Cable Sleeve Insulation Set',
         priceCents: 999,
         awaitingDelivery: true,
+        seller: 'Electriduct lnc',
       ),
       ParsedReceiptItem(
         name: 'CBAZY Hook up Wire Kit (Stranded Wire Kit) 30 Gauge Flexible '
@@ -94,6 +99,7 @@ void main() {
         priceCents: 1399,
         startDate: CalendarDate(2026, 11, 28),
         returnBy: CalendarDate(2027, 1, 31),
+        seller: 'CBAZY',
       ),
       ParsedReceiptItem(
         name: 'Small Vibration Motors 20PCS 10x3mm DC 3V Micro Mini Tiny Flat '
@@ -102,6 +108,7 @@ void main() {
         priceCents: 1699,
         startDate: CalendarDate(2026, 11, 28),
         returnBy: CalendarDate(2027, 1, 31),
+        seller: 'TwinPro',
       ),
     ]);
   });

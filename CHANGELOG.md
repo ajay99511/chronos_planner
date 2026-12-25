@@ -18,6 +18,10 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **Receipts are read for their policies.** A printed warranty ("1 Year
+  Limited Warranty", "Warranty: 90 days"), a return policy ("90 day return
+  policy", "Return by 03/01/2027") and an Amazon seller ("Sold by: …") are
+  now picked up from the receipt.
 - **Warranties and return windows in the unit you have them in.** A warranty
   can be entered in days, months or years ("90-day warranty", "2 years"),
   and a return window in days, weeks or months. The date under the field

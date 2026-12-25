@@ -86,3 +86,24 @@ year, and "amazon.com" never appears. What changed:
 Still unverified here: ML Kit's output on these pages (the fixtures came from
 the Windows OCR engine, which returns the same line-and-box structure) and
 PDF page rendering on a device.
+
+## Amendment (2026-12-24): printed warranties, return statements and sellers
+
+Plan 0003 slice S2. The parser now reads three more things:
+
+- **A warranty for an item**, from a line in its block ("1 Year Limited
+  Warranty", "Warranty: 90 days", "3 YR PROTECTION PLAN") or from its name
+  ("Robot Vacuum with 2-Year Warranty"). A line that is only a warranty
+  statement is a detail, never part of the name. Lengths come as digits or
+  words, in days, months or years. "Lifetime" has no length and is ignored,
+  as is anything over twenty years.
+- **Policies for the whole receipt**: a stated window ("90 DAY RETURN
+  POLICY", "within 30 days", "14 days to return"), a printed "Return by"
+  date, and a warranty. These are only taken from lines that are not part
+  of an item, so one item's details never become the receipt's policy.
+- **The seller**, from "Sold by: X", including the merged PDF line. A
+  seller that is the store itself ("Amazon.com Services LLC") is dropped.
+
+Every value is still a suggestion for the review screen. Adding a field
+changed the expected output of existing fixtures only by adding their
+sellers; no name, price or date changed.

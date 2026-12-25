@@ -2,6 +2,7 @@ import 'package:chronosky/features/purchases/receipts/receipt_parser.dart';
 import 'package:chronosky/features/purchases/receipts/retailer_templates.dart';
 import 'package:chronosky/features/purchases/data/store_presets.dart';
 import 'package:chronosky/domain/calendar_date.dart';
+import 'package:chronosky/features/purchases/data/policy_length.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The receipt parser, against the layouts the major US retailers actually
@@ -317,11 +318,13 @@ Sold by: WatchWorldUSA
           priceCents: 3999,
           startDate: CalendarDate(2026, 11, 24),
           returnBy: CalendarDate(2027, 1, 31),
+          seller: 'WatchWorldUSA',
         ),
         ParsedReceiptItem(
           name: 'Burgundy Dial Watch',
           priceCents: 3999,
           startDate: CalendarDate(2026, 11, 23),
+          seller: 'WatchWorldUSA',
         ),
       ]);
     });
@@ -457,8 +460,123 @@ Sold by: Example Seller Inc Return or replace items: Eligible through January 31
           priceCents: 1399,
           startDate: CalendarDate(2026, 11, 30),
           returnBy: CalendarDate(2027, 1, 31),
+          seller: 'Example Seller Inc',
         ),
       ]);
+    });
+  });
+
+  group('policies printed on the receipt', () {
+    test('a warranty line under an item is its warranty, not its name', () {
+      final r = parse('''
+Ordered on November 28, 2026
+Cordless Drill Kit
+1 Year Limited Warranty
+Sold by: ToolCo
+\$89.00
+Phone Case
+\$12.00
+''');
+      expect(names(r), ['Cordless Drill Kit', 'Phone Case']);
+      expect(r.items.first.warranty, const PolicyLength(1, DurationUnit.year));
+      expect(r.items.last.warranty, isNull);
+    });
+
+    test('a warranty stated in a name is read, and the name kept', () {
+      final r = parse('''
+Robot Vacuum with 2-Year Warranty
+\$199.99
+''');
+      expect(names(r), ['Robot Vacuum with 2-Year Warranty']);
+      expect(r.items.single.warranty, const PolicyLength(2, DurationUnit.year));
+    });
+
+    test('days, months, words and abbreviations all read', () {
+      PolicyLength? w(String line) =>
+          parse('Desk Fan\n$line\n\$30.00').items.single.warranty;
+      expect(w('Warranty: 90 days'), const PolicyLength(90, DurationUnit.day));
+      expect(
+          w('18 Month Warranty'), const PolicyLength(18, DurationUnit.month),);
+      expect(
+        w('Two Year Limited Warranty'),
+        const PolicyLength(2, DurationUnit.year),
+      );
+      expect(
+          w('3 YR PROTECTION PLAN'), const PolicyLength(3, DurationUnit.year),);
+      expect(w('Lifetime warranty'), isNull, reason: 'no length to track');
+      expect(w('Warranty: 25 years'), isNull, reason: 'beyond 20 years');
+    });
+
+    test('a warranty for the whole receipt is read from its foot', () {
+      final r = parse('''
+BEST BUY
+12/01/2026
+USB-C Cable 6543210 19.99
+Laptop Stand 6543211 39.99
+SUBTOTAL 59.98
+All products include a 90-day manufacturer warranty.
+''');
+      expect(r.warranty, const PolicyLength(90, DurationUnit.day));
+      expect([for (final i in r.items) i.warranty], [null, null]);
+    });
+
+    test('a return date for the whole receipt is read', () {
+      final r = parse('''
+TARGET
+12/01/2026
+Throw Pillow 012-34-5678 19.99
+TOTAL 19.99
+Return by 03/01/2027
+''');
+      expect(r.returnBy, CalendarDate(2027, 3, 1));
+      expect(
+        r.items.single.returnBy,
+        isNull,
+        reason: 'it belongs to the receipt, not the last item',
+      );
+    });
+
+    test('a stated return window reads as days', () {
+      for (final (line, days) in [
+        ('90 DAY RETURN POLICY', 90),
+        ('Returns accepted within 30 days with receipt.', 30),
+        ('You have 14 days to return or exchange.', 14),
+        ('Return window: 45 days', 45),
+      ]) {
+        final r = parse('Lamp 24.00\n$line');
+        expect(r.returnWindowDays, days, reason: line);
+      }
+      expect(
+        parse('Lamp 24.00\nThank you for shopping').returnWindowDays,
+        isNull,
+      );
+    });
+
+    test('"Sold by" is kept as the seller, unless it is the store itself', () {
+      final r = parse('''
+amazon.com
+Ordered on November 28, 2026
+Heat Shrink Tubing Kit
+Sold by: Example Seller Inc
+\$13.99
+Echo Dot
+Sold by: Amazon.com Services LLC
+\$49.99
+''');
+      expect([for (final i in r.items) i.seller], ['Example Seller Inc', null]);
+    });
+
+    test('a seller on the merged PDF line is kept too', () {
+      final r = parseReceipt(
+        '''
+Order placed November 26, 2026 Order # 111-0000000-0000000
+Delivered November 30
+Heat Shrink Tubing Kit 180PCS Electrical Cable Sleeve Set
+Sold by: Example Seller Inc Return or replace items: Eligible through January 31, 2027 \$13.99
+''',
+        today: CalendarDate(2026, 12, 24),
+      );
+      expect(r.items.single.seller, 'Example Seller Inc');
     });
   });
 

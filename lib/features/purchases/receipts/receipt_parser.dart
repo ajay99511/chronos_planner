@@ -15,6 +15,8 @@ class ParsedReceiptItem {
     this.startDate,
     this.returnBy,
     this.awaitingDelivery = false,
+    this.seller,
+    this.warranty,
   });
 
   /// Cleaned item name, trimmed to [PurchaseLimits.maxItemName].
@@ -39,6 +41,14 @@ class ParsedReceiptItem {
   /// a window that counts from delivery has not started.
   final bool awaitingDelivery;
 
+  /// Who sold it, from "Sold by: …", when that is not the store itself: an
+  /// Amazon marketplace seller.
+  final String? seller;
+
+  /// A warranty printed for this item ("1 Year Limited Warranty"), or stated
+  /// in its name ("… with 2-Year Warranty").
+  final PolicyLength? warranty;
+
   @override
   bool operator ==(Object other) =>
       other is ParsedReceiptItem &&
@@ -47,7 +57,9 @@ class ParsedReceiptItem {
       other.priceCents == priceCents &&
       other.startDate == startDate &&
       other.returnBy == returnBy &&
-      other.awaitingDelivery == awaitingDelivery;
+      other.awaitingDelivery == awaitingDelivery &&
+      other.seller == seller &&
+      other.warranty == warranty;
 
   @override
   int get hashCode => Object.hash(
@@ -57,13 +69,17 @@ class ParsedReceiptItem {
         startDate,
         returnBy,
         awaitingDelivery,
+        seller,
+        warranty,
       );
 
   @override
   String toString() => 'ParsedReceiptItem($name x$quantity, $priceCents'
       '${startDate == null ? '' : ', from $startDate'}'
       '${returnBy == null ? '' : ', return by $returnBy'}'
-      '${awaitingDelivery ? ', awaiting delivery' : ''})';
+      '${awaitingDelivery ? ', awaiting delivery' : ''}'
+      '${seller == null ? '' : ', sold by $seller'}'
+      '${warranty == null ? '' : ', warranty ${warranty!.label}'})';
 }
 
 /// What could be read from a receipt. Every field is a suggestion for the
@@ -76,6 +92,9 @@ class ParsedReceipt {
     this.store,
     this.date,
     this.orderNumber,
+    this.returnWindowDays,
+    this.returnBy,
+    this.warranty,
   });
 
   /// Recognised retailer, using the same name as its [StorePreset], or null.
@@ -87,6 +106,17 @@ class ParsedReceipt {
 
   final String? orderNumber;
   final List<ParsedReceiptItem> items;
+
+  /// A return window the receipt states for everything on it ("90 DAY
+  /// RETURN POLICY", "Returns accepted within 30 days").
+  final int? returnWindowDays;
+
+  /// A last day to return printed for the whole receipt ("Return by
+  /// 03/01/2027"), not under any one item.
+  final CalendarDate? returnBy;
+
+  /// A warranty stated for the whole receipt, away from any item.
+  final PolicyLength? warranty;
 
   /// The typical window for [store], or null when the store is unknown.
   StorePreset? get preset => store == null ? null : storePresetFor(store!);
@@ -126,16 +156,22 @@ ParsedReceipt parseReceipt(String text, {required CalendarDate today}) {
   ];
   final template = detectRetailer(content.join('\n'));
   final date = _detectDate(content, today);
+  final reader = _ItemReader(
+    lines: lines,
+    template: template,
+    today: today,
+    reference: date ?? today,
+  );
+  final items = reader.read();
+  final policy = reader.receiptPolicy();
   return ParsedReceipt(
     store: template?.store,
     date: date,
     orderNumber: _detectOrderNumber(content, template),
-    items: _ItemReader(
-      lines: lines,
-      template: template,
-      today: today,
-      reference: date ?? today,
-    ).read(),
+    items: items,
+    returnWindowDays: policy.returnWindowDays,
+    returnBy: policy.returnBy,
+    warranty: policy.warranty,
   );
 }
 
@@ -467,12 +503,17 @@ class _ItemReader {
   /// The receipt's own date, which a yearless date is read against.
   final CalendarDate reference;
 
+  /// Lines read as part of an item (its name, details and price), so a
+  /// receipt-wide policy is only looked for in the lines left over.
+  final Set<int> _used = {};
+
   bool _isNoise(String line) =>
       _deliveryNoise.hasMatch(line) ||
       (template?.noise.any((p) => p.hasMatch(line)) ?? false);
 
   bool _isDetail(String line) =>
       _detailLine.hasMatch(line) ||
+      _isWarrantyLine(line) ||
       (template?.details.any((p) => p.hasMatch(line)) ?? false);
 
   _Section? _heading(String line) {
@@ -486,6 +527,22 @@ class _ItemReader {
 
   CalendarDate? _returnDate(String line, CalendarDate start) =>
       _returnBy.hasMatch(line) ? _futureDate(line, start) : null;
+
+  /// The seller named on a "Sold by" line, or null when there is none or
+  /// it is the store itself ("Sold by: Amazon.com Services LLC").
+  String? _sellerIn(String line) {
+    final m = _soldBy.firstMatch(line);
+    if (m == null) return null;
+    final seller = m.group(1)!.trim();
+    final store = template?.store.toLowerCase();
+    if (seller.isEmpty ||
+        (store != null && seller.toLowerCase().contains(store))) {
+      return null;
+    }
+    return seller.length > PurchaseLimits.maxSeller
+        ? seller.substring(0, PurchaseLimits.maxSeller).trimRight()
+        : seller;
+  }
 
   List<ParsedReceiptItem> read() {
     final items = <ParsedReceiptItem>[];
@@ -528,6 +585,24 @@ class _ItemReader {
     return _merge(items);
   }
 
+  /// A return window, return date or warranty stated for the whole receipt:
+  /// on a line that is not part of any item. Call after [read].
+  ({int? returnWindowDays, CalendarDate? returnBy, PolicyLength? warranty})
+      receiptPolicy() {
+    int? window;
+    CalendarDate? returnBy;
+    PolicyLength? warranty;
+    for (var i = 0; i < lines.length; i++) {
+      if (_used.contains(i)) continue;
+      final line = lines[i];
+      if (line.isEmpty) continue;
+      window ??= _statedWindow(line);
+      returnBy ??= _returnDate(line, reference);
+      warranty ??= _warrantyIn(line);
+    }
+    return (returnWindowDays: window, returnBy: returnBy, warranty: warranty);
+  }
+
   /// [line] when it is an item's detail ("Sold by", a return date) with the
   /// item's price at its end, as the price match; otherwise null.
   RegExpMatch? _detailWithPrice(String line) {
@@ -557,6 +632,7 @@ class _ItemReader {
     }
     final name = _cleanName(raw);
     if (name == null) return null;
+    _used.add(at);
     final below = _below(at, section);
     return ParsedReceiptItem(
       name: name,
@@ -565,12 +641,15 @@ class _ItemReader {
       startDate: section.date,
       returnBy: below.returnBy,
       awaitingDelivery: section.pending,
+      seller: below.seller,
+      warranty: below.warranty ?? _warrantyIn(raw),
     );
   }
 
   /// Looks back from a bare price for the item it belongs to: up through
-  /// details (quantity, seller, a return date) to the name, which may wrap
-  /// over several lines, and stops at anything that is not part of it.
+  /// details (quantity, seller, a return date, a warranty) to the name,
+  /// which may wrap over several lines, and stops at anything that is not
+  /// part of it.
   ParsedReceiptItem? _blockAbove(
     int priceAt,
     int cents,
@@ -578,11 +657,14 @@ class _ItemReader {
     String? inlineDetail,
   }) {
     final names = <String>[];
+    final block = <int>[priceAt];
     var quantity = 1;
     String? returnLine =
         inlineDetail != null && _returnBy.hasMatch(inlineDetail)
             ? inlineDetail
             : null;
+    String? seller = inlineDetail == null ? null : _sellerIn(inlineDetail);
+    PolicyLength? warranty;
     // The summary label the block stopped at, when it is cut off mid-phrase.
     String? openLabel;
 
@@ -600,8 +682,11 @@ class _ItemReader {
       if (qty != null || isReturn || _isDetail(line)) {
         // Details sit between a name and its price, never above the name.
         if (names.isNotEmpty) break;
+        block.add(j);
         if (qty != null) quantity = int.parse(qty.group(1)!);
         if (isReturn) returnLine = line;
+        seller ??= _sellerIn(line);
+        warranty ??= _isWarrantyLine(line) ? _warrantyIn(line) : null;
         continue;
       }
       if (_notAnItem.hasMatch(line) &&
@@ -618,6 +703,7 @@ class _ItemReader {
       }
       if (names.isNotEmpty && _sentenceEnd.hasMatch(line)) break;
       names.insert(0, line);
+      block.add(j);
       if (names.length == _maxNameLines) break;
     }
     if (names.isEmpty) return null;
@@ -639,6 +725,7 @@ class _ItemReader {
     final name = _cleanName(raw);
     if (name == null) return null;
 
+    _used.addAll(block);
     final start = section.date ?? reference;
     final below = _below(priceAt, section);
     return ParsedReceiptItem(
@@ -649,30 +736,159 @@ class _ItemReader {
       returnBy: (returnLine == null ? null : _returnDate(returnLine, start)) ??
           below.returnBy,
       awaitingDelivery: section.pending,
+      seller: seller ?? below.seller,
+      warranty: warranty ?? below.warranty ?? _warrantyIn(raw),
     );
   }
 
-  /// A quantity or return date printed just under an item's price.
-  ({int? quantity, CalendarDate? returnBy}) _below(int at, _Section section) {
+  /// A quantity, return date, seller or warranty printed just under an
+  /// item's price.
+  ({
+    int? quantity,
+    CalendarDate? returnBy,
+    String? seller,
+    PolicyLength? warranty,
+  }) _below(int at, _Section section) {
     int? quantity;
     CalendarDate? returnBy;
+    String? seller;
+    PolicyLength? warranty;
     for (var j = at + 1; j < lines.length && j <= at + 2; j++) {
       final line = lines[j];
       if (line.isEmpty) break;
       final qty = _quantityLine.firstMatch(line);
       if (qty != null) {
         quantity ??= int.parse(qty.group(1)!);
+        _used.add(j);
         continue;
       }
       final returnDate = _returnDate(line, section.date ?? reference);
       if (returnDate != null) {
         returnBy ??= returnDate;
+        _used.add(j);
         continue;
       }
       if (!_isDetail(line)) break;
+      _used.add(j);
+      seller ??= _sellerIn(line);
+      if (_isWarrantyLine(line)) warranty ??= _warrantyIn(line);
     }
-    return (quantity: quantity, returnBy: returnBy);
+    return (
+      quantity: quantity,
+      returnBy: returnBy,
+      seller: seller,
+      warranty: warranty,
+    );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Policies printed on a receipt
+
+/// "Sold by: X" or "Sold and shipped by X", up to whatever a PDF text layer
+/// merged after it (a return line, a price).
+final RegExp _soldBy = RegExp(
+  r'^(?:sold(?:\s+and\s+shipped)?\s+by)\s*:?\s*(.+?)'
+  r'(?:\s+(?:return or replace|eligible|returnable)\b.*|\s+\$\s?\d.*)?$',
+  caseSensitive: false,
+);
+
+const String _countWord =
+    r'one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|'
+    r'eighteen|twenty|thirty|sixty|ninety';
+
+const Map<String, int> _countWords = {
+  'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, //
+  'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'twelve': 12,
+  'fifteen': 15, 'eighteen': 18, 'twenty': 20, 'thirty': 30, 'sixty': 60,
+  'ninety': 90,
+};
+
+const String _length =
+    '(\\d{1,4}|$_countWord)[\\s-]*(days?|months?|mos?\\.?|years?|yrs?\\.?)';
+
+/// "1 Year Limited Warranty", "90-day manufacturer warranty", "3 YR
+/// PROTECTION PLAN".
+final RegExp _lengthThenWarranty = RegExp(
+  '\\b$_length[\\s-]+'
+  r"(?:(?:limited|manufacturer'?s?|mfr\.?|extended|full|parts|and|&|labou?r)"
+  r'\s+)*(?:warranty|guarantee|protection(?:\s+plan)?)\b',
+  caseSensitive: false,
+);
+
+/// "Warranty: 90 days", "Warranty period 2 years".
+final RegExp _warrantyThenLength = RegExp(
+  '\\b(?:warranty|guarantee)(?:\\s+period)?\\s*[:\\-]?\\s*$_length\\b',
+  caseSensitive: false,
+);
+
+/// A warranty stated in [text] with a length that can be tracked, or null.
+/// "Lifetime warranty" has no length, and more than twenty years is a
+/// misread; both are null.
+PolicyLength? _warrantyIn(String text) {
+  for (final pattern in [_lengthThenWarranty, _warrantyThenLength]) {
+    final m = pattern.firstMatch(text);
+    if (m == null) continue;
+    final raw = m.group(1)!.toLowerCase();
+    final amount = int.tryParse(raw) ?? _countWords[raw];
+    final word = m.group(2)!.toLowerCase();
+    final unit = word.startsWith('d')
+        ? DurationUnit.day
+        : word.startsWith('y')
+            ? DurationUnit.year
+            : DurationUnit.month;
+    if (amount == null) continue;
+    final length = PolicyLength(amount, unit);
+    if (length.isValidWarranty) return length;
+  }
+  return null;
+}
+
+/// A line that is a warranty statement and nothing else, so it is an item's
+/// detail rather than part of its name.
+bool _isWarrantyLine(String line) {
+  for (final pattern in [_lengthThenWarranty, _warrantyThenLength]) {
+    final m = pattern.firstMatch(line);
+    if (m == null) continue;
+    final rest = line.replaceRange(m.start, m.end, '');
+    if (RegExp('[A-Za-z]').allMatches(rest).length <= 3) return true;
+  }
+  return false;
+}
+
+/// "90 DAY RETURN POLICY", "within 30 days", "14 days to return", "Return
+/// window: 45 days".
+final List<RegExp> _windowStatements = [
+  RegExp(
+    r'\b(\d{1,3})[\s-]*days?\s+(?:return|refund|exchange)',
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'\b(?:return|refund|exchange)\w*\b.*?\bwithin\s+(\d{1,3})\s+days?\b',
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'\b(\d{1,3})\s+days?\s+to\s+(?:return|refund|exchange)',
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'\breturn\s+(?:window|period)\s*[:\-]?\s*(\d{1,3})\s+days?\b',
+    caseSensitive: false,
+  ),
+];
+
+/// The return window, in days, that [line] states for the receipt, or null.
+int? _statedWindow(String line) {
+  for (final pattern in _windowStatements) {
+    final m = pattern.firstMatch(line);
+    if (m == null) continue;
+    final days = int.parse(m.group(1)!);
+    if (days >= PurchaseLimits.minReturnWindowDays &&
+        days <= PurchaseLimits.maxReturnWindowDays) {
+      return days;
+    }
+  }
+  return null;
 }
 
 /// The lines of a wrapped name as one: "Button-" then "Type" is
@@ -747,6 +963,8 @@ List<ParsedReceiptItem> _merge(List<ParsedReceiptItem> items) {
             startDate: seen.startDate,
             returnBy: seen.returnBy,
             awaitingDelivery: seen.awaitingDelivery,
+            seller: seen.seller,
+            warranty: seen.warranty,
           );
   }
   return merged.values.toList();
