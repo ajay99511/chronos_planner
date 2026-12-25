@@ -338,45 +338,57 @@ class _PurchasesViewState extends State<PurchasesView>
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(pad, pad, pad, AppSpacing.md),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Receipts',
-                          style: AppTextStyles.heading1.copyWith(
-                            fontSize: AppResponsive.heading1Size(context),
+            // Measured, not read from the screen size: what matters is the
+            // width this header actually gets.
+            child: LayoutBuilder(
+              builder: (context, constraints) => Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Receipts',
+                            style: AppTextStyles.heading1.copyWith(
+                              fontSize: AppResponsive.heading1Size(context),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Return windows and warranties',
-                        style: AppTextStyles.bodySmall,
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          'Return windows and warranties',
+                          style: AppTextStyles.bodySmall,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                _HeaderAction(
-                  key: const Key('import-receipt'),
-                  label: 'Read a receipt',
-                  icon: Icons.document_scanner_outlined,
-                  onPressed: _importReceipt,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                _HeaderAction(
-                  key: const Key('add-purchase'),
-                  label: 'Add receipt',
-                  icon: Icons.add_rounded,
-                  onPressed: _addReceipt,
-                ),
-              ],
+                  const SizedBox(width: AppSpacing.md),
+                  _HeaderAction(
+                    key: const Key('import-receipt'),
+                    label: 'Read a receipt',
+                    icon: Icons.document_scanner_outlined,
+                    onPressed: _importReceipt,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  _HeaderAction(
+                    key: const Key('add-purchase'),
+                    label: 'Add receipt',
+                    icon: Icons.add_rounded,
+                    // Worded where there is room; on a narrow phone at large
+                    // text the title needs the width, and the icon keeps its
+                    // label for screen readers and on long-press.
+                    text: constraints.maxWidth /
+                                MediaQuery.textScalerOf(context).scale(1) >=
+                            320
+                        ? 'Add'
+                        : null,
+                    onPressed: _addReceipt,
+                  ),
+                ],
+              ),
             ),
           ),
           Padding(
@@ -516,11 +528,16 @@ class _HeaderAction extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onPressed,
+    this.text,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback onPressed;
+
+  /// A word shown beside the icon, for the main action: an icon alone said
+  /// nothing until long-pressed (UX review #9).
+  final String? text;
 
   @override
   Widget build(BuildContext context) {
@@ -531,10 +548,27 @@ class _HeaderAction extends StatelessWidget {
         label: label,
         excludeSemantics: true,
         child: NeoButton(
-          width: 48,
+          width: text == null ? 48 : null,
           height: 48,
           onPressed: onPressed,
-          child: Icon(icon, color: Colors.white),
+          child: text == null
+              ? Icon(icon, color: Colors.white)
+              : Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, color: Colors.white),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        text!,
+                        style:
+                            AppTextStyles.button.copyWith(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
         ),
       ),
     );

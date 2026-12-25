@@ -38,3 +38,22 @@ whole sentence.
   what this record is for.
 - Reversing / completing: mechanical. Move the remaining literals into the same
   class; no call-site restructuring needed.
+
+## Amendment (2026-12-24): money and store policies are US-only
+
+The receipts feature formats money as US dollars (`formatPriceCents`, the
+`$` prefix on the price field), reads dates month-first, and ships US store
+presets (`usStorePresets`). This is deliberate for the first release, not
+an oversight:
+- receipts, return windows and holiday extensions differ by country;
+- a second market needs its own presets and parser rules, not a
+  translation of these.
+
+What keeps it cheap to change:
+- money is formatted in one function;
+- presets are one list;
+- the parser's retailer specifics are data (`retailer_templates.dart`);
+- store policies the user sets (ADR 0023) are not tied to the presets.
+
+A non-US release must revisit all four together, with tests against that
+country's real receipts. (Raised by the UX review of 2026-12-24, item #11.)

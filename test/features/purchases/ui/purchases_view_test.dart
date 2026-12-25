@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
@@ -26,6 +28,21 @@ class _UnreadableRepository extends FakePurchaseRepository {
   @override
   Stream<List<Purchase>> watchAll() =>
       healed ? super.watchAll() : Stream.error(StateError('disk unavailable'));
+}
+
+/// Holds every write until [release] is called: a slow disk.
+class _SlowWrites extends FakePurchaseRepository {
+  _SlowWrites() : super(const []);
+
+  final Completer<void> _gate = Completer<void>();
+
+  void release() => _gate.complete();
+
+  @override
+  Future<Result<void>> add(Purchase purchase) async {
+    await _gate.future;
+    return super.add(purchase);
+  }
 }
 
 /// The Returns tab, end to end over an in-memory store: what the user sees,
@@ -262,6 +279,24 @@ void main() {
 
     expect(repo.all.single.store, 'Costco');
     expect(repo.all.single.returnWindowDays, 45);
+  });
+
+  testWidgets('a slow save shows that it is saving', (tester) async {
+    final repo = _SlowWrites();
+    await pump(tester, repository: repo);
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Kettle');
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pump();
+
+    expect(find.byKey(const Key('purchase-saving')), findsOneWidget);
+    expect(find.bySemanticsLabel('Saving'), findsOneWidget);
+
+    repo.release();
+    await tester.pumpAndSettle();
+    expect(find.byType(PurchaseSheet), findsNothing);
+    expect(repo.all.single.itemName, 'Kettle');
   });
 
   testWidgets('nothing to track is marked on the return window',

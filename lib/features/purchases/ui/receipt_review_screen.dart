@@ -780,11 +780,21 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                     ),
-                    child: Text(
-                      chosenCount == 1
-                          ? 'Add 1 item'
-                          : 'Add $chosenCount items',
-                    ),
+                    child: _saving
+                        ? const SizedBox.square(
+                            key: Key('receipt-saving'),
+                            dimension: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: AppColors.onAction,
+                              semanticsLabel: 'Saving',
+                            ),
+                          )
+                        : Text(
+                            chosenCount == 1
+                                ? 'Add 1 item'
+                                : 'Add $chosenCount items',
+                          ),
                   ),
                 ],
               ),

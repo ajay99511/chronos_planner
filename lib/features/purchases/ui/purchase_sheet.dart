@@ -753,15 +753,30 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                         ],
                         Semantics(
                           button: true,
-                          label: _isEditing ? 'Save changes' : 'Add item',
+                          label: _saving
+                              ? 'Saving'
+                              : _isEditing
+                                  ? 'Save changes'
+                                  : 'Add item',
                           excludeSemantics: true,
                           child: NeoButton(
                             key: const Key('purchase-save'),
                             onPressed: _saving ? null : _save,
-                            child: Text(
-                              _isEditing ? 'Save changes' : 'Add item',
-                              style: AppTextStyles.button,
-                            ),
+                            // A spinner while saving, so a slow write does
+                            // not look like a tap that did nothing.
+                            child: _saving
+                                ? const SizedBox.square(
+                                    key: Key('purchase-saving'),
+                                    dimension: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    _isEditing ? 'Save changes' : 'Add item',
+                                    style: AppTextStyles.button,
+                                  ),
                           ),
                         ),
                       ],

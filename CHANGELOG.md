@@ -279,6 +279,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Changed
 
+- **The Receipts Add button says "Add"** where there is room for the word,
+  instead of a bare +. On a narrow phone at large text it stays an icon,
+  still labelled for screen readers and on long-press.
+- **Saving shows a spinner.** The item form and the receipt review show
+  that a save is in progress, so a slow save does not look like a tap that
+  did nothing.
 - **Insights moved into a new Profile tab**, which replaces the Settings tab.
   Profile opens with this week at a glance (efficiency, focus hours and peak
   hour); tapping it opens the full Insights screen, unchanged. Every setting

@@ -4,7 +4,7 @@
 stored data about user behaviour, a new tab, and a seam for a future cloud
 service.
 **Author / date:** Claude Code with the product owner, 2026-12-24.
-**Status:** Ready for implementation. Q1–Q3 were answered on 2026-12-24.
+**Status:** Done (2026-12-24): S1–S7. Remaining device checks are listed under Verification.
 
 ## 1. Problem and outcome
 
