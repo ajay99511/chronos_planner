@@ -239,7 +239,7 @@ void main() {
     expect(saved.returnBy, saved.startDate.addMonths(1));
   });
 
-  testWidgets("your store policy comes first in the sheet, and fills it",
+  testWidgets('your store policy comes first in the sheet, and fills it',
       (tester) async {
     final repo = await pump(
       tester,

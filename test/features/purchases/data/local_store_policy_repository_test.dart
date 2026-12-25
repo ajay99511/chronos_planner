@@ -65,7 +65,7 @@ void main() {
       StorePolicy(store: 'Target'),
       StorePolicy(store: 'Target', returnWindowDays: 366),
       StorePolicy(
-          store: 'Target', warranty: PolicyLength(21, DurationUnit.year)),
+          store: 'Target', warranty: PolicyLength(21, DurationUnit.year),),
     ]) {
       expect(await repo.save(bad), isA<Failure<void>>(), reason: '$bad');
     }
