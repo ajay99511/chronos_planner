@@ -48,6 +48,8 @@ import 'package:chronosky/features/purchases/state/purchase_provider.dart';
 import 'package:chronosky/features/purchases/state/store_policy_provider.dart';
 import 'package:chronosky/features/purchases/data/local_store_policy_repository.dart';
 import 'package:chronosky/features/purchases/data/store_policy_repository.dart';
+import 'package:chronosky/features/purchases/data/local_receipt_finding_repository.dart';
+import 'package:chronosky/features/purchases/data/receipt_finding_repository.dart';
 import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:chronosky/features/schedule/ui/deadline_chips.dart';
 import 'package:chronosky/features/workspace/state/todo_provider.dart';
@@ -65,6 +67,7 @@ class AppDependencies {
     required this.prefRepo,
     required this.purchaseRepo,
     required this.storePolicyRepo,
+    required this.findingRepo,
     required this.scheduleStateProvider,
   });
 
@@ -75,6 +78,7 @@ class AppDependencies {
   final PreferenceRepository prefRepo;
   final PurchaseRepository purchaseRepo;
   final StorePolicyRepository storePolicyRepo;
+  final ReceiptFindingRepository findingRepo;
   final ScheduleStateProvider scheduleStateProvider;
 }
 
@@ -101,6 +105,10 @@ Future<AppDependencies> composeDependencies({
   final todoRepo = LocalTodoRepository(db.todoItemDao);
   final purchaseRepo = LocalPurchaseRepository(db.purchaseDao);
   final storePolicyRepo = LocalStorePolicyRepository(db.storePolicyDao);
+  final findingRepo = LocalReceiptFindingRepository(
+    db.receiptFindingDao,
+    logger: resolvedLogger,
+  );
 
   return AppDependencies(
     db: db,
@@ -110,6 +118,7 @@ Future<AppDependencies> composeDependencies({
     prefRepo: prefRepo,
     purchaseRepo: purchaseRepo,
     storePolicyRepo: storePolicyRepo,
+    findingRepo: findingRepo,
     scheduleStateProvider: ScheduleStateProvider(
       scheduleRepo: scheduleRepo,
       templateRepo: templateRepo,
@@ -268,6 +277,7 @@ void main() async {
       prefRepo: deps.prefRepo,
       purchaseRepo: deps.purchaseRepo,
       storePolicyRepo: deps.storePolicyRepo,
+      findingRepo: deps.findingRepo,
       audioStore: audioStore,
       defaultRingSound: defaultRingSound,
       diagnostics: diagnostics,
@@ -360,6 +370,7 @@ class MyApp extends StatelessWidget {
   final PreferenceRepository prefRepo;
   final PurchaseRepository purchaseRepo;
   final StorePolicyRepository storePolicyRepo;
+  final ReceiptFindingRepository findingRepo;
   final AudioStore audioStore;
   final DefaultRingSound defaultRingSound;
   final DiagnosticsLog diagnostics;
@@ -375,6 +386,7 @@ class MyApp extends StatelessWidget {
     required this.prefRepo,
     required this.purchaseRepo,
     required this.storePolicyRepo,
+    required this.findingRepo,
     required this.audioStore,
     required this.defaultRingSound,
     required this.diagnostics,
@@ -407,6 +419,7 @@ class MyApp extends StatelessWidget {
         // here because it is platform wiring: the feature sees only the
         // interface, and tests supply a fake.
         Provider<ReceiptCapture>(create: (_) => DeviceReceiptCapture(logger)),
+        Provider<ReceiptFindingRepository>.value(value: findingRepo),
         // The phone's own sounds, for the reminder sound (Profile). Platform
         // wiring like the above: Settings sees only the interface.
         Provider<DeviceSounds>(

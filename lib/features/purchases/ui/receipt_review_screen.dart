@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +11,8 @@ import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/purchases/data/purchase_model.dart';
 import 'package:chronosky/features/purchases/receipts/receipt_import.dart';
 import 'package:chronosky/features/purchases/receipts/receipt_analyzer.dart';
+import 'package:chronosky/features/purchases/receipts/receipt_findings.dart';
+import 'package:chronosky/features/purchases/data/receipt_finding_repository.dart';
 import 'package:chronosky/features/purchases/receipts/receipt_parser.dart';
 import 'package:chronosky/features/purchases/data/store_presets.dart';
 import 'package:chronosky/features/purchases/ui/length_field.dart';
@@ -361,6 +365,23 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
       return;
     }
 
+    // What this receipt had and what the user kept, anonymously (ADR
+    // 0023). Not awaited and never blocking: the repository logs a failure,
+    // and a finding is not worth delaying or failing an import over.
+    unawaited(
+      context.read<ReceiptFindingRepository>().record(
+            findingFor(
+              receipt: widget.receipt,
+              analysis: _analysis,
+              store: _store.text,
+              savedWindowDays: windowAmount == null
+                  ? null
+                  : returnWindowDaysFor(windowAmount, _windowUnit, _date),
+              savedWarranty: warranty,
+              at: DateTime.now(),
+            ),
+          ),
+    );
     final coordinator = context.read<NotificationCoordinator>();
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop(added);

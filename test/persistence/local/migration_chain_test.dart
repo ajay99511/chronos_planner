@@ -257,6 +257,9 @@ void main() {
     expect(await tableExists(db, 'template_active_days'), isTrue);
     // v18 created the confirmed store policies.
     expect(await tableExists(db, 'store_policies'), isTrue);
+    // v19 created the anonymous findings and dismissed suggestions.
+    expect(await tableExists(db, 'receipt_findings'), isTrue);
+    expect(await tableExists(db, 'suggestion_dismissals'), isTrue);
 
     // v5 and v7/v8 between them give todo_items its full column set.
     expect(

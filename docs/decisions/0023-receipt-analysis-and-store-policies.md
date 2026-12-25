@@ -65,6 +65,40 @@ per seller at a store. The key is the normalised name, so "amazon" and
 - The item sheet's store shortcuts show the user's policies first, marked
   "(yours)", in place of the typical value for that store.
 
+## Findings (schema v19, slice S5)
+
+Each confirmed import adds one anonymous row to `receipt_findings`. It
+exists so the app can see patterns: "Walmart receipts never print a
+warranty", "you set Costco to 45 days twice". Later, with consent, the
+same rows could improve the defaults for everyone.
+
+| Column | Why it is needed |
+|---|---|
+| `observed_at` | Order, and dropping the oldest |
+| `store` | The policy the pattern belongs to. A store name is not personal |
+| `parser_version` | Tells an old parser's gaps from a new one's |
+| `item_count`, `items_with_price`, `items_with_return_by`, `items_with_warranty`, `seller_count` | What receipts from this store usually include |
+| `has_date`, `has_order_number`, `holiday` | The same, for the receipt; `holiday` keeps holiday dates out of suggestions |
+| `printed_window_days`, `printed_warranty_*` | Policies the store prints |
+| `suggested_window_days`, `suggested_window_source` | What the app assumed |
+| `saved_window_days`, `saved_warranty_*` | What the user kept: the correction |
+
+- **Never stored:** item names, prices, order numbers, seller names,
+  addresses, card digits, receipt text.
+- `local_receipt_finding_repository_test` pins this column list, so a new
+  column fails the build until this table says why it is needed.
+- **Kept to the last 500 rows**, oldest first (owner's choice, plan Q3).
+- **Recording never blocks an import.** It runs after the purchases are
+  saved and is not awaited; the repository logs a failure.
+- **Nothing reads findings off the device.** A future export would need
+  consent and its own decision record.
+
+**Suggestions** come from findings (`suggestPolicies`): the same window,
+or the same warranty, kept on 2 receipts from a store where the app
+suggested something else and the receipt printed nothing. Holiday imports
+never count. A suggestion the user dismisses is remembered in
+`suggestion_dismissals` and not offered again.
+
 ## The cloud option, when it comes
 
 `ReceiptAnalyzer` is the seam. A cloud implementation would need all of

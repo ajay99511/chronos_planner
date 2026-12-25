@@ -388,3 +388,77 @@ class StorePolicies extends Table {
         'CHECK (return_window_days IS NOT NULL OR warranty_amount IS NOT NULL)',
       ];
 }
+
+/// v19: one anonymous record per confirmed receipt import: what the receipt
+/// had, what the app suggested, and what the user kept (plan 0003, ADR 0023).
+///
+/// **No item names, prices, order numbers, addresses, card digits or free
+/// text.** Only counts, flags, policy numbers and the store, which is a
+/// policy key. Nothing reads these off the device. `receipt_findings_test`
+/// pins the column list, so a new column fails until ADR 0023 says why it
+/// is needed.
+@DataClassName('ReceiptFindingRow')
+class ReceiptFindings extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get observedAt => dateTime()();
+
+  /// The store as saved, or empty when none was given.
+  TextColumn get store => text().withDefault(const Constant(''))();
+  IntColumn get parserVersion => integer()();
+  IntColumn get itemCount => integer()();
+  IntColumn get itemsWithPrice => integer()();
+  IntColumn get itemsWithReturnBy => integer()();
+  IntColumn get itemsWithWarranty => integer()();
+  IntColumn get sellerCount => integer()();
+  BoolColumn get hasDate => boolean()();
+  BoolColumn get hasOrderNumber => boolean()();
+
+  /// Whether any item's printed return date was a holiday extension.
+  BoolColumn get holiday => boolean()();
+
+  /// A window or warranty printed for the whole receipt.
+  IntColumn get printedWindowDays => integer().nullable()();
+  IntColumn get printedWarrantyAmount => integer().nullable()();
+  TextColumn get printedWarrantyUnit => text().nullable()();
+
+  /// What the app suggested for the receipt's window, and from where
+  /// (`ValueSource.name`).
+  IntColumn get suggestedWindowDays => integer().nullable()();
+  TextColumn get suggestedWindowSource => text()();
+
+  /// What the user kept for items with no printed date of their own.
+  IntColumn get savedWindowDays => integer().nullable()();
+  IntColumn get savedWarrantyAmount => integer().nullable()();
+  TextColumn get savedWarrantyUnit => text().nullable()();
+
+  @override
+  List<String> get customConstraints => [
+        'CHECK (length(store) <= 100)',
+        'CHECK (item_count >= 0 AND items_with_price BETWEEN 0 AND item_count '
+            'AND items_with_return_by BETWEEN 0 AND item_count '
+            'AND items_with_warranty BETWEEN 0 AND item_count '
+            'AND seller_count >= 0)',
+      ];
+}
+
+/// v19: a policy suggestion the user dismissed on the Stores view, so it is
+/// not offered again (plan 0003).
+@DataClassName('SuggestionDismissalRow')
+class SuggestionDismissals extends Table {
+  TextColumn get storeKey => text()();
+
+  /// `window` or `warranty`.
+  TextColumn get field => text()();
+
+  /// The suggested value as stored: days ("30"), or amount and unit
+  /// ("1 year").
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {storeKey, field, value};
+
+  @override
+  List<String> get customConstraints => [
+        "CHECK (field IN ('window', 'warranty'))",
+      ];
+}

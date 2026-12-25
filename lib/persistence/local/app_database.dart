@@ -10,6 +10,7 @@ import 'package:chronosky/persistence/local/daos/preference_dao.dart';
 import 'package:chronosky/persistence/local/daos/todo_item_dao.dart';
 import 'package:chronosky/persistence/local/daos/purchase_dao.dart';
 import 'package:chronosky/persistence/local/daos/store_policy_dao.dart';
+import 'package:chronosky/persistence/local/daos/receipt_finding_dao.dart';
 
 part 'app_database.g.dart';
 
@@ -66,6 +67,9 @@ part 'app_database.g.dart';
 /// - **v17→v18**: Added the `StorePolicies` table, for return windows and
 ///   warranties the user confirmed per store or seller (plan 0003). A new
 ///   table, created rather than rebuilt
+/// - **v18→v19**: Added `ReceiptFindings`, one anonymous record per
+///   confirmed import (counts and policy numbers, no names or prices), and
+///   `SuggestionDismissals` (plan 0003, ADR 0023). New tables
 ///
 /// ## Tables:
 /// | Table | Purpose |
@@ -78,6 +82,8 @@ part 'app_database.g.dart';
 /// | [TodoItems] | Standalone todo tasks |
 /// | [Purchases] | Receipt items: return windows and warranties |
 /// | [StorePolicies] | Return windows and warranties confirmed per store or seller |
+/// | [ReceiptFindings] | Anonymous record of what each imported receipt had |
+/// | [SuggestionDismissals] | Policy suggestions the user turned down |
 ///
 /// ## Usage:
 /// ```dart
@@ -106,6 +112,8 @@ part 'app_database.g.dart';
     TodoItems,
     Purchases,
     StorePolicies,
+    ReceiptFindings,
+    SuggestionDismissals,
   ],
   daos: [
     TaskDao,
@@ -115,6 +123,7 @@ part 'app_database.g.dart';
     TodoItemDao,
     PurchaseDao,
     StorePolicyDao,
+    ReceiptFindingDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -137,7 +146,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   /// Tables whose child rows could be orphaned while foreign keys were off,
   /// paired with the parent they must reference.
@@ -877,6 +886,20 @@ class AppDatabase extends _$AppDatabase {
             ).getSingle();
             if (existing.read<int>('cnt') == 0) {
               await m.createTable(storePolicies);
+            }
+          }
+          if (from < 19) {
+            // New tables: nothing to copy. Existence-checked, as at v18.
+            for (final (String name, TableInfo<Table, dynamic> table) in [
+              ('receipt_findings', receiptFindings),
+              ('suggestion_dismissals', suggestionDismissals),
+            ]) {
+              final existing = await customSelect(
+                'SELECT COUNT(*) AS cnt FROM sqlite_master '
+                "WHERE type='table' AND name=?",
+                variables: [Variable.withString(name)],
+              ).getSingle();
+              if (existing.read<int>('cnt') == 0) await m.createTable(table);
             }
           }
         },

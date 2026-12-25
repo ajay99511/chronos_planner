@@ -148,6 +148,11 @@ class ParsedReceipt {
 ///
 /// Pure and synchronous, so the rules are unit-tested against real receipt
 /// layouts without a device.
+/// Which rules [parseReceipt] follows. Bump it with any change to what the
+/// parser reads, so findings (plan 0003) can tell an old parser's gaps from
+/// a new one's.
+const int receiptParserVersion = 2;
+
 ParsedReceipt parseReceipt(String text, {required CalendarDate today}) {
   final lines = _normaliseLines(text);
   final content = [

@@ -18,6 +18,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Added
 
+- **The app notes what each receipt had, without keeping what you bought.**
+  Each confirmed import leaves an anonymous record on the phone: counts,
+  dates found or missing, and the policy you kept. It never holds item
+  names, prices or order numbers, and at most the last 500 are kept.
+  Nothing is sent anywhere. It lets the app notice patterns, such as a
+  window you keep correcting for one store.
 - **Your own return policy per store.** When a receipt shows a different
   window from the one the app expected, the review screen offers to use it
   for that store from now on. It is unticked, so nothing changes unless you

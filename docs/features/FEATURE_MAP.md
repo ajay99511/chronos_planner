@@ -23,7 +23,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Receipts (returns #amp; warranties)<br/><small>28 files · 22 tests</small>"]
+    purchases["Receipts (returns #amp; warranties)<br/><small>32 files · 24 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>10 files · 7 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -36,7 +36,7 @@ flowchart LR
   end
   subgraph foundation["Foundation"]
     app_shell["App shell #amp; composition<br/><small>6 files · 6 tests</small>"]
-    persistence["Local persistence<br/><small>16 files · 6 tests</small>"]
+    persistence["Local persistence<br/><small>17 files · 6 tests</small>"]
     core["Core utilities<br/><small>3 files · 2 tests</small>"]
     design_system["Design system #amp; accessibility<br/><small>9 files · 12 tests</small>"]
     domain["Domain vocabulary<br/><small>8 files · 6 tests</small>"]
@@ -375,19 +375,23 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md), [0022](../../docs/decisions/0022-forms-ask-before-discarding.md), [0023](../../docs/decisions/0023-receipt-analysis-and-store-policies.md)
 - **Risk:** Table, column and status names ship to devices (schema v13, receipt columns v15) -- the tab says Receipts but code and storage stay `purchases`; renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
-<details><summary>28 source · 22 test · 2 asset files</summary>
+<details><summary>32 source · 24 test · 2 asset files</summary>
 
 - [`lib/features/purchases/data/demo_purchases.dart`](../../lib/features/purchases/data/demo_purchases.dart)
 - [`lib/features/purchases/data/local_purchase_repository.dart`](../../lib/features/purchases/data/local_purchase_repository.dart)
+- [`lib/features/purchases/data/local_receipt_finding_repository.dart`](../../lib/features/purchases/data/local_receipt_finding_repository.dart)
 - [`lib/features/purchases/data/local_store_policy_repository.dart`](../../lib/features/purchases/data/local_store_policy_repository.dart)
 - [`lib/features/purchases/data/policy_length.dart`](../../lib/features/purchases/data/policy_length.dart)
 - [`lib/features/purchases/data/purchase_model.dart`](../../lib/features/purchases/data/purchase_model.dart)
 - [`lib/features/purchases/data/purchase_repository.dart`](../../lib/features/purchases/data/purchase_repository.dart)
+- [`lib/features/purchases/data/receipt_finding.dart`](../../lib/features/purchases/data/receipt_finding.dart)
+- [`lib/features/purchases/data/receipt_finding_repository.dart`](../../lib/features/purchases/data/receipt_finding_repository.dart)
 - [`lib/features/purchases/data/store_policy.dart`](../../lib/features/purchases/data/store_policy.dart)
 - [`lib/features/purchases/data/store_policy_repository.dart`](../../lib/features/purchases/data/store_policy_repository.dart)
 - [`lib/features/purchases/data/store_presets.dart`](../../lib/features/purchases/data/store_presets.dart)
 - [`lib/features/purchases/receipts/ocr_layout.dart`](../../lib/features/purchases/receipts/ocr_layout.dart)
 - [`lib/features/purchases/receipts/receipt_analyzer.dart`](../../lib/features/purchases/receipts/receipt_analyzer.dart)
+- [`lib/features/purchases/receipts/receipt_findings.dart`](../../lib/features/purchases/receipts/receipt_findings.dart)
 - [`lib/features/purchases/receipts/receipt_import.dart`](../../lib/features/purchases/receipts/receipt_import.dart)
 - [`lib/features/purchases/receipts/receipt_parser.dart`](../../lib/features/purchases/receipts/receipt_parser.dart)
 - [`lib/features/purchases/receipts/retailer_templates.dart`](../../lib/features/purchases/receipts/retailer_templates.dart)
@@ -407,12 +411,14 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - [`lib/features/purchases/ui/receipts_summary.dart`](../../lib/features/purchases/ui/receipts_summary.dart)
 - 🧪 [`test/features/purchases/data/demo_purchases_test.dart`](../../test/features/purchases/data/demo_purchases_test.dart)
 - 🧪 [`test/features/purchases/data/local_purchase_repository_test.dart`](../../test/features/purchases/data/local_purchase_repository_test.dart)
+- 🧪 [`test/features/purchases/data/local_receipt_finding_repository_test.dart`](../../test/features/purchases/data/local_receipt_finding_repository_test.dart)
 - 🧪 [`test/features/purchases/data/local_store_policy_repository_test.dart`](../../test/features/purchases/data/local_store_policy_repository_test.dart)
 - 🧪 [`test/features/purchases/data/policy_length_test.dart`](../../test/features/purchases/data/policy_length_test.dart)
 - 🧪 [`test/features/purchases/data/purchase_model_test.dart`](../../test/features/purchases/data/purchase_model_test.dart)
 - 🧪 [`test/features/purchases/receipts/amazon_order_page_test.dart`](../../test/features/purchases/receipts/amazon_order_page_test.dart)
 - 🧪 [`test/features/purchases/receipts/ocr_layout_test.dart`](../../test/features/purchases/receipts/ocr_layout_test.dart)
 - 🧪 [`test/features/purchases/receipts/receipt_analyzer_test.dart`](../../test/features/purchases/receipts/receipt_analyzer_test.dart)
+- 🧪 [`test/features/purchases/receipts/receipt_findings_test.dart`](../../test/features/purchases/receipts/receipt_findings_test.dart)
 - 🧪 [`test/features/purchases/receipts/receipt_import_test.dart`](../../test/features/purchases/receipts/receipt_import_test.dart)
 - 🧪 [`test/features/purchases/receipts/receipt_parser_test.dart`](../../test/features/purchases/receipts/receipt_parser_test.dart)
 - 🧪 [`test/features/purchases/services/purchase_reminders_test.dart`](../../test/features/purchases/services/purchase_reminders_test.dart)
@@ -597,7 +603,7 @@ Drift/SQLite schema, DAOs, connections per platform, migrations (destructive ste
 - **Decisions:** [0002](../../docs/decisions/0002-local-persistence-drift-sqlite.md), [0003](../../docs/decisions/0003-database-singleton-and-composition-seam.md), [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md), [0005](../../docs/decisions/0005-quarantine-not-delete-in-migrations.md)
 - **Risk:** A wrong migration destroys user data and cannot be fixed by the next release. Bump schemaVersion and test the whole migration chain.
 
-<details><summary>16 source · 6 test files</summary>
+<details><summary>17 source · 6 test files</summary>
 
 - [`lib/persistence/db_guard.dart`](../../lib/persistence/db_guard.dart)
 - [`lib/persistence/local/app_database.dart`](../../lib/persistence/local/app_database.dart)
@@ -607,6 +613,7 @@ Drift/SQLite schema, DAOs, connections per platform, migrations (destructive ste
 - [`lib/persistence/local/daos/day_plan_dao.dart`](../../lib/persistence/local/daos/day_plan_dao.dart)
 - [`lib/persistence/local/daos/preference_dao.dart`](../../lib/persistence/local/daos/preference_dao.dart)
 - [`lib/persistence/local/daos/purchase_dao.dart`](../../lib/persistence/local/daos/purchase_dao.dart)
+- [`lib/persistence/local/daos/receipt_finding_dao.dart`](../../lib/persistence/local/daos/receipt_finding_dao.dart)
 - [`lib/persistence/local/daos/store_policy_dao.dart`](../../lib/persistence/local/daos/store_policy_dao.dart)
 - [`lib/persistence/local/daos/task_dao.dart`](../../lib/persistence/local/daos/task_dao.dart)
 - [`lib/persistence/local/daos/template_dao.dart`](../../lib/persistence/local/daos/template_dao.dart)
@@ -806,15 +813,19 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/notifications/ui/reminder_sound_picker.dart`](../../lib/features/notifications/ui/reminder_sound_picker.dart) | [`notifications`](#notifications) |
 | [`lib/features/purchases/data/demo_purchases.dart`](../../lib/features/purchases/data/demo_purchases.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/local_purchase_repository.dart`](../../lib/features/purchases/data/local_purchase_repository.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/local_receipt_finding_repository.dart`](../../lib/features/purchases/data/local_receipt_finding_repository.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/local_store_policy_repository.dart`](../../lib/features/purchases/data/local_store_policy_repository.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/policy_length.dart`](../../lib/features/purchases/data/policy_length.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/purchase_model.dart`](../../lib/features/purchases/data/purchase_model.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/purchase_repository.dart`](../../lib/features/purchases/data/purchase_repository.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/receipt_finding.dart`](../../lib/features/purchases/data/receipt_finding.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/receipt_finding_repository.dart`](../../lib/features/purchases/data/receipt_finding_repository.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/store_policy.dart`](../../lib/features/purchases/data/store_policy.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/store_policy_repository.dart`](../../lib/features/purchases/data/store_policy_repository.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/data/store_presets.dart`](../../lib/features/purchases/data/store_presets.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/receipts/ocr_layout.dart`](../../lib/features/purchases/receipts/ocr_layout.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/receipts/receipt_analyzer.dart`](../../lib/features/purchases/receipts/receipt_analyzer.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/receipts/receipt_findings.dart`](../../lib/features/purchases/receipts/receipt_findings.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/receipts/receipt_import.dart`](../../lib/features/purchases/receipts/receipt_import.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/receipts/receipt_parser.dart`](../../lib/features/purchases/receipts/receipt_parser.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/receipts/retailer_templates.dart`](../../lib/features/purchases/receipts/retailer_templates.dart) | [`purchases`](#purchases) |
@@ -884,6 +895,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/persistence/local/daos/day_plan_dao.dart`](../../lib/persistence/local/daos/day_plan_dao.dart) | [`persistence`](#persistence) |
 | [`lib/persistence/local/daos/preference_dao.dart`](../../lib/persistence/local/daos/preference_dao.dart) | [`persistence`](#persistence) |
 | [`lib/persistence/local/daos/purchase_dao.dart`](../../lib/persistence/local/daos/purchase_dao.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/daos/receipt_finding_dao.dart`](../../lib/persistence/local/daos/receipt_finding_dao.dart) | [`persistence`](#persistence) |
 | [`lib/persistence/local/daos/store_policy_dao.dart`](../../lib/persistence/local/daos/store_policy_dao.dart) | [`persistence`](#persistence) |
 | [`lib/persistence/local/daos/task_dao.dart`](../../lib/persistence/local/daos/task_dao.dart) | [`persistence`](#persistence) |
 | [`lib/persistence/local/daos/template_dao.dart`](../../lib/persistence/local/daos/template_dao.dart) | [`persistence`](#persistence) |

@@ -4803,6 +4803,1253 @@ class StorePoliciesCompanion extends UpdateCompanion<StorePolicyRow> {
   }
 }
 
+class $ReceiptFindingsTable extends ReceiptFindings
+    with TableInfo<$ReceiptFindingsTable, ReceiptFindingRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReceiptFindingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _observedAtMeta =
+      const VerificationMeta('observedAt');
+  @override
+  late final GeneratedColumn<DateTime> observedAt = GeneratedColumn<DateTime>(
+      'observed_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _storeMeta = const VerificationMeta('store');
+  @override
+  late final GeneratedColumn<String> store = GeneratedColumn<String>(
+      'store', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _parserVersionMeta =
+      const VerificationMeta('parserVersion');
+  @override
+  late final GeneratedColumn<int> parserVersion = GeneratedColumn<int>(
+      'parser_version', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _itemCountMeta =
+      const VerificationMeta('itemCount');
+  @override
+  late final GeneratedColumn<int> itemCount = GeneratedColumn<int>(
+      'item_count', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _itemsWithPriceMeta =
+      const VerificationMeta('itemsWithPrice');
+  @override
+  late final GeneratedColumn<int> itemsWithPrice = GeneratedColumn<int>(
+      'items_with_price', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _itemsWithReturnByMeta =
+      const VerificationMeta('itemsWithReturnBy');
+  @override
+  late final GeneratedColumn<int> itemsWithReturnBy = GeneratedColumn<int>(
+      'items_with_return_by', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _itemsWithWarrantyMeta =
+      const VerificationMeta('itemsWithWarranty');
+  @override
+  late final GeneratedColumn<int> itemsWithWarranty = GeneratedColumn<int>(
+      'items_with_warranty', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _sellerCountMeta =
+      const VerificationMeta('sellerCount');
+  @override
+  late final GeneratedColumn<int> sellerCount = GeneratedColumn<int>(
+      'seller_count', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _hasDateMeta =
+      const VerificationMeta('hasDate');
+  @override
+  late final GeneratedColumn<bool> hasDate = GeneratedColumn<bool>(
+      'has_date', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("has_date" IN (0, 1))'));
+  static const VerificationMeta _hasOrderNumberMeta =
+      const VerificationMeta('hasOrderNumber');
+  @override
+  late final GeneratedColumn<bool> hasOrderNumber = GeneratedColumn<bool>(
+      'has_order_number', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("has_order_number" IN (0, 1))'));
+  static const VerificationMeta _holidayMeta =
+      const VerificationMeta('holiday');
+  @override
+  late final GeneratedColumn<bool> holiday = GeneratedColumn<bool>(
+      'holiday', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("holiday" IN (0, 1))'));
+  static const VerificationMeta _printedWindowDaysMeta =
+      const VerificationMeta('printedWindowDays');
+  @override
+  late final GeneratedColumn<int> printedWindowDays = GeneratedColumn<int>(
+      'printed_window_days', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _printedWarrantyAmountMeta =
+      const VerificationMeta('printedWarrantyAmount');
+  @override
+  late final GeneratedColumn<int> printedWarrantyAmount = GeneratedColumn<int>(
+      'printed_warranty_amount', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _printedWarrantyUnitMeta =
+      const VerificationMeta('printedWarrantyUnit');
+  @override
+  late final GeneratedColumn<String> printedWarrantyUnit =
+      GeneratedColumn<String>('printed_warranty_unit', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _suggestedWindowDaysMeta =
+      const VerificationMeta('suggestedWindowDays');
+  @override
+  late final GeneratedColumn<int> suggestedWindowDays = GeneratedColumn<int>(
+      'suggested_window_days', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _suggestedWindowSourceMeta =
+      const VerificationMeta('suggestedWindowSource');
+  @override
+  late final GeneratedColumn<String> suggestedWindowSource =
+      GeneratedColumn<String>('suggested_window_source', aliasedName, false,
+          type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _savedWindowDaysMeta =
+      const VerificationMeta('savedWindowDays');
+  @override
+  late final GeneratedColumn<int> savedWindowDays = GeneratedColumn<int>(
+      'saved_window_days', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _savedWarrantyAmountMeta =
+      const VerificationMeta('savedWarrantyAmount');
+  @override
+  late final GeneratedColumn<int> savedWarrantyAmount = GeneratedColumn<int>(
+      'saved_warranty_amount', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _savedWarrantyUnitMeta =
+      const VerificationMeta('savedWarrantyUnit');
+  @override
+  late final GeneratedColumn<String> savedWarrantyUnit =
+      GeneratedColumn<String>('saved_warranty_unit', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        observedAt,
+        store,
+        parserVersion,
+        itemCount,
+        itemsWithPrice,
+        itemsWithReturnBy,
+        itemsWithWarranty,
+        sellerCount,
+        hasDate,
+        hasOrderNumber,
+        holiday,
+        printedWindowDays,
+        printedWarrantyAmount,
+        printedWarrantyUnit,
+        suggestedWindowDays,
+        suggestedWindowSource,
+        savedWindowDays,
+        savedWarrantyAmount,
+        savedWarrantyUnit
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'receipt_findings';
+  @override
+  VerificationContext validateIntegrity(Insertable<ReceiptFindingRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('observed_at')) {
+      context.handle(
+          _observedAtMeta,
+          observedAt.isAcceptableOrUnknown(
+              data['observed_at']!, _observedAtMeta));
+    } else if (isInserting) {
+      context.missing(_observedAtMeta);
+    }
+    if (data.containsKey('store')) {
+      context.handle(
+          _storeMeta, store.isAcceptableOrUnknown(data['store']!, _storeMeta));
+    }
+    if (data.containsKey('parser_version')) {
+      context.handle(
+          _parserVersionMeta,
+          parserVersion.isAcceptableOrUnknown(
+              data['parser_version']!, _parserVersionMeta));
+    } else if (isInserting) {
+      context.missing(_parserVersionMeta);
+    }
+    if (data.containsKey('item_count')) {
+      context.handle(_itemCountMeta,
+          itemCount.isAcceptableOrUnknown(data['item_count']!, _itemCountMeta));
+    } else if (isInserting) {
+      context.missing(_itemCountMeta);
+    }
+    if (data.containsKey('items_with_price')) {
+      context.handle(
+          _itemsWithPriceMeta,
+          itemsWithPrice.isAcceptableOrUnknown(
+              data['items_with_price']!, _itemsWithPriceMeta));
+    } else if (isInserting) {
+      context.missing(_itemsWithPriceMeta);
+    }
+    if (data.containsKey('items_with_return_by')) {
+      context.handle(
+          _itemsWithReturnByMeta,
+          itemsWithReturnBy.isAcceptableOrUnknown(
+              data['items_with_return_by']!, _itemsWithReturnByMeta));
+    } else if (isInserting) {
+      context.missing(_itemsWithReturnByMeta);
+    }
+    if (data.containsKey('items_with_warranty')) {
+      context.handle(
+          _itemsWithWarrantyMeta,
+          itemsWithWarranty.isAcceptableOrUnknown(
+              data['items_with_warranty']!, _itemsWithWarrantyMeta));
+    } else if (isInserting) {
+      context.missing(_itemsWithWarrantyMeta);
+    }
+    if (data.containsKey('seller_count')) {
+      context.handle(
+          _sellerCountMeta,
+          sellerCount.isAcceptableOrUnknown(
+              data['seller_count']!, _sellerCountMeta));
+    } else if (isInserting) {
+      context.missing(_sellerCountMeta);
+    }
+    if (data.containsKey('has_date')) {
+      context.handle(_hasDateMeta,
+          hasDate.isAcceptableOrUnknown(data['has_date']!, _hasDateMeta));
+    } else if (isInserting) {
+      context.missing(_hasDateMeta);
+    }
+    if (data.containsKey('has_order_number')) {
+      context.handle(
+          _hasOrderNumberMeta,
+          hasOrderNumber.isAcceptableOrUnknown(
+              data['has_order_number']!, _hasOrderNumberMeta));
+    } else if (isInserting) {
+      context.missing(_hasOrderNumberMeta);
+    }
+    if (data.containsKey('holiday')) {
+      context.handle(_holidayMeta,
+          holiday.isAcceptableOrUnknown(data['holiday']!, _holidayMeta));
+    } else if (isInserting) {
+      context.missing(_holidayMeta);
+    }
+    if (data.containsKey('printed_window_days')) {
+      context.handle(
+          _printedWindowDaysMeta,
+          printedWindowDays.isAcceptableOrUnknown(
+              data['printed_window_days']!, _printedWindowDaysMeta));
+    }
+    if (data.containsKey('printed_warranty_amount')) {
+      context.handle(
+          _printedWarrantyAmountMeta,
+          printedWarrantyAmount.isAcceptableOrUnknown(
+              data['printed_warranty_amount']!, _printedWarrantyAmountMeta));
+    }
+    if (data.containsKey('printed_warranty_unit')) {
+      context.handle(
+          _printedWarrantyUnitMeta,
+          printedWarrantyUnit.isAcceptableOrUnknown(
+              data['printed_warranty_unit']!, _printedWarrantyUnitMeta));
+    }
+    if (data.containsKey('suggested_window_days')) {
+      context.handle(
+          _suggestedWindowDaysMeta,
+          suggestedWindowDays.isAcceptableOrUnknown(
+              data['suggested_window_days']!, _suggestedWindowDaysMeta));
+    }
+    if (data.containsKey('suggested_window_source')) {
+      context.handle(
+          _suggestedWindowSourceMeta,
+          suggestedWindowSource.isAcceptableOrUnknown(
+              data['suggested_window_source']!, _suggestedWindowSourceMeta));
+    } else if (isInserting) {
+      context.missing(_suggestedWindowSourceMeta);
+    }
+    if (data.containsKey('saved_window_days')) {
+      context.handle(
+          _savedWindowDaysMeta,
+          savedWindowDays.isAcceptableOrUnknown(
+              data['saved_window_days']!, _savedWindowDaysMeta));
+    }
+    if (data.containsKey('saved_warranty_amount')) {
+      context.handle(
+          _savedWarrantyAmountMeta,
+          savedWarrantyAmount.isAcceptableOrUnknown(
+              data['saved_warranty_amount']!, _savedWarrantyAmountMeta));
+    }
+    if (data.containsKey('saved_warranty_unit')) {
+      context.handle(
+          _savedWarrantyUnitMeta,
+          savedWarrantyUnit.isAcceptableOrUnknown(
+              data['saved_warranty_unit']!, _savedWarrantyUnitMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReceiptFindingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReceiptFindingRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      observedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}observed_at'])!,
+      store: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}store'])!,
+      parserVersion: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}parser_version'])!,
+      itemCount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}item_count'])!,
+      itemsWithPrice: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}items_with_price'])!,
+      itemsWithReturnBy: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}items_with_return_by'])!,
+      itemsWithWarranty: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}items_with_warranty'])!,
+      sellerCount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}seller_count'])!,
+      hasDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}has_date'])!,
+      hasOrderNumber: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}has_order_number'])!,
+      holiday: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}holiday'])!,
+      printedWindowDays: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}printed_window_days']),
+      printedWarrantyAmount: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}printed_warranty_amount']),
+      printedWarrantyUnit: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}printed_warranty_unit']),
+      suggestedWindowDays: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}suggested_window_days']),
+      suggestedWindowSource: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}suggested_window_source'])!,
+      savedWindowDays: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}saved_window_days']),
+      savedWarrantyAmount: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}saved_warranty_amount']),
+      savedWarrantyUnit: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}saved_warranty_unit']),
+    );
+  }
+
+  @override
+  $ReceiptFindingsTable createAlias(String alias) {
+    return $ReceiptFindingsTable(attachedDatabase, alias);
+  }
+}
+
+class ReceiptFindingRow extends DataClass
+    implements Insertable<ReceiptFindingRow> {
+  final int id;
+  final DateTime observedAt;
+
+  /// The store as saved, or empty when none was given.
+  final String store;
+  final int parserVersion;
+  final int itemCount;
+  final int itemsWithPrice;
+  final int itemsWithReturnBy;
+  final int itemsWithWarranty;
+  final int sellerCount;
+  final bool hasDate;
+  final bool hasOrderNumber;
+
+  /// Whether any item's printed return date was a holiday extension.
+  final bool holiday;
+
+  /// A window or warranty printed for the whole receipt.
+  final int? printedWindowDays;
+  final int? printedWarrantyAmount;
+  final String? printedWarrantyUnit;
+
+  /// What the app suggested for the receipt's window, and from where
+  /// (`ValueSource.name`).
+  final int? suggestedWindowDays;
+  final String suggestedWindowSource;
+
+  /// What the user kept for items with no printed date of their own.
+  final int? savedWindowDays;
+  final int? savedWarrantyAmount;
+  final String? savedWarrantyUnit;
+  const ReceiptFindingRow(
+      {required this.id,
+      required this.observedAt,
+      required this.store,
+      required this.parserVersion,
+      required this.itemCount,
+      required this.itemsWithPrice,
+      required this.itemsWithReturnBy,
+      required this.itemsWithWarranty,
+      required this.sellerCount,
+      required this.hasDate,
+      required this.hasOrderNumber,
+      required this.holiday,
+      this.printedWindowDays,
+      this.printedWarrantyAmount,
+      this.printedWarrantyUnit,
+      this.suggestedWindowDays,
+      required this.suggestedWindowSource,
+      this.savedWindowDays,
+      this.savedWarrantyAmount,
+      this.savedWarrantyUnit});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['observed_at'] = Variable<DateTime>(observedAt);
+    map['store'] = Variable<String>(store);
+    map['parser_version'] = Variable<int>(parserVersion);
+    map['item_count'] = Variable<int>(itemCount);
+    map['items_with_price'] = Variable<int>(itemsWithPrice);
+    map['items_with_return_by'] = Variable<int>(itemsWithReturnBy);
+    map['items_with_warranty'] = Variable<int>(itemsWithWarranty);
+    map['seller_count'] = Variable<int>(sellerCount);
+    map['has_date'] = Variable<bool>(hasDate);
+    map['has_order_number'] = Variable<bool>(hasOrderNumber);
+    map['holiday'] = Variable<bool>(holiday);
+    if (!nullToAbsent || printedWindowDays != null) {
+      map['printed_window_days'] = Variable<int>(printedWindowDays);
+    }
+    if (!nullToAbsent || printedWarrantyAmount != null) {
+      map['printed_warranty_amount'] = Variable<int>(printedWarrantyAmount);
+    }
+    if (!nullToAbsent || printedWarrantyUnit != null) {
+      map['printed_warranty_unit'] = Variable<String>(printedWarrantyUnit);
+    }
+    if (!nullToAbsent || suggestedWindowDays != null) {
+      map['suggested_window_days'] = Variable<int>(suggestedWindowDays);
+    }
+    map['suggested_window_source'] = Variable<String>(suggestedWindowSource);
+    if (!nullToAbsent || savedWindowDays != null) {
+      map['saved_window_days'] = Variable<int>(savedWindowDays);
+    }
+    if (!nullToAbsent || savedWarrantyAmount != null) {
+      map['saved_warranty_amount'] = Variable<int>(savedWarrantyAmount);
+    }
+    if (!nullToAbsent || savedWarrantyUnit != null) {
+      map['saved_warranty_unit'] = Variable<String>(savedWarrantyUnit);
+    }
+    return map;
+  }
+
+  ReceiptFindingsCompanion toCompanion(bool nullToAbsent) {
+    return ReceiptFindingsCompanion(
+      id: Value(id),
+      observedAt: Value(observedAt),
+      store: Value(store),
+      parserVersion: Value(parserVersion),
+      itemCount: Value(itemCount),
+      itemsWithPrice: Value(itemsWithPrice),
+      itemsWithReturnBy: Value(itemsWithReturnBy),
+      itemsWithWarranty: Value(itemsWithWarranty),
+      sellerCount: Value(sellerCount),
+      hasDate: Value(hasDate),
+      hasOrderNumber: Value(hasOrderNumber),
+      holiday: Value(holiday),
+      printedWindowDays: printedWindowDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(printedWindowDays),
+      printedWarrantyAmount: printedWarrantyAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(printedWarrantyAmount),
+      printedWarrantyUnit: printedWarrantyUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(printedWarrantyUnit),
+      suggestedWindowDays: suggestedWindowDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(suggestedWindowDays),
+      suggestedWindowSource: Value(suggestedWindowSource),
+      savedWindowDays: savedWindowDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(savedWindowDays),
+      savedWarrantyAmount: savedWarrantyAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(savedWarrantyAmount),
+      savedWarrantyUnit: savedWarrantyUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(savedWarrantyUnit),
+    );
+  }
+
+  factory ReceiptFindingRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReceiptFindingRow(
+      id: serializer.fromJson<int>(json['id']),
+      observedAt: serializer.fromJson<DateTime>(json['observedAt']),
+      store: serializer.fromJson<String>(json['store']),
+      parserVersion: serializer.fromJson<int>(json['parserVersion']),
+      itemCount: serializer.fromJson<int>(json['itemCount']),
+      itemsWithPrice: serializer.fromJson<int>(json['itemsWithPrice']),
+      itemsWithReturnBy: serializer.fromJson<int>(json['itemsWithReturnBy']),
+      itemsWithWarranty: serializer.fromJson<int>(json['itemsWithWarranty']),
+      sellerCount: serializer.fromJson<int>(json['sellerCount']),
+      hasDate: serializer.fromJson<bool>(json['hasDate']),
+      hasOrderNumber: serializer.fromJson<bool>(json['hasOrderNumber']),
+      holiday: serializer.fromJson<bool>(json['holiday']),
+      printedWindowDays: serializer.fromJson<int?>(json['printedWindowDays']),
+      printedWarrantyAmount:
+          serializer.fromJson<int?>(json['printedWarrantyAmount']),
+      printedWarrantyUnit:
+          serializer.fromJson<String?>(json['printedWarrantyUnit']),
+      suggestedWindowDays:
+          serializer.fromJson<int?>(json['suggestedWindowDays']),
+      suggestedWindowSource:
+          serializer.fromJson<String>(json['suggestedWindowSource']),
+      savedWindowDays: serializer.fromJson<int?>(json['savedWindowDays']),
+      savedWarrantyAmount:
+          serializer.fromJson<int?>(json['savedWarrantyAmount']),
+      savedWarrantyUnit:
+          serializer.fromJson<String?>(json['savedWarrantyUnit']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'observedAt': serializer.toJson<DateTime>(observedAt),
+      'store': serializer.toJson<String>(store),
+      'parserVersion': serializer.toJson<int>(parserVersion),
+      'itemCount': serializer.toJson<int>(itemCount),
+      'itemsWithPrice': serializer.toJson<int>(itemsWithPrice),
+      'itemsWithReturnBy': serializer.toJson<int>(itemsWithReturnBy),
+      'itemsWithWarranty': serializer.toJson<int>(itemsWithWarranty),
+      'sellerCount': serializer.toJson<int>(sellerCount),
+      'hasDate': serializer.toJson<bool>(hasDate),
+      'hasOrderNumber': serializer.toJson<bool>(hasOrderNumber),
+      'holiday': serializer.toJson<bool>(holiday),
+      'printedWindowDays': serializer.toJson<int?>(printedWindowDays),
+      'printedWarrantyAmount': serializer.toJson<int?>(printedWarrantyAmount),
+      'printedWarrantyUnit': serializer.toJson<String?>(printedWarrantyUnit),
+      'suggestedWindowDays': serializer.toJson<int?>(suggestedWindowDays),
+      'suggestedWindowSource': serializer.toJson<String>(suggestedWindowSource),
+      'savedWindowDays': serializer.toJson<int?>(savedWindowDays),
+      'savedWarrantyAmount': serializer.toJson<int?>(savedWarrantyAmount),
+      'savedWarrantyUnit': serializer.toJson<String?>(savedWarrantyUnit),
+    };
+  }
+
+  ReceiptFindingRow copyWith(
+          {int? id,
+          DateTime? observedAt,
+          String? store,
+          int? parserVersion,
+          int? itemCount,
+          int? itemsWithPrice,
+          int? itemsWithReturnBy,
+          int? itemsWithWarranty,
+          int? sellerCount,
+          bool? hasDate,
+          bool? hasOrderNumber,
+          bool? holiday,
+          Value<int?> printedWindowDays = const Value.absent(),
+          Value<int?> printedWarrantyAmount = const Value.absent(),
+          Value<String?> printedWarrantyUnit = const Value.absent(),
+          Value<int?> suggestedWindowDays = const Value.absent(),
+          String? suggestedWindowSource,
+          Value<int?> savedWindowDays = const Value.absent(),
+          Value<int?> savedWarrantyAmount = const Value.absent(),
+          Value<String?> savedWarrantyUnit = const Value.absent()}) =>
+      ReceiptFindingRow(
+        id: id ?? this.id,
+        observedAt: observedAt ?? this.observedAt,
+        store: store ?? this.store,
+        parserVersion: parserVersion ?? this.parserVersion,
+        itemCount: itemCount ?? this.itemCount,
+        itemsWithPrice: itemsWithPrice ?? this.itemsWithPrice,
+        itemsWithReturnBy: itemsWithReturnBy ?? this.itemsWithReturnBy,
+        itemsWithWarranty: itemsWithWarranty ?? this.itemsWithWarranty,
+        sellerCount: sellerCount ?? this.sellerCount,
+        hasDate: hasDate ?? this.hasDate,
+        hasOrderNumber: hasOrderNumber ?? this.hasOrderNumber,
+        holiday: holiday ?? this.holiday,
+        printedWindowDays: printedWindowDays.present
+            ? printedWindowDays.value
+            : this.printedWindowDays,
+        printedWarrantyAmount: printedWarrantyAmount.present
+            ? printedWarrantyAmount.value
+            : this.printedWarrantyAmount,
+        printedWarrantyUnit: printedWarrantyUnit.present
+            ? printedWarrantyUnit.value
+            : this.printedWarrantyUnit,
+        suggestedWindowDays: suggestedWindowDays.present
+            ? suggestedWindowDays.value
+            : this.suggestedWindowDays,
+        suggestedWindowSource:
+            suggestedWindowSource ?? this.suggestedWindowSource,
+        savedWindowDays: savedWindowDays.present
+            ? savedWindowDays.value
+            : this.savedWindowDays,
+        savedWarrantyAmount: savedWarrantyAmount.present
+            ? savedWarrantyAmount.value
+            : this.savedWarrantyAmount,
+        savedWarrantyUnit: savedWarrantyUnit.present
+            ? savedWarrantyUnit.value
+            : this.savedWarrantyUnit,
+      );
+  ReceiptFindingRow copyWithCompanion(ReceiptFindingsCompanion data) {
+    return ReceiptFindingRow(
+      id: data.id.present ? data.id.value : this.id,
+      observedAt:
+          data.observedAt.present ? data.observedAt.value : this.observedAt,
+      store: data.store.present ? data.store.value : this.store,
+      parserVersion: data.parserVersion.present
+          ? data.parserVersion.value
+          : this.parserVersion,
+      itemCount: data.itemCount.present ? data.itemCount.value : this.itemCount,
+      itemsWithPrice: data.itemsWithPrice.present
+          ? data.itemsWithPrice.value
+          : this.itemsWithPrice,
+      itemsWithReturnBy: data.itemsWithReturnBy.present
+          ? data.itemsWithReturnBy.value
+          : this.itemsWithReturnBy,
+      itemsWithWarranty: data.itemsWithWarranty.present
+          ? data.itemsWithWarranty.value
+          : this.itemsWithWarranty,
+      sellerCount:
+          data.sellerCount.present ? data.sellerCount.value : this.sellerCount,
+      hasDate: data.hasDate.present ? data.hasDate.value : this.hasDate,
+      hasOrderNumber: data.hasOrderNumber.present
+          ? data.hasOrderNumber.value
+          : this.hasOrderNumber,
+      holiday: data.holiday.present ? data.holiday.value : this.holiday,
+      printedWindowDays: data.printedWindowDays.present
+          ? data.printedWindowDays.value
+          : this.printedWindowDays,
+      printedWarrantyAmount: data.printedWarrantyAmount.present
+          ? data.printedWarrantyAmount.value
+          : this.printedWarrantyAmount,
+      printedWarrantyUnit: data.printedWarrantyUnit.present
+          ? data.printedWarrantyUnit.value
+          : this.printedWarrantyUnit,
+      suggestedWindowDays: data.suggestedWindowDays.present
+          ? data.suggestedWindowDays.value
+          : this.suggestedWindowDays,
+      suggestedWindowSource: data.suggestedWindowSource.present
+          ? data.suggestedWindowSource.value
+          : this.suggestedWindowSource,
+      savedWindowDays: data.savedWindowDays.present
+          ? data.savedWindowDays.value
+          : this.savedWindowDays,
+      savedWarrantyAmount: data.savedWarrantyAmount.present
+          ? data.savedWarrantyAmount.value
+          : this.savedWarrantyAmount,
+      savedWarrantyUnit: data.savedWarrantyUnit.present
+          ? data.savedWarrantyUnit.value
+          : this.savedWarrantyUnit,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptFindingRow(')
+          ..write('id: $id, ')
+          ..write('observedAt: $observedAt, ')
+          ..write('store: $store, ')
+          ..write('parserVersion: $parserVersion, ')
+          ..write('itemCount: $itemCount, ')
+          ..write('itemsWithPrice: $itemsWithPrice, ')
+          ..write('itemsWithReturnBy: $itemsWithReturnBy, ')
+          ..write('itemsWithWarranty: $itemsWithWarranty, ')
+          ..write('sellerCount: $sellerCount, ')
+          ..write('hasDate: $hasDate, ')
+          ..write('hasOrderNumber: $hasOrderNumber, ')
+          ..write('holiday: $holiday, ')
+          ..write('printedWindowDays: $printedWindowDays, ')
+          ..write('printedWarrantyAmount: $printedWarrantyAmount, ')
+          ..write('printedWarrantyUnit: $printedWarrantyUnit, ')
+          ..write('suggestedWindowDays: $suggestedWindowDays, ')
+          ..write('suggestedWindowSource: $suggestedWindowSource, ')
+          ..write('savedWindowDays: $savedWindowDays, ')
+          ..write('savedWarrantyAmount: $savedWarrantyAmount, ')
+          ..write('savedWarrantyUnit: $savedWarrantyUnit')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      observedAt,
+      store,
+      parserVersion,
+      itemCount,
+      itemsWithPrice,
+      itemsWithReturnBy,
+      itemsWithWarranty,
+      sellerCount,
+      hasDate,
+      hasOrderNumber,
+      holiday,
+      printedWindowDays,
+      printedWarrantyAmount,
+      printedWarrantyUnit,
+      suggestedWindowDays,
+      suggestedWindowSource,
+      savedWindowDays,
+      savedWarrantyAmount,
+      savedWarrantyUnit);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReceiptFindingRow &&
+          other.id == this.id &&
+          other.observedAt == this.observedAt &&
+          other.store == this.store &&
+          other.parserVersion == this.parserVersion &&
+          other.itemCount == this.itemCount &&
+          other.itemsWithPrice == this.itemsWithPrice &&
+          other.itemsWithReturnBy == this.itemsWithReturnBy &&
+          other.itemsWithWarranty == this.itemsWithWarranty &&
+          other.sellerCount == this.sellerCount &&
+          other.hasDate == this.hasDate &&
+          other.hasOrderNumber == this.hasOrderNumber &&
+          other.holiday == this.holiday &&
+          other.printedWindowDays == this.printedWindowDays &&
+          other.printedWarrantyAmount == this.printedWarrantyAmount &&
+          other.printedWarrantyUnit == this.printedWarrantyUnit &&
+          other.suggestedWindowDays == this.suggestedWindowDays &&
+          other.suggestedWindowSource == this.suggestedWindowSource &&
+          other.savedWindowDays == this.savedWindowDays &&
+          other.savedWarrantyAmount == this.savedWarrantyAmount &&
+          other.savedWarrantyUnit == this.savedWarrantyUnit);
+}
+
+class ReceiptFindingsCompanion extends UpdateCompanion<ReceiptFindingRow> {
+  final Value<int> id;
+  final Value<DateTime> observedAt;
+  final Value<String> store;
+  final Value<int> parserVersion;
+  final Value<int> itemCount;
+  final Value<int> itemsWithPrice;
+  final Value<int> itemsWithReturnBy;
+  final Value<int> itemsWithWarranty;
+  final Value<int> sellerCount;
+  final Value<bool> hasDate;
+  final Value<bool> hasOrderNumber;
+  final Value<bool> holiday;
+  final Value<int?> printedWindowDays;
+  final Value<int?> printedWarrantyAmount;
+  final Value<String?> printedWarrantyUnit;
+  final Value<int?> suggestedWindowDays;
+  final Value<String> suggestedWindowSource;
+  final Value<int?> savedWindowDays;
+  final Value<int?> savedWarrantyAmount;
+  final Value<String?> savedWarrantyUnit;
+  const ReceiptFindingsCompanion({
+    this.id = const Value.absent(),
+    this.observedAt = const Value.absent(),
+    this.store = const Value.absent(),
+    this.parserVersion = const Value.absent(),
+    this.itemCount = const Value.absent(),
+    this.itemsWithPrice = const Value.absent(),
+    this.itemsWithReturnBy = const Value.absent(),
+    this.itemsWithWarranty = const Value.absent(),
+    this.sellerCount = const Value.absent(),
+    this.hasDate = const Value.absent(),
+    this.hasOrderNumber = const Value.absent(),
+    this.holiday = const Value.absent(),
+    this.printedWindowDays = const Value.absent(),
+    this.printedWarrantyAmount = const Value.absent(),
+    this.printedWarrantyUnit = const Value.absent(),
+    this.suggestedWindowDays = const Value.absent(),
+    this.suggestedWindowSource = const Value.absent(),
+    this.savedWindowDays = const Value.absent(),
+    this.savedWarrantyAmount = const Value.absent(),
+    this.savedWarrantyUnit = const Value.absent(),
+  });
+  ReceiptFindingsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime observedAt,
+    this.store = const Value.absent(),
+    required int parserVersion,
+    required int itemCount,
+    required int itemsWithPrice,
+    required int itemsWithReturnBy,
+    required int itemsWithWarranty,
+    required int sellerCount,
+    required bool hasDate,
+    required bool hasOrderNumber,
+    required bool holiday,
+    this.printedWindowDays = const Value.absent(),
+    this.printedWarrantyAmount = const Value.absent(),
+    this.printedWarrantyUnit = const Value.absent(),
+    this.suggestedWindowDays = const Value.absent(),
+    required String suggestedWindowSource,
+    this.savedWindowDays = const Value.absent(),
+    this.savedWarrantyAmount = const Value.absent(),
+    this.savedWarrantyUnit = const Value.absent(),
+  })  : observedAt = Value(observedAt),
+        parserVersion = Value(parserVersion),
+        itemCount = Value(itemCount),
+        itemsWithPrice = Value(itemsWithPrice),
+        itemsWithReturnBy = Value(itemsWithReturnBy),
+        itemsWithWarranty = Value(itemsWithWarranty),
+        sellerCount = Value(sellerCount),
+        hasDate = Value(hasDate),
+        hasOrderNumber = Value(hasOrderNumber),
+        holiday = Value(holiday),
+        suggestedWindowSource = Value(suggestedWindowSource);
+  static Insertable<ReceiptFindingRow> custom({
+    Expression<int>? id,
+    Expression<DateTime>? observedAt,
+    Expression<String>? store,
+    Expression<int>? parserVersion,
+    Expression<int>? itemCount,
+    Expression<int>? itemsWithPrice,
+    Expression<int>? itemsWithReturnBy,
+    Expression<int>? itemsWithWarranty,
+    Expression<int>? sellerCount,
+    Expression<bool>? hasDate,
+    Expression<bool>? hasOrderNumber,
+    Expression<bool>? holiday,
+    Expression<int>? printedWindowDays,
+    Expression<int>? printedWarrantyAmount,
+    Expression<String>? printedWarrantyUnit,
+    Expression<int>? suggestedWindowDays,
+    Expression<String>? suggestedWindowSource,
+    Expression<int>? savedWindowDays,
+    Expression<int>? savedWarrantyAmount,
+    Expression<String>? savedWarrantyUnit,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (observedAt != null) 'observed_at': observedAt,
+      if (store != null) 'store': store,
+      if (parserVersion != null) 'parser_version': parserVersion,
+      if (itemCount != null) 'item_count': itemCount,
+      if (itemsWithPrice != null) 'items_with_price': itemsWithPrice,
+      if (itemsWithReturnBy != null) 'items_with_return_by': itemsWithReturnBy,
+      if (itemsWithWarranty != null) 'items_with_warranty': itemsWithWarranty,
+      if (sellerCount != null) 'seller_count': sellerCount,
+      if (hasDate != null) 'has_date': hasDate,
+      if (hasOrderNumber != null) 'has_order_number': hasOrderNumber,
+      if (holiday != null) 'holiday': holiday,
+      if (printedWindowDays != null) 'printed_window_days': printedWindowDays,
+      if (printedWarrantyAmount != null)
+        'printed_warranty_amount': printedWarrantyAmount,
+      if (printedWarrantyUnit != null)
+        'printed_warranty_unit': printedWarrantyUnit,
+      if (suggestedWindowDays != null)
+        'suggested_window_days': suggestedWindowDays,
+      if (suggestedWindowSource != null)
+        'suggested_window_source': suggestedWindowSource,
+      if (savedWindowDays != null) 'saved_window_days': savedWindowDays,
+      if (savedWarrantyAmount != null)
+        'saved_warranty_amount': savedWarrantyAmount,
+      if (savedWarrantyUnit != null) 'saved_warranty_unit': savedWarrantyUnit,
+    });
+  }
+
+  ReceiptFindingsCompanion copyWith(
+      {Value<int>? id,
+      Value<DateTime>? observedAt,
+      Value<String>? store,
+      Value<int>? parserVersion,
+      Value<int>? itemCount,
+      Value<int>? itemsWithPrice,
+      Value<int>? itemsWithReturnBy,
+      Value<int>? itemsWithWarranty,
+      Value<int>? sellerCount,
+      Value<bool>? hasDate,
+      Value<bool>? hasOrderNumber,
+      Value<bool>? holiday,
+      Value<int?>? printedWindowDays,
+      Value<int?>? printedWarrantyAmount,
+      Value<String?>? printedWarrantyUnit,
+      Value<int?>? suggestedWindowDays,
+      Value<String>? suggestedWindowSource,
+      Value<int?>? savedWindowDays,
+      Value<int?>? savedWarrantyAmount,
+      Value<String?>? savedWarrantyUnit}) {
+    return ReceiptFindingsCompanion(
+      id: id ?? this.id,
+      observedAt: observedAt ?? this.observedAt,
+      store: store ?? this.store,
+      parserVersion: parserVersion ?? this.parserVersion,
+      itemCount: itemCount ?? this.itemCount,
+      itemsWithPrice: itemsWithPrice ?? this.itemsWithPrice,
+      itemsWithReturnBy: itemsWithReturnBy ?? this.itemsWithReturnBy,
+      itemsWithWarranty: itemsWithWarranty ?? this.itemsWithWarranty,
+      sellerCount: sellerCount ?? this.sellerCount,
+      hasDate: hasDate ?? this.hasDate,
+      hasOrderNumber: hasOrderNumber ?? this.hasOrderNumber,
+      holiday: holiday ?? this.holiday,
+      printedWindowDays: printedWindowDays ?? this.printedWindowDays,
+      printedWarrantyAmount:
+          printedWarrantyAmount ?? this.printedWarrantyAmount,
+      printedWarrantyUnit: printedWarrantyUnit ?? this.printedWarrantyUnit,
+      suggestedWindowDays: suggestedWindowDays ?? this.suggestedWindowDays,
+      suggestedWindowSource:
+          suggestedWindowSource ?? this.suggestedWindowSource,
+      savedWindowDays: savedWindowDays ?? this.savedWindowDays,
+      savedWarrantyAmount: savedWarrantyAmount ?? this.savedWarrantyAmount,
+      savedWarrantyUnit: savedWarrantyUnit ?? this.savedWarrantyUnit,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (observedAt.present) {
+      map['observed_at'] = Variable<DateTime>(observedAt.value);
+    }
+    if (store.present) {
+      map['store'] = Variable<String>(store.value);
+    }
+    if (parserVersion.present) {
+      map['parser_version'] = Variable<int>(parserVersion.value);
+    }
+    if (itemCount.present) {
+      map['item_count'] = Variable<int>(itemCount.value);
+    }
+    if (itemsWithPrice.present) {
+      map['items_with_price'] = Variable<int>(itemsWithPrice.value);
+    }
+    if (itemsWithReturnBy.present) {
+      map['items_with_return_by'] = Variable<int>(itemsWithReturnBy.value);
+    }
+    if (itemsWithWarranty.present) {
+      map['items_with_warranty'] = Variable<int>(itemsWithWarranty.value);
+    }
+    if (sellerCount.present) {
+      map['seller_count'] = Variable<int>(sellerCount.value);
+    }
+    if (hasDate.present) {
+      map['has_date'] = Variable<bool>(hasDate.value);
+    }
+    if (hasOrderNumber.present) {
+      map['has_order_number'] = Variable<bool>(hasOrderNumber.value);
+    }
+    if (holiday.present) {
+      map['holiday'] = Variable<bool>(holiday.value);
+    }
+    if (printedWindowDays.present) {
+      map['printed_window_days'] = Variable<int>(printedWindowDays.value);
+    }
+    if (printedWarrantyAmount.present) {
+      map['printed_warranty_amount'] =
+          Variable<int>(printedWarrantyAmount.value);
+    }
+    if (printedWarrantyUnit.present) {
+      map['printed_warranty_unit'] =
+          Variable<String>(printedWarrantyUnit.value);
+    }
+    if (suggestedWindowDays.present) {
+      map['suggested_window_days'] = Variable<int>(suggestedWindowDays.value);
+    }
+    if (suggestedWindowSource.present) {
+      map['suggested_window_source'] =
+          Variable<String>(suggestedWindowSource.value);
+    }
+    if (savedWindowDays.present) {
+      map['saved_window_days'] = Variable<int>(savedWindowDays.value);
+    }
+    if (savedWarrantyAmount.present) {
+      map['saved_warranty_amount'] = Variable<int>(savedWarrantyAmount.value);
+    }
+    if (savedWarrantyUnit.present) {
+      map['saved_warranty_unit'] = Variable<String>(savedWarrantyUnit.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptFindingsCompanion(')
+          ..write('id: $id, ')
+          ..write('observedAt: $observedAt, ')
+          ..write('store: $store, ')
+          ..write('parserVersion: $parserVersion, ')
+          ..write('itemCount: $itemCount, ')
+          ..write('itemsWithPrice: $itemsWithPrice, ')
+          ..write('itemsWithReturnBy: $itemsWithReturnBy, ')
+          ..write('itemsWithWarranty: $itemsWithWarranty, ')
+          ..write('sellerCount: $sellerCount, ')
+          ..write('hasDate: $hasDate, ')
+          ..write('hasOrderNumber: $hasOrderNumber, ')
+          ..write('holiday: $holiday, ')
+          ..write('printedWindowDays: $printedWindowDays, ')
+          ..write('printedWarrantyAmount: $printedWarrantyAmount, ')
+          ..write('printedWarrantyUnit: $printedWarrantyUnit, ')
+          ..write('suggestedWindowDays: $suggestedWindowDays, ')
+          ..write('suggestedWindowSource: $suggestedWindowSource, ')
+          ..write('savedWindowDays: $savedWindowDays, ')
+          ..write('savedWarrantyAmount: $savedWarrantyAmount, ')
+          ..write('savedWarrantyUnit: $savedWarrantyUnit')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SuggestionDismissalsTable extends SuggestionDismissals
+    with TableInfo<$SuggestionDismissalsTable, SuggestionDismissalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SuggestionDismissalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _storeKeyMeta =
+      const VerificationMeta('storeKey');
+  @override
+  late final GeneratedColumn<String> storeKey = GeneratedColumn<String>(
+      'store_key', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _fieldMeta = const VerificationMeta('field');
+  @override
+  late final GeneratedColumn<String> field = GeneratedColumn<String>(
+      'field', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+      'value', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [storeKey, field, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'suggestion_dismissals';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<SuggestionDismissalRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('store_key')) {
+      context.handle(_storeKeyMeta,
+          storeKey.isAcceptableOrUnknown(data['store_key']!, _storeKeyMeta));
+    } else if (isInserting) {
+      context.missing(_storeKeyMeta);
+    }
+    if (data.containsKey('field')) {
+      context.handle(
+          _fieldMeta, field.isAcceptableOrUnknown(data['field']!, _fieldMeta));
+    } else if (isInserting) {
+      context.missing(_fieldMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+          _valueMeta, value.isAcceptableOrUnknown(data['value']!, _valueMeta));
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {storeKey, field, value};
+  @override
+  SuggestionDismissalRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SuggestionDismissalRow(
+      storeKey: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}store_key'])!,
+      field: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}field'])!,
+      value: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}value'])!,
+    );
+  }
+
+  @override
+  $SuggestionDismissalsTable createAlias(String alias) {
+    return $SuggestionDismissalsTable(attachedDatabase, alias);
+  }
+}
+
+class SuggestionDismissalRow extends DataClass
+    implements Insertable<SuggestionDismissalRow> {
+  final String storeKey;
+
+  /// `window` or `warranty`.
+  final String field;
+
+  /// The suggested value as stored: days, or "<amount> <unit>".
+  final String value;
+  const SuggestionDismissalRow(
+      {required this.storeKey, required this.field, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['store_key'] = Variable<String>(storeKey);
+    map['field'] = Variable<String>(field);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  SuggestionDismissalsCompanion toCompanion(bool nullToAbsent) {
+    return SuggestionDismissalsCompanion(
+      storeKey: Value(storeKey),
+      field: Value(field),
+      value: Value(value),
+    );
+  }
+
+  factory SuggestionDismissalRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SuggestionDismissalRow(
+      storeKey: serializer.fromJson<String>(json['storeKey']),
+      field: serializer.fromJson<String>(json['field']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'storeKey': serializer.toJson<String>(storeKey),
+      'field': serializer.toJson<String>(field),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  SuggestionDismissalRow copyWith(
+          {String? storeKey, String? field, String? value}) =>
+      SuggestionDismissalRow(
+        storeKey: storeKey ?? this.storeKey,
+        field: field ?? this.field,
+        value: value ?? this.value,
+      );
+  SuggestionDismissalRow copyWithCompanion(SuggestionDismissalsCompanion data) {
+    return SuggestionDismissalRow(
+      storeKey: data.storeKey.present ? data.storeKey.value : this.storeKey,
+      field: data.field.present ? data.field.value : this.field,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuggestionDismissalRow(')
+          ..write('storeKey: $storeKey, ')
+          ..write('field: $field, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(storeKey, field, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SuggestionDismissalRow &&
+          other.storeKey == this.storeKey &&
+          other.field == this.field &&
+          other.value == this.value);
+}
+
+class SuggestionDismissalsCompanion
+    extends UpdateCompanion<SuggestionDismissalRow> {
+  final Value<String> storeKey;
+  final Value<String> field;
+  final Value<String> value;
+  final Value<int> rowid;
+  const SuggestionDismissalsCompanion({
+    this.storeKey = const Value.absent(),
+    this.field = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SuggestionDismissalsCompanion.insert({
+    required String storeKey,
+    required String field,
+    required String value,
+    this.rowid = const Value.absent(),
+  })  : storeKey = Value(storeKey),
+        field = Value(field),
+        value = Value(value);
+  static Insertable<SuggestionDismissalRow> custom({
+    Expression<String>? storeKey,
+    Expression<String>? field,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (storeKey != null) 'store_key': storeKey,
+      if (field != null) 'field': field,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SuggestionDismissalsCompanion copyWith(
+      {Value<String>? storeKey,
+      Value<String>? field,
+      Value<String>? value,
+      Value<int>? rowid}) {
+    return SuggestionDismissalsCompanion(
+      storeKey: storeKey ?? this.storeKey,
+      field: field ?? this.field,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (storeKey.present) {
+      map['store_key'] = Variable<String>(storeKey.value);
+    }
+    if (field.present) {
+      map['field'] = Variable<String>(field.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuggestionDismissalsCompanion(')
+          ..write('storeKey: $storeKey, ')
+          ..write('field: $field, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4816,6 +6063,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TodoItemsTable todoItems = $TodoItemsTable(this);
   late final $PurchasesTable purchases = $PurchasesTable(this);
   late final $StorePoliciesTable storePolicies = $StorePoliciesTable(this);
+  late final $ReceiptFindingsTable receiptFindings =
+      $ReceiptFindingsTable(this);
+  late final $SuggestionDismissalsTable suggestionDismissals =
+      $SuggestionDismissalsTable(this);
   late final Index idxTasksDayPlanId = Index('idx_tasks_day_plan_id',
       'CREATE INDEX idx_tasks_day_plan_id ON tasks (day_plan_id)');
   late final Index idxDayPlansWeekKey = Index('idx_day_plans_week_key',
@@ -4833,6 +6084,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final PurchaseDao purchaseDao = PurchaseDao(this as AppDatabase);
   late final StorePolicyDao storePolicyDao =
       StorePolicyDao(this as AppDatabase);
+  late final ReceiptFindingDao receiptFindingDao =
+      ReceiptFindingDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4847,6 +6100,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         todoItems,
         purchases,
         storePolicies,
+        receiptFindings,
+        suggestionDismissals,
         idxTasksDayPlanId,
         idxDayPlansWeekKey,
         idxDayPlansDate,
@@ -7660,6 +8915,573 @@ typedef $$StorePoliciesTableProcessedTableManager = ProcessedTableManager<
     ),
     StorePolicyRow,
     PrefetchHooks Function()>;
+typedef $$ReceiptFindingsTableCreateCompanionBuilder = ReceiptFindingsCompanion
+    Function({
+  Value<int> id,
+  required DateTime observedAt,
+  Value<String> store,
+  required int parserVersion,
+  required int itemCount,
+  required int itemsWithPrice,
+  required int itemsWithReturnBy,
+  required int itemsWithWarranty,
+  required int sellerCount,
+  required bool hasDate,
+  required bool hasOrderNumber,
+  required bool holiday,
+  Value<int?> printedWindowDays,
+  Value<int?> printedWarrantyAmount,
+  Value<String?> printedWarrantyUnit,
+  Value<int?> suggestedWindowDays,
+  required String suggestedWindowSource,
+  Value<int?> savedWindowDays,
+  Value<int?> savedWarrantyAmount,
+  Value<String?> savedWarrantyUnit,
+});
+typedef $$ReceiptFindingsTableUpdateCompanionBuilder = ReceiptFindingsCompanion
+    Function({
+  Value<int> id,
+  Value<DateTime> observedAt,
+  Value<String> store,
+  Value<int> parserVersion,
+  Value<int> itemCount,
+  Value<int> itemsWithPrice,
+  Value<int> itemsWithReturnBy,
+  Value<int> itemsWithWarranty,
+  Value<int> sellerCount,
+  Value<bool> hasDate,
+  Value<bool> hasOrderNumber,
+  Value<bool> holiday,
+  Value<int?> printedWindowDays,
+  Value<int?> printedWarrantyAmount,
+  Value<String?> printedWarrantyUnit,
+  Value<int?> suggestedWindowDays,
+  Value<String> suggestedWindowSource,
+  Value<int?> savedWindowDays,
+  Value<int?> savedWarrantyAmount,
+  Value<String?> savedWarrantyUnit,
+});
+
+class $$ReceiptFindingsTableFilterComposer
+    extends Composer<_$AppDatabase, $ReceiptFindingsTable> {
+  $$ReceiptFindingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get observedAt => $composableBuilder(
+      column: $table.observedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get store => $composableBuilder(
+      column: $table.store, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get parserVersion => $composableBuilder(
+      column: $table.parserVersion, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get itemCount => $composableBuilder(
+      column: $table.itemCount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get itemsWithPrice => $composableBuilder(
+      column: $table.itemsWithPrice,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get itemsWithReturnBy => $composableBuilder(
+      column: $table.itemsWithReturnBy,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get itemsWithWarranty => $composableBuilder(
+      column: $table.itemsWithWarranty,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sellerCount => $composableBuilder(
+      column: $table.sellerCount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get hasDate => $composableBuilder(
+      column: $table.hasDate, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get hasOrderNumber => $composableBuilder(
+      column: $table.hasOrderNumber,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get holiday => $composableBuilder(
+      column: $table.holiday, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get printedWindowDays => $composableBuilder(
+      column: $table.printedWindowDays,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get printedWarrantyAmount => $composableBuilder(
+      column: $table.printedWarrantyAmount,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get printedWarrantyUnit => $composableBuilder(
+      column: $table.printedWarrantyUnit,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get suggestedWindowDays => $composableBuilder(
+      column: $table.suggestedWindowDays,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get suggestedWindowSource => $composableBuilder(
+      column: $table.suggestedWindowSource,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get savedWindowDays => $composableBuilder(
+      column: $table.savedWindowDays,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get savedWarrantyAmount => $composableBuilder(
+      column: $table.savedWarrantyAmount,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get savedWarrantyUnit => $composableBuilder(
+      column: $table.savedWarrantyUnit,
+      builder: (column) => ColumnFilters(column));
+}
+
+class $$ReceiptFindingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReceiptFindingsTable> {
+  $$ReceiptFindingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get observedAt => $composableBuilder(
+      column: $table.observedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get store => $composableBuilder(
+      column: $table.store, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get parserVersion => $composableBuilder(
+      column: $table.parserVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get itemCount => $composableBuilder(
+      column: $table.itemCount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get itemsWithPrice => $composableBuilder(
+      column: $table.itemsWithPrice,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get itemsWithReturnBy => $composableBuilder(
+      column: $table.itemsWithReturnBy,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get itemsWithWarranty => $composableBuilder(
+      column: $table.itemsWithWarranty,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sellerCount => $composableBuilder(
+      column: $table.sellerCount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get hasDate => $composableBuilder(
+      column: $table.hasDate, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get hasOrderNumber => $composableBuilder(
+      column: $table.hasOrderNumber,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get holiday => $composableBuilder(
+      column: $table.holiday, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get printedWindowDays => $composableBuilder(
+      column: $table.printedWindowDays,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get printedWarrantyAmount => $composableBuilder(
+      column: $table.printedWarrantyAmount,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get printedWarrantyUnit => $composableBuilder(
+      column: $table.printedWarrantyUnit,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get suggestedWindowDays => $composableBuilder(
+      column: $table.suggestedWindowDays,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get suggestedWindowSource => $composableBuilder(
+      column: $table.suggestedWindowSource,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get savedWindowDays => $composableBuilder(
+      column: $table.savedWindowDays,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get savedWarrantyAmount => $composableBuilder(
+      column: $table.savedWarrantyAmount,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get savedWarrantyUnit => $composableBuilder(
+      column: $table.savedWarrantyUnit,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $$ReceiptFindingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReceiptFindingsTable> {
+  $$ReceiptFindingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get observedAt => $composableBuilder(
+      column: $table.observedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => column);
+
+  GeneratedColumn<int> get parserVersion => $composableBuilder(
+      column: $table.parserVersion, builder: (column) => column);
+
+  GeneratedColumn<int> get itemCount =>
+      $composableBuilder(column: $table.itemCount, builder: (column) => column);
+
+  GeneratedColumn<int> get itemsWithPrice => $composableBuilder(
+      column: $table.itemsWithPrice, builder: (column) => column);
+
+  GeneratedColumn<int> get itemsWithReturnBy => $composableBuilder(
+      column: $table.itemsWithReturnBy, builder: (column) => column);
+
+  GeneratedColumn<int> get itemsWithWarranty => $composableBuilder(
+      column: $table.itemsWithWarranty, builder: (column) => column);
+
+  GeneratedColumn<int> get sellerCount => $composableBuilder(
+      column: $table.sellerCount, builder: (column) => column);
+
+  GeneratedColumn<bool> get hasDate =>
+      $composableBuilder(column: $table.hasDate, builder: (column) => column);
+
+  GeneratedColumn<bool> get hasOrderNumber => $composableBuilder(
+      column: $table.hasOrderNumber, builder: (column) => column);
+
+  GeneratedColumn<bool> get holiday =>
+      $composableBuilder(column: $table.holiday, builder: (column) => column);
+
+  GeneratedColumn<int> get printedWindowDays => $composableBuilder(
+      column: $table.printedWindowDays, builder: (column) => column);
+
+  GeneratedColumn<int> get printedWarrantyAmount => $composableBuilder(
+      column: $table.printedWarrantyAmount, builder: (column) => column);
+
+  GeneratedColumn<String> get printedWarrantyUnit => $composableBuilder(
+      column: $table.printedWarrantyUnit, builder: (column) => column);
+
+  GeneratedColumn<int> get suggestedWindowDays => $composableBuilder(
+      column: $table.suggestedWindowDays, builder: (column) => column);
+
+  GeneratedColumn<String> get suggestedWindowSource => $composableBuilder(
+      column: $table.suggestedWindowSource, builder: (column) => column);
+
+  GeneratedColumn<int> get savedWindowDays => $composableBuilder(
+      column: $table.savedWindowDays, builder: (column) => column);
+
+  GeneratedColumn<int> get savedWarrantyAmount => $composableBuilder(
+      column: $table.savedWarrantyAmount, builder: (column) => column);
+
+  GeneratedColumn<String> get savedWarrantyUnit => $composableBuilder(
+      column: $table.savedWarrantyUnit, builder: (column) => column);
+}
+
+class $$ReceiptFindingsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $ReceiptFindingsTable,
+    ReceiptFindingRow,
+    $$ReceiptFindingsTableFilterComposer,
+    $$ReceiptFindingsTableOrderingComposer,
+    $$ReceiptFindingsTableAnnotationComposer,
+    $$ReceiptFindingsTableCreateCompanionBuilder,
+    $$ReceiptFindingsTableUpdateCompanionBuilder,
+    (
+      ReceiptFindingRow,
+      BaseReferences<_$AppDatabase, $ReceiptFindingsTable, ReceiptFindingRow>
+    ),
+    ReceiptFindingRow,
+    PrefetchHooks Function()> {
+  $$ReceiptFindingsTableTableManager(
+      _$AppDatabase db, $ReceiptFindingsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReceiptFindingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReceiptFindingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReceiptFindingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<DateTime> observedAt = const Value.absent(),
+            Value<String> store = const Value.absent(),
+            Value<int> parserVersion = const Value.absent(),
+            Value<int> itemCount = const Value.absent(),
+            Value<int> itemsWithPrice = const Value.absent(),
+            Value<int> itemsWithReturnBy = const Value.absent(),
+            Value<int> itemsWithWarranty = const Value.absent(),
+            Value<int> sellerCount = const Value.absent(),
+            Value<bool> hasDate = const Value.absent(),
+            Value<bool> hasOrderNumber = const Value.absent(),
+            Value<bool> holiday = const Value.absent(),
+            Value<int?> printedWindowDays = const Value.absent(),
+            Value<int?> printedWarrantyAmount = const Value.absent(),
+            Value<String?> printedWarrantyUnit = const Value.absent(),
+            Value<int?> suggestedWindowDays = const Value.absent(),
+            Value<String> suggestedWindowSource = const Value.absent(),
+            Value<int?> savedWindowDays = const Value.absent(),
+            Value<int?> savedWarrantyAmount = const Value.absent(),
+            Value<String?> savedWarrantyUnit = const Value.absent(),
+          }) =>
+              ReceiptFindingsCompanion(
+            id: id,
+            observedAt: observedAt,
+            store: store,
+            parserVersion: parserVersion,
+            itemCount: itemCount,
+            itemsWithPrice: itemsWithPrice,
+            itemsWithReturnBy: itemsWithReturnBy,
+            itemsWithWarranty: itemsWithWarranty,
+            sellerCount: sellerCount,
+            hasDate: hasDate,
+            hasOrderNumber: hasOrderNumber,
+            holiday: holiday,
+            printedWindowDays: printedWindowDays,
+            printedWarrantyAmount: printedWarrantyAmount,
+            printedWarrantyUnit: printedWarrantyUnit,
+            suggestedWindowDays: suggestedWindowDays,
+            suggestedWindowSource: suggestedWindowSource,
+            savedWindowDays: savedWindowDays,
+            savedWarrantyAmount: savedWarrantyAmount,
+            savedWarrantyUnit: savedWarrantyUnit,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required DateTime observedAt,
+            Value<String> store = const Value.absent(),
+            required int parserVersion,
+            required int itemCount,
+            required int itemsWithPrice,
+            required int itemsWithReturnBy,
+            required int itemsWithWarranty,
+            required int sellerCount,
+            required bool hasDate,
+            required bool hasOrderNumber,
+            required bool holiday,
+            Value<int?> printedWindowDays = const Value.absent(),
+            Value<int?> printedWarrantyAmount = const Value.absent(),
+            Value<String?> printedWarrantyUnit = const Value.absent(),
+            Value<int?> suggestedWindowDays = const Value.absent(),
+            required String suggestedWindowSource,
+            Value<int?> savedWindowDays = const Value.absent(),
+            Value<int?> savedWarrantyAmount = const Value.absent(),
+            Value<String?> savedWarrantyUnit = const Value.absent(),
+          }) =>
+              ReceiptFindingsCompanion.insert(
+            id: id,
+            observedAt: observedAt,
+            store: store,
+            parserVersion: parserVersion,
+            itemCount: itemCount,
+            itemsWithPrice: itemsWithPrice,
+            itemsWithReturnBy: itemsWithReturnBy,
+            itemsWithWarranty: itemsWithWarranty,
+            sellerCount: sellerCount,
+            hasDate: hasDate,
+            hasOrderNumber: hasOrderNumber,
+            holiday: holiday,
+            printedWindowDays: printedWindowDays,
+            printedWarrantyAmount: printedWarrantyAmount,
+            printedWarrantyUnit: printedWarrantyUnit,
+            suggestedWindowDays: suggestedWindowDays,
+            suggestedWindowSource: suggestedWindowSource,
+            savedWindowDays: savedWindowDays,
+            savedWarrantyAmount: savedWarrantyAmount,
+            savedWarrantyUnit: savedWarrantyUnit,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$ReceiptFindingsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $ReceiptFindingsTable,
+    ReceiptFindingRow,
+    $$ReceiptFindingsTableFilterComposer,
+    $$ReceiptFindingsTableOrderingComposer,
+    $$ReceiptFindingsTableAnnotationComposer,
+    $$ReceiptFindingsTableCreateCompanionBuilder,
+    $$ReceiptFindingsTableUpdateCompanionBuilder,
+    (
+      ReceiptFindingRow,
+      BaseReferences<_$AppDatabase, $ReceiptFindingsTable, ReceiptFindingRow>
+    ),
+    ReceiptFindingRow,
+    PrefetchHooks Function()>;
+typedef $$SuggestionDismissalsTableCreateCompanionBuilder
+    = SuggestionDismissalsCompanion Function({
+  required String storeKey,
+  required String field,
+  required String value,
+  Value<int> rowid,
+});
+typedef $$SuggestionDismissalsTableUpdateCompanionBuilder
+    = SuggestionDismissalsCompanion Function({
+  Value<String> storeKey,
+  Value<String> field,
+  Value<String> value,
+  Value<int> rowid,
+});
+
+class $$SuggestionDismissalsTableFilterComposer
+    extends Composer<_$AppDatabase, $SuggestionDismissalsTable> {
+  $$SuggestionDismissalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get storeKey => $composableBuilder(
+      column: $table.storeKey, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get field => $composableBuilder(
+      column: $table.field, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get value => $composableBuilder(
+      column: $table.value, builder: (column) => ColumnFilters(column));
+}
+
+class $$SuggestionDismissalsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SuggestionDismissalsTable> {
+  $$SuggestionDismissalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get storeKey => $composableBuilder(
+      column: $table.storeKey, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get field => $composableBuilder(
+      column: $table.field, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get value => $composableBuilder(
+      column: $table.value, builder: (column) => ColumnOrderings(column));
+}
+
+class $$SuggestionDismissalsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SuggestionDismissalsTable> {
+  $$SuggestionDismissalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get storeKey =>
+      $composableBuilder(column: $table.storeKey, builder: (column) => column);
+
+  GeneratedColumn<String> get field =>
+      $composableBuilder(column: $table.field, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$SuggestionDismissalsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $SuggestionDismissalsTable,
+    SuggestionDismissalRow,
+    $$SuggestionDismissalsTableFilterComposer,
+    $$SuggestionDismissalsTableOrderingComposer,
+    $$SuggestionDismissalsTableAnnotationComposer,
+    $$SuggestionDismissalsTableCreateCompanionBuilder,
+    $$SuggestionDismissalsTableUpdateCompanionBuilder,
+    (
+      SuggestionDismissalRow,
+      BaseReferences<_$AppDatabase, $SuggestionDismissalsTable,
+          SuggestionDismissalRow>
+    ),
+    SuggestionDismissalRow,
+    PrefetchHooks Function()> {
+  $$SuggestionDismissalsTableTableManager(
+      _$AppDatabase db, $SuggestionDismissalsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SuggestionDismissalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SuggestionDismissalsTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SuggestionDismissalsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> storeKey = const Value.absent(),
+            Value<String> field = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SuggestionDismissalsCompanion(
+            storeKey: storeKey,
+            field: field,
+            value: value,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String storeKey,
+            required String field,
+            required String value,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SuggestionDismissalsCompanion.insert(
+            storeKey: storeKey,
+            field: field,
+            value: value,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$SuggestionDismissalsTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $SuggestionDismissalsTable,
+        SuggestionDismissalRow,
+        $$SuggestionDismissalsTableFilterComposer,
+        $$SuggestionDismissalsTableOrderingComposer,
+        $$SuggestionDismissalsTableAnnotationComposer,
+        $$SuggestionDismissalsTableCreateCompanionBuilder,
+        $$SuggestionDismissalsTableUpdateCompanionBuilder,
+        (
+          SuggestionDismissalRow,
+          BaseReferences<_$AppDatabase, $SuggestionDismissalsTable,
+              SuggestionDismissalRow>
+        ),
+        SuggestionDismissalRow,
+        PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7682,4 +9504,8 @@ class $AppDatabaseManager {
       $$PurchasesTableTableManager(_db, _db.purchases);
   $$StorePoliciesTableTableManager get storePolicies =>
       $$StorePoliciesTableTableManager(_db, _db.storePolicies);
+  $$ReceiptFindingsTableTableManager get receiptFindings =>
+      $$ReceiptFindingsTableTableManager(_db, _db.receiptFindings);
+  $$SuggestionDismissalsTableTableManager get suggestionDismissals =>
+      $$SuggestionDismissalsTableTableManager(_db, _db.suggestionDismissals);
 }

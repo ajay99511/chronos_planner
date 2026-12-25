@@ -16,6 +16,7 @@ import 'package:chronosky/design_system/app_theme.dart';
 import 'package:chronosky/features/analytics/state/analytics_provider.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
 import 'package:chronosky/features/purchases/state/store_policy_provider.dart';
+import 'package:chronosky/features/purchases/data/receipt_finding_repository.dart';
 import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
 import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ import 'package:provider/provider.dart';
 
 import 'fake_device_calendars.dart';
 import 'fake_purchase_repository.dart';
+import 'fake_receipt_finding_repository.dart';
 import 'fake_store_policy_repository.dart';
 import 'mocks.dart';
 
@@ -44,6 +46,7 @@ Future<void> pumpWithProviders(
   AlarmSchedulerService? alarmSchedulerService,
   PurchaseProvider? purchaseProvider,
   StorePolicyProvider? storePolicyProvider,
+  ReceiptFindingRepository? findingRepository,
   ReceiptCapture? receiptCapture,
   DefaultRingSound? defaultRingSound,
   PhoneCalendarsProvider? phoneCalendars,
@@ -71,6 +74,11 @@ Future<void> pumpWithProviders(
         ),
         // The Returns tab offers receipt import. Inert unless a test supplies
         // a fake, so nothing reaches a real picker.
+        // Where confirmed imports are recorded; in memory unless the test
+        // supplies one to inspect.
+        Provider<ReceiptFindingRepository>.value(
+          value: findingRepository ?? FakeReceiptFindingRepository(),
+        ),
         Provider<ReceiptCapture>.value(
           value: receiptCapture ?? const UnsupportedReceiptCapture(),
         ),

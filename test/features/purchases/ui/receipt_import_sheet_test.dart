@@ -15,6 +15,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/fake_purchase_repository.dart';
 import '../../../helpers/fake_store_policy_repository.dart';
+import '../../../helpers/fake_receipt_finding_repository.dart';
 import '../../../helpers/mocks.dart';
 import '../../../helpers/widget_harness.dart';
 
@@ -76,6 +77,7 @@ void main() {
     ReceiptCapture? capture,
     List<Purchase> purchases = const [],
     FakeStorePolicyRepository? policies,
+    FakeReceiptFindingRepository? findings,
   }) async {
     final repo = FakePurchaseRepository(purchases);
     final provider = PurchaseProvider(repo);
@@ -116,6 +118,7 @@ void main() {
         addTearDown(p.dispose);
         return p;
       }(),
+      findingRepository: findings,
       receiptCapture: capture,
       surfaceSize: const Size(411, 900),
     );
@@ -336,6 +339,38 @@ All products include a 90-day manufacturer warranty.
     final cable = repo.all.single;
     expect(cable.returnBy, CalendarDate(2026, 12, 15));
     expect(cable.warranty, const PolicyLength(90, DurationUnit.day));
+  });
+
+  testWidgets('a confirmed import is recorded anonymously', (tester) async {
+    final findings = FakeReceiptFindingRepository();
+    await pump(tester, findings: findings);
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonEmail);
+    await tester.enterText(find.byKey(const Key('receipt-window')), '45');
+    await tester.pump();
+    await save(tester);
+
+    final f = findings.all.single;
+    expect(f.store, 'Amazon');
+    expect(f.itemCount, 2);
+    expect(f.itemsWithPrice, 2);
+    expect(f.hasOrderNumber, isTrue);
+    expect(f.suggestedWindow.value, 30);
+    expect(f.savedWindowDays, 45);
+    expect(f.correctedWindow, isTrue);
+  });
+
+  testWidgets('if the finding cannot be recorded, the import still saves',
+      (tester) async {
+    final findings = FakeReceiptFindingRepository()
+      ..failWrites = const DatabaseFailure('disk full');
+    final repo = await pump(tester, findings: findings);
+    await openImport(tester);
+    await pasteAndRead(tester, _amazonEmail);
+    await save(tester);
+
+    expect(repo.all, hasLength(2));
+    expect(find.byType(ReceiptReviewScreen), findsNothing);
   });
 
   group('store policies, kept only when asked', () {
