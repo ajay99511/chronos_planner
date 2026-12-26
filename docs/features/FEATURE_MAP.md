@@ -40,7 +40,7 @@ flowchart LR
     core["Core utilities<br/><small>3 files · 2 tests</small>"]
     design_system["Design system #amp; accessibility<br/><small>9 files · 12 tests</small>"]
     domain["Domain vocabulary<br/><small>8 files · 6 tests</small>"]
-    dev_tooling["Developer tooling<br/><small>0 files · 3 tests</small>"]
+    dev_tooling["Developer tooling<br/><small>0 files · 4 tests</small>"]
   end
   schedule --> work_plans
   schedule --> analytics
@@ -732,8 +732,9 @@ Repository tooling that is not shipped: this feature map and its checker, and th
 
 - **Decisions:** [0021](../../docs/decisions/0021-release-from-github-actions.md)
 
-<details><summary>0 source · 3 test · 9 asset files</summary>
+<details><summary>0 source · 4 test · 9 asset files</summary>
 
+- 🧪 [`test/tool/android_release_rules_test.dart`](../../test/tool/android_release_rules_test.dart)
 - 🧪 [`test/tool/feature_map_test.dart`](../../test/tool/feature_map_test.dart)
 - 🧪 [`test/tool/folder_layout_test.dart`](../../test/tool/folder_layout_test.dart)
 - 🧪 [`test/tool/release_test.dart`](../../test/tool/release_test.dart)

@@ -319,6 +319,11 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **Reading receipts works on Android release builds.** Photos, the camera
+  and scanned PDFs (such as an Amazon order page saved on a phone) failed
+  with "Could not read that receipt" on an installed app, while the same PDF
+  worked on Windows. Release shrinking had removed parts of the on-device
+  text recogniser; they are now kept.
 - **Reading an Amazon order PDF no longer adds the tax as an item.** The
   summary's "Estimated tax to be / collected: / $5.02" wraps over three
   lines, and its last word was read as an item called "collected". Names

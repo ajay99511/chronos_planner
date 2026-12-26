@@ -107,3 +107,36 @@ Plan 0003 slice S2. The parser now reads three more things:
 Every value is still a suggestion for the review screen. Adding a field
 changed the expected output of existing fixtures only by adding their
 sellers; no name, price or date changed.
+
+## Amendment (2026-12-26): release builds need ML Kit keep rules
+
+On the owner's phone, importing a PDF failed while the same PDF worked in the
+Windows app. The cause was R8, not the parser. ML Kit finds its component
+registrars and recogniser internals by reflection, so release shrinking
+stripped their constructors. Logcat showed:
+- `NoSuchMethodException: …CommonComponentRegistrar.<init>`;
+- then a `NullPointerException` from the recogniser.
+
+Every path that uses OCR failed in release:
+- the camera;
+- photos;
+- PDFs with no text layer. Amazon order pages saved on a phone are images,
+  so they fell into this case.
+
+Windows reads only text layers and never runs ML Kit, and debug builds are
+not shrunk, so neither showed the problem.
+
+**Fix.** `android/app/proguard-rules.pro` keeps `com.google.mlkit.**`, the
+`mlkit_*` internals, and the no-argument constructor of every
+`ComponentRegistrar`. `test/tool/android_release_rules_test.dart` pins those
+rules.
+
+**Verified (2026-12-26).** On an Android 16 emulator, with a signed release
+APK:
+- a text-layer PDF (the owner's order) gave 5 items;
+- an image-only PDF of a redacted order gave 2 items, with sellers and
+  holiday return dates;
+- a photo was read by OCR.
+
+**Rule for the future.** Any plugin that uses reflection must be tried in a
+release build on a device before it counts as working.
