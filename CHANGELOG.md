@@ -279,6 +279,9 @@ observable effect are left to the git history, which is where they belong.
 
 ### Changed
 
+- **More of the item form shows while typing on a small phone.** With the
+  keyboard up on a short screen, the form's title and Save bar take less
+  room, so the price field is no longer hidden behind Save.
 - **The Receipts Add button says "Add"** where there is room for the word,
   instead of a bare +. On a narrow phone at large text it stays an icon,
   still labelled for screen readers and on long-press.

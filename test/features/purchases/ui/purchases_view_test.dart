@@ -59,6 +59,8 @@ void main() {
     bool demoVisible = true,
     FakePurchaseRepository? repository,
     List<StorePolicy> policies = const [],
+    Size size = const Size(411, 900),
+    double textScale = 1,
   }) async {
     final repo = repository ?? FakePurchaseRepository(purchases);
     final provider = PurchaseProvider(repo, retryBaseDelay: Duration.zero);
@@ -93,7 +95,9 @@ void main() {
     // A real phone's screen: the sheets size themselves from MediaQuery,
     // which otherwise stays at the test default (800x600) while only
     // 411x900 is drawn, leaving part of a sheet off-screen.
-    tester.view.physicalSize = const Size(411, 900);
+    tester.view.physicalSize = size;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pumpWithProviders(
@@ -107,7 +111,7 @@ void main() {
         addTearDown(p.dispose);
         return p;
       }(),
-      surfaceSize: const Size(411, 900),
+      surfaceSize: size,
     );
     await tester.pumpAndSettle();
     return repo;
@@ -297,6 +301,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PurchaseSheet), findsNothing);
     expect(repo.all.single.itemName, 'Kettle');
+  });
+
+  testWidgets(
+      'with the keyboard up on a small phone, the first row of fields '
+      'still shows above Save', (tester) async {
+    await pump(tester, size: const Size(320, 568), textScale: 1.5);
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 238);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+
+    final saveTop =
+        tester.getTopLeft(find.byKey(const Key('purchase-save'))).dy;
+    final priceBottom =
+        tester.getBottomLeft(find.byKey(const Key('purchase-price'))).dy;
+    expect(
+      priceBottom,
+      lessThanOrEqualTo(saveTop),
+      reason: 'the price field is not hidden behind the footer',
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('nothing to track is marked on the return window',

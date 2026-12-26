@@ -412,6 +412,10 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    // With the keyboard up on a short screen, the header and footer took
+    // most of what was left: at 320x568 and 1.5x text, about one field
+    // showed (UX review #8). Tighter while typing; full size otherwise.
+    final compact = bottomInset > 0 && MediaQuery.sizeOf(context).height < 700;
     final dateLabel = DateFormat.yMMMEd().format(
       DateTime(_startDate.year, _startDate.month, _startDate.day),
     );
@@ -445,7 +449,12 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: EdgeInsets.fromLTRB(pad, pad, pad - 8, 0),
+                  padding: EdgeInsets.fromLTRB(
+                    pad,
+                    compact ? AppSpacing.xs : pad,
+                    pad - 8,
+                    0,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
@@ -457,7 +466,9 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                                 : _joining != null
                                     ? 'Add to this receipt'
                                     : 'New receipt',
-                            style: AppTextStyles.heading3,
+                            style: compact
+                                ? AppTextStyles.subtitle
+                                : AppTextStyles.heading3,
                           ),
                         ),
                       ),
@@ -728,9 +739,9 @@ class _PurchaseSheetState extends State<PurchaseSheet> {
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       pad,
-                      AppSpacing.sm + 4,
+                      compact ? AppSpacing.xs : AppSpacing.sm + 4,
                       pad,
-                      AppSpacing.sm + 4,
+                      compact ? AppSpacing.xs : AppSpacing.sm + 4,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
