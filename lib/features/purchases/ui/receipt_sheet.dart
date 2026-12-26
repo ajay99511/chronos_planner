@@ -190,6 +190,9 @@ class _ReceiptSheetState extends State<ReceiptSheet> {
                     label:
                         'Purchase or delivery date, $dateLabel. Change date.',
                     excludeSemantics: true,
+                    // The child's own tap action is excluded with its semantics, so
+                    // the wrapper carries it, or a screen reader could not activate it.
+                    onTap: _pickDate,
                     child: OutlinedButton.icon(
                       key: const Key('receipt-date'),
                       onPressed: _pickDate,
@@ -230,6 +233,9 @@ class _ReceiptSheetState extends State<ReceiptSheet> {
                     button: true,
                     label: 'Save receipt',
                     excludeSemantics: true,
+                    // The child's own tap action is excluded with its semantics, so
+                    // the wrapper carries it, or a screen reader could not activate it.
+                    onTap: _saving ? null : _save,
                     child: NeoButton(
                       key: const Key('receipt-save'),
                       onPressed: _saving ? null : _save,

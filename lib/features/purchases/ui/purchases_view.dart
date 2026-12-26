@@ -547,6 +547,9 @@ class _HeaderAction extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
+        // The child's own tap action is excluded with its semantics, so
+        // the wrapper carries it, or a screen reader could not activate it.
+        onTap: onPressed,
         child: NeoButton(
           width: text == null ? 48 : null,
           height: 48,

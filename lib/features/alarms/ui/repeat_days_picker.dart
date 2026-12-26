@@ -93,6 +93,9 @@ class _DayToggle extends StatelessWidget {
       toggled: selected,
       label: 'Repeat on $name',
       excludeSemantics: true,
+      // The child's own tap action is excluded with its semantics, so
+      // the wrapper carries it, or a screen reader could not activate it.
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),

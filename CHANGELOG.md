@@ -322,6 +322,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **Screen readers can press every button they announce.** Eleven buttons,
+  including "Read a receipt", "Add receipt", the notifications banner,
+  every receipt form's Save and date buttons, a repeat-day toggle and the
+  weekly insights card, were announced to TalkBack but did nothing on a
+  double-tap. The window and warranty unit pickers now say what they are
+  for ("Warranty unit, months") and open as they should.
 - **Reading receipts works on Android release builds.** Photos, the camera
   and scanned PDFs (such as an Amazon order page saved on a phone) failed
   with "Could not read that receipt" on an installed app, while the same PDF

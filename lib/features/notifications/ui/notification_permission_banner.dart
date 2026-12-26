@@ -67,6 +67,9 @@ class NotificationPermissionBanner extends StatelessWidget {
         button: true,
         label: '$message Allow notifications.',
         excludeSemantics: true,
+        // The child's own tap action is excluded with its semantics, so
+        // the wrapper carries it, or a screen reader could not activate it.
+        onTap: coordinator.requestNotificationPermission,
         child: Material(
           color: orange.withValues(alpha: 0.12),
           shape: RoundedRectangleBorder(

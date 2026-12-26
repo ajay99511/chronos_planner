@@ -259,6 +259,9 @@ class _StorePolicySheetState extends State<StorePolicySheet> {
                   button: true,
                   label: 'Save policy',
                   excludeSemantics: true,
+                  // The child's own tap action is excluded with its semantics, so
+                  // the wrapper carries it, or a screen reader could not activate it.
+                  onTap: _saving ? null : _save,
                   child: NeoButton(
                     key: const Key('policy-save'),
                     onPressed: _saving ? null : _save,

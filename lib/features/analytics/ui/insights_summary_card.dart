@@ -29,6 +29,9 @@ class InsightsSummaryCard extends StatelessWidget {
       label: 'Weekly insights: $efficiency efficiency, $focus of focus, '
           'peak hour $peak. Open insights.',
       excludeSemantics: true,
+      // The child's own tap action is excluded with its semantics, so
+      // the wrapper carries it, or a screen reader could not activate it.
+      onTap: () => Navigator.of(context).push(InsightsScreen.route()),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
