@@ -28,9 +28,17 @@ Future<void> loadSnapshotFonts() async {
 
   final flutterRoot = Platform.environment['FLUTTER_ROOT'] ??
       File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.path;
-  final icons = File(
-    '$flutterRoot/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
-  );
+  // Found by name ignoring case: the file is "MaterialIcons-Regular.otf" in
+  // some Flutter caches and all lower case in others, and Linux file names
+  // are case-sensitive (this broke CI once).
+  final icons = Directory('$flutterRoot/bin/cache/artifacts/material_fonts')
+      .listSync()
+      .whereType<File>()
+      .firstWhere(
+        (f) =>
+            f.uri.pathSegments.last.toLowerCase() ==
+            'materialicons-regular.otf',
+      );
   final loader = FontLoader('MaterialIcons')
     ..addFont(
       icons.readAsBytes().then((b) => ByteData.sublistView(b)),

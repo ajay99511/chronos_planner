@@ -228,6 +228,9 @@ void main() {
   final skip = _skipReason();
 
   setUpAll(() async {
+    // setUpAll runs even when every test is skipped; loading fonts (and
+    // downloading the emoji font) is for drawing only.
+    if (skip != null) return;
     registerCommonFallbacks();
     await loadSnapshotFonts();
   });

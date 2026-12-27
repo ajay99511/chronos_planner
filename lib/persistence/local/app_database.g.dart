@@ -5897,7 +5897,8 @@ class SuggestionDismissalRow extends DataClass
   /// `window` or `warranty`.
   final String field;
 
-  /// The suggested value as stored: days, or "<amount> <unit>".
+  /// The suggested value as stored: days ("30"), or amount and unit
+  /// ("1 year").
   final String value;
   const SuggestionDismissalRow(
       {required this.storeKey, required this.field, required this.value});
