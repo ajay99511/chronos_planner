@@ -1,0 +1,23 @@
+# Every permission in the release APK's merged manifest, one per line.
+#
+# CI's release build (ci.yaml, job "release-build") fails when the APK asks
+# for anything not listed here, or no longer asks for something that is. A
+# plugin upgrade can add a permission silently, and several of these need a
+# Google Play Console declaration (docs/PLAY_CONSOLE.md). Change this file
+# in the same PR as the change that needs it, and update that document.
+android.permission.ACCESS_NETWORK_STATE
+android.permission.ACCESS_NOTIFICATION_POLICY
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+android.permission.FOREGROUND_SERVICE_SHORT_SERVICE
+android.permission.INTERNET
+android.permission.POST_NOTIFICATIONS
+android.permission.READ_CALENDAR
+android.permission.RECEIVE_BOOT_COMPLETED
+android.permission.SCHEDULE_EXACT_ALARM
+android.permission.USE_EXACT_ALARM
+android.permission.USE_FULL_SCREEN_INTENT
+android.permission.VIBRATE
+android.permission.WAKE_LOCK
+android.permission.WRITE_CALENDAR
+io.github.ajay99511.chronos_planner.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

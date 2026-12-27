@@ -49,6 +49,13 @@ Areas where a report is most likely to be valid:
   app's private storage. That is a deliberate trade for an offline planner, and
   not in itself a vulnerability — but a path by which *another* app, or any
   unprivileged process, can read or modify it is.
+- **Android backup.** Android backs up that database, and only that file, to
+  the user's Google account, and only when the backup is end-to-end
+  encrypted with the phone's screen lock; it also copies it to a new phone
+  during setup ([ADR 0024](docs/decisions/0024-android-backup-database-only.md)).
+  Chronos does not send it anywhere itself. A backup that carries more than
+  the database (the diagnostics log, ring songs), or one made without that
+  encryption, is in scope.
 - **Exported Android components.** The boot receiver, the alarm notification
   channel and any notification intents. A way for a third-party app to schedule,
   cancel or spoof an alarm would be in scope.
@@ -65,8 +72,11 @@ Areas where a report is most likely to be valid:
   `ACCESS_NETWORK_STATE` appear in the merged manifest because `just_audio`
   declares them, not because anything uses them. Observed traffic leaving the
   device is therefore worth reporting.
-- **Permission escalation.** The app requests notification and exact-alarm
-  permissions. A way to obtain more than it asks for is in scope.
+- **Permission escalation.** The app requests notification, exact-alarm,
+  full-screen-alarm and calendar permissions; the full list, each with its
+  reason, is in `AndroidManifest.xml` and `android/app/expected-permissions.txt`
+  (CI fails if the release APK asks for anything else). A way to obtain more
+  than it asks for is in scope.
 
 Out of scope:
 

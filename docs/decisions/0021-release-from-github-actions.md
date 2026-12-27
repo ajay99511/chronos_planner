@@ -39,3 +39,17 @@ download the app, and each release needs to be the same steps every time.
   get updates only by downloading again; there is no auto-update.
 - A PR opened with the default token does not run CI until merged, unless a
   `RELEASE_PR_TOKEN` is added (docs/RELEASING.md).
+
+## Amendment (2026-12-26): CI builds the release APK, actions are pinned
+
+- **Every PR builds the release APK**, signed with a key made for that run
+  (never the upload key, never `-PallowUnshippableRelease`), so the release
+  guard, R8 and the bundled native libraries are exercised before a merge,
+  not first in the Release workflow. It fails when a native library is not
+  16 KB aligned or the permissions differ from
+  `android/app/expected-permissions.txt`. It cannot prove the app runs:
+  the ML Kit failure of 2026-12-26 built cleanly and failed only on a phone
+  (ADR 0016 amendment).
+- **Actions are pinned by commit SHA**, with the version in a comment, so a
+  re-pointed tag cannot change what runs next to the signing key.
+  Dependabot's monthly github-actions update moves the pins.

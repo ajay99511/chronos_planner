@@ -279,6 +279,13 @@ observable effect are left to the git history, which is where they belong.
 
 ### Changed
 
+- **Your phone's Google backup now carries only your Chronos data, and only
+  encrypted.** Android backs up the database that holds your plans, notes,
+  receipts and settings, end-to-end encrypted with your screen lock, so a
+  new or reset phone starts with them. Picked ring songs and the
+  diagnostics log stay behind; alarms use the default sound until you pick
+  the song again, and ring again once you open Chronos on the new phone.
+  Without a screen lock, Chronos is not backed up. ([ADR 0024](docs/decisions/0024-android-backup-database-only.md))
 - **More of the item form shows while typing on a small phone.** With the
   keyboard up on a short screen, the form's title and Save bar take less
   room, so the price field is no longer hidden behind Save.
@@ -510,6 +517,10 @@ observable effect are left to the git history, which is where they belong.
 
 ### Security
 
+- Every GitHub Action is pinned to a commit, and CI builds the release APK
+  on every pull request, failing if it asks for a permission not listed in
+  `android/app/expected-permissions.txt` or a native library is not 16 KB
+  aligned.
 - Foreign-key enforcement and schema-level invariants close the paths by which
   invalid or orphaned rows entered the database.
 - Android permissions are declared explicitly and individually justified in

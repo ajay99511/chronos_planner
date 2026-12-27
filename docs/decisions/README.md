@@ -51,3 +51,4 @@ anyone who actually knows.
 | [0021](0021-release-from-github-actions.md) | Releases are built and published by GitHub Actions, from a merged release PR | Accepted |
 | [0022](0022-forms-ask-before-discarding.md) | A form with unsaved changes asks before it closes | Accepted |
 | [0023](0023-receipt-analysis-and-store-policies.md) | Receipts are analysed on the device, with every suggestion's source shown | Accepted |
+| [0024](0024-android-backup-database-only.md) | Android backs up the database only, end-to-end encrypted | Accepted |

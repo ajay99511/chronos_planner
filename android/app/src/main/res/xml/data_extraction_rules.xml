@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android may back up to the user's Google account, and copy to a
+     new phone, on Android 12 (API 31) and later. ADR 0024.
+
+     Only the database: the schedule, plans, notes, receipts, store policies
+     and settings all live in it. Everything else is left behind on purpose:
+
+     - sounds/ (picked ring songs, up to 20 MB each): Auto Backup stops
+       entirely for an app over 25 MB, and a missing song already falls back
+       to the device's alarm sound.
+     - files/diagnostics.log: the phone's own error log; it can name a task
+       or a file path, and describes that phone, not the new one.
+     - shared_prefs/: the alarm and notification plugins' record of what is
+       armed on this phone. Restored, they would arm alarms for another
+       phone's ids; Chronos re-arms everything from the database on first
+       launch instead.
+     - the cache (receipt photos and PDFs are read there, then deleted).
+
+     Including anything means nothing else is backed up, so a new file is
+     left out until it is added here. -->
+<data-extraction-rules>
+    <!-- Only when the backup is end-to-end encrypted with the phone's screen
+         lock; a phone without one does not back Chronos up at all. -->
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="root" path="app_flutter/chronos_planner.sqlite" />
+        <include domain="root" path="app_flutter/chronos_planner.sqlite-wal" />
+    </cloud-backup>
+    <!-- A phone-to-phone transfer (cable or Wi-Fi) when setting up a new
+         phone: the same data, the user's own two devices. -->
+    <device-transfer>
+        <include domain="root" path="app_flutter/chronos_planner.sqlite" />
+        <include domain="root" path="app_flutter/chronos_planner.sqlite-wal" />
+    </device-transfer>
+</data-extraction-rules>

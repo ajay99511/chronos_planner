@@ -4,7 +4,7 @@ Three GitHub Actions workflows (ADR 0021):
 
 | # | Workflow | Runs when | Does |
 |---|---|---|---|
-| 1 | `CI` (`ci.yaml`) | Every commit pushed to master, every PR | Analyze, feature-map check, tests, generated-code check |
+| 1 | `CI` (`ci.yaml`) | Every commit pushed to master, every PR | Analyze, feature-map check, tests, generated-code check; and a release build with a throwaway key that checks 16 KB alignment and the permission list |
 | 2 | `Release PR` (`release-pr.yml`) | You run it from the Actions tab | Bumps the version, cuts the CHANGELOG, opens a "Release vX.Y.Z" PR |
 | 3 | `Release` (`release.yml`) | That PR is merged (master gets a new version) | CI again, signed APK + AAB, tag `vX.Y.Z`, GitHub Release |
 
@@ -54,7 +54,8 @@ Do not commit it; it goes into GitHub's secret store only.
 ### 3. Protect master (recommended)
 
 **Settings → Branches → Add branch ruleset** (or classic rule) for
-`master`: require the **CI / verify** check to pass before merging. Direct
+`master`: require the **CI / verify** and **CI / Release build (throwaway
+key)** checks to pass before merging. Direct
 pushes still work for you if you leave "Restrict pushes" off; they are
 checked by workflow 1 after the fact.
 
@@ -103,6 +104,32 @@ tagged yet. A version that is already tagged is never published twice.
 
 The `.aab` is for uploading to Google Play later; it cannot be installed
 directly.
+
+## When a PR changes a permission
+
+CI's release build fails with "The release APK's permissions changed" when
+a plugin upgrade or a manifest edit adds or removes one. If the change is
+intended, update `android/app/expected-permissions.txt` and the permissions
+table in [PLAY_CONSOLE.md](PLAY_CONSOLE.md) in the same PR.
+
+## Check that an update keeps the data
+
+With a debug build on a phone or emulator (`adb` on PATH):
+
+```bash
+dart run tool/device_data_check.dart upgrade --apk path/to/new-debug.apk
+dart run tool/device_data_check.dart reinstall --apk path/to/debug.apk  # uninstalls; asks first
+```
+
+`upgrade` installs over the top; `reinstall` backs up through Android,
+uninstalls, reinstalls and lets Android restore (ADR 0024). Both compare
+row counts per table and fail if any went down. Release builds cannot be
+read this way (not debuggable); for them, check by eye.
+
+## Google Play
+
+Not yet. [PLAY_CONSOLE.md](PLAY_CONSOLE.md) lists what to decide and
+declare first, starting with the signing key.
 
 ## Check a release locally first
 

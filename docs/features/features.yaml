@@ -434,10 +434,16 @@ features:
       - lib/persistence/**
     tests:
       - test/persistence/**
-    adrs: [2, 3, 4, 5]
+    assets:
+      - android/app/src/main/res/xml/backup_rules.xml
+      - android/app/src/main/res/xml/data_extraction_rules.xml
+    adrs: [2, 3, 4, 5, 24]
     risk: >
       A wrong migration destroys user data and cannot be fixed by the next
       release. Bump schemaVersion and test the whole migration chain.
+      Android backs up only the database file (ADR 0024): renaming it, or
+      keeping user data in any other file, silently drops it from backups
+      unless both rule files in res/xml are updated.
 
   - id: core
     name: Core utilities
@@ -494,17 +500,23 @@ features:
       checker, and the release flow -- CI on master and PRs, a hand-run
       workflow that opens a release PR (tool/release.dart bumps the version
       and cuts the CHANGELOG), and a release workflow that builds the signed
-      APK and AAB and publishes a GitHub Release (docs/RELEASING.md).
-      Listed so changes to it show up in `impact` like any other.
+      APK and AAB and publishes a GitHub Release (docs/RELEASING.md). CI
+      also builds the release APK with a throwaway key and checks its 16 KB
+      alignment and permissions; tool/device_data_check.dart checks on a
+      device that an upgrade or reinstall keeps the data. Listed so changes
+      to it show up in `impact` like any other.
     tests:
       - test/tool/**
     assets:
       - tool/feature_map*.dart
       - tool/release.dart
+      - tool/device_data_check.dart
+      - android/app/expected-permissions.txt
+      - docs/PLAY_CONSOLE.md
       - .github/workflows/ci.yaml
       - .github/workflows/release-pr.yml
       - .github/workflows/release.yml
       - docs/RELEASING.md
       - docs/features/features.yaml
       - docs/features/README.md
-    adrs: [21]
+    adrs: [21, 24]
