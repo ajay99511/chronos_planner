@@ -161,3 +161,43 @@ tones' reminder and deadline channels are deleted at start-up
 (`retiredToneChannelSuffixes`). The licence gate stays: the list is empty,
 and both the release guard and `reminder_tone_test.dart` fail if a listed file
 is ever bundled again. Deadlines still follow the chosen tone.
+
+## Amendment (2026-12-23): any sound the user chooses
+
+The reminder sound can now also be **one of the phone's own notification
+sounds** or **a song from the user's files**, alongside the bundled tones.
+It stays one global choice (the per-task limit above still holds: a channel
+owns the sound), now a `ReminderSound`: a `ReminderTone`, or a chosen sound's
+`content://` address and name.
+
+- **Why a `content://` address.** The system, not the app, plays a channel's
+  sound, so it must be able to read the file. A file in the app's private
+  storage (where `AudioStore` keeps alarm songs) cannot be read by it.
+  - *Phone's sounds* opens Android's own sound picker
+    (`RingtoneManager.ACTION_RINGTONE_PICKER`, notification sounds), which
+    returns such an address.
+  - *From files* copies the picked file into the phone's
+    `Notifications/Chronos` folder through MediaStore, which makes it a phone
+    sound with such an address (Android 10+; no storage permission needed for
+    the app's own files). Below Android 10 the button is not offered. Files
+    over 15 MB are refused: a notification plays its whole sound.
+  - Both live in `MainActivity.kt` behind the `chronos/sounds` channel and the
+    `DeviceSounds` seam.
+- **One channel per sound, still.** A chosen sound's channel id carries a
+  hash of its address (`chronos_reminders_custom_<hash>_v1`). Choosing
+  another sound creates its channels and deletes every other reminder or
+  deadline channel the app has, found by listing the installed channels,
+  since an old address is not remembered. Bundled tones keep exactly the
+  channel ids they had, so nobody's existing channel settings are reset.
+- **Stored compatibly.** The `reminder_tone` preference still holds a tone's
+  name; a chosen sound is `custom:` plus JSON. A build without this reads a
+  chosen sound as the default tone.
+- **Duration.** A chosen sound plays once, to its end, or until the
+  notification is swiped away; only the bundled tones are ten seconds.
+- **Ringing is unchanged.** Reminders set to Ring play the ring sound or the
+  item's own song, as alarms do.
+- **Unverified here:** the picker and the MediaStore copy on a device, and
+  that the system plays a chosen external sound for a channel on Android
+  13+, which may fall back to the default sound if it judges the app cannot
+  read it.
+

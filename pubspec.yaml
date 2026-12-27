@@ -16,7 +16,6 @@ dependencies:
   provider: ^6.1.1
   shared_preferences: ^2.2.2
   intl: ^0.20.2
-  google_fonts: ^8.0.1
   uuid: ^4.3.3
   drift: ^2.31.0
   sqlite3_flutter_libs: ^0.5.0
@@ -45,6 +44,8 @@ dependencies:
   # Rings alarms, timers and ringing reminders with the OS, app closed or
   # not (ADR 0017). Android and iOS only; elsewhere they are notifications.
   alarm: ^5.15.0
+  device_calendar_plus: ^0.12.0
+  workmanager: ^0.10.11
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -59,9 +60,48 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Inter (SIL OFL 1.1; the licence is registered at startup from OFL.txt).
+  # Bundled because release builds hold no INTERNET permission: the
+  # google_fonts download this replaced never worked on a phone, so shipped
+  # APKs drew Roboto. One file per weight lib/ uses; min_font_size_test.dart
+  # fails if a new weight appears without its file.
+  assets:
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-ExtraLight.ttf
+          weight: 200
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Inter-Black.ttf
+          weight: 900
 
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path: "assets/icon/icon1.png"
+  remove_alpha_ios: true
+  image_path: "assets/icon/app_icon.png"
   min_sdk_android: 21 # android min sdk min:16, default 21
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  adaptive_icon_foreground_inset: 0
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#0F172A"
+    theme_color: "#0F172A"
+  windows:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    icon_size: 48
+  macos:
+    generate: true
+    image_path: "assets/icon/app_icon.png"

@@ -1,13 +1,13 @@
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/core/services/logger.dart';
-import 'package:chronosky/data/models/day_plan_model.dart';
-import 'package:chronosky/data/models/plan_template_model.dart';
-import 'package:chronosky/data/models/task_model.dart';
-import 'package:chronosky/data/models/todo_item_model.dart';
-import 'package:chronosky/data/repositories/preference_repository.dart';
-import 'package:chronosky/data/repositories/schedule_repository.dart';
-import 'package:chronosky/data/repositories/template_repository.dart';
-import 'package:chronosky/data/repositories/todo_repository.dart';
+import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/features/schedule/data/day_plan_model.dart';
+import 'package:chronosky/features/work_plans/data/plan_template_model.dart';
+import 'package:chronosky/features/schedule/data/task_model.dart';
+import 'package:chronosky/features/workspace/data/todo_item_model.dart';
+import 'package:chronosky/persistence/preference_repository.dart';
+import 'package:chronosky/features/schedule/data/schedule_repository.dart';
+import 'package:chronosky/features/work_plans/data/template_repository.dart';
+import 'package:chronosky/features/workspace/data/todo_repository.dart';
 import 'package:chronosky/domain/reminder_lead.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -115,6 +115,19 @@ void stubScheduleRepoSuccess(
 }) {
   when(() => repo.getUpcomingDays(any()))
       .thenAnswer((_) async => Success(days ?? sevenEmptyDays()));
+  // Another week: seven empty days from the date asked for.
+  when(() => repo.getDaysFrom(any(), any())).thenAnswer((i) async {
+    final from = i.positionalArguments[0] as DateTime;
+    final count = i.positionalArguments[1] as int;
+    return Success([
+      for (var d = 0; d < count; d++)
+        DayPlan(
+          id: 'day-${from.month}-${from.day + d}',
+          date: DateTime(from.year, from.month, from.day + d),
+          tasks: const [],
+        ),
+    ]);
+  });
   when(() => repo.addTaskToDate(any(), any()))
       .thenAnswer((_) async => const Success(null));
   when(() => repo.addTasksToDate(any(), any()))

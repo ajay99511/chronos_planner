@@ -1,9 +1,9 @@
 # Data Layer - Models Documentation
 
 ## Files
-- `lib/data/models/task_model.dart`
-- `lib/data/models/day_plan_model.dart`
-- `lib/data/models/plan_template_model.dart`
+- `lib/features/schedule/data/task_model.dart`
+- `lib/features/schedule/data/day_plan_model.dart`
+- `lib/features/work_plans/data/plan_template_model.dart`
 
 ---
 

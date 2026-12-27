@@ -86,3 +86,57 @@ year, and "amazon.com" never appears. What changed:
 Still unverified here: ML Kit's output on these pages (the fixtures came from
 the Windows OCR engine, which returns the same line-and-box structure) and
 PDF page rendering on a device.
+
+## Amendment (2026-12-24): printed warranties, return statements and sellers
+
+Plan 0003 slice S2. The parser now reads three more things:
+
+- **A warranty for an item**, from a line in its block ("1 Year Limited
+  Warranty", "Warranty: 90 days", "3 YR PROTECTION PLAN") or from its name
+  ("Robot Vacuum with 2-Year Warranty"). A line that is only a warranty
+  statement is a detail, never part of the name. Lengths come as digits or
+  words, in days, months or years. "Lifetime" has no length and is ignored,
+  as is anything over twenty years.
+- **Policies for the whole receipt**: a stated window ("90 DAY RETURN
+  POLICY", "within 30 days", "14 days to return"), a printed "Return by"
+  date, and a warranty. These are only taken from lines that are not part
+  of an item, so one item's details never become the receipt's policy.
+- **The seller**, from "Sold by: X", including the merged PDF line. A
+  seller that is the store itself ("Amazon.com Services LLC") is dropped.
+
+Every value is still a suggestion for the review screen. Adding a field
+changed the expected output of existing fixtures only by adding their
+sellers; no name, price or date changed.
+
+## Amendment (2026-12-26): release builds need ML Kit keep rules
+
+On the owner's phone, importing a PDF failed while the same PDF worked in the
+Windows app. The cause was R8, not the parser. ML Kit finds its component
+registrars and recogniser internals by reflection, so release shrinking
+stripped their constructors. Logcat showed:
+- `NoSuchMethodException: …CommonComponentRegistrar.<init>`;
+- then a `NullPointerException` from the recogniser.
+
+Every path that uses OCR failed in release:
+- the camera;
+- photos;
+- PDFs with no text layer. Amazon order pages saved on a phone are images,
+  so they fell into this case.
+
+Windows reads only text layers and never runs ML Kit, and debug builds are
+not shrunk, so neither showed the problem.
+
+**Fix.** `android/app/proguard-rules.pro` keeps `com.google.mlkit.**`, the
+`mlkit_*` internals, and the no-argument constructor of every
+`ComponentRegistrar`. `test/tool/android_release_rules_test.dart` pins those
+rules.
+
+**Verified (2026-12-26).** On an Android 16 emulator, with a signed release
+APK:
+- a text-layer PDF (the owner's order) gave 5 items;
+- an image-only PDF of a redacted order gave 2 items, with sellers and
+  holiday return dates;
+- a photo was read by OCR.
+
+**Rule for the future.** Any plugin that uses reflection must be tried in a
+release build on a device before it counts as working.

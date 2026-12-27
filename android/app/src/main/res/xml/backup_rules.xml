@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup on Android 11 (API 30) and earlier. The same rule as
+     data_extraction_rules.xml (read its comment): only the database.
+     ADR 0024.
+
+     requireFlags (Android 10+) backs it up only when the backup is
+     end-to-end encrypted with the screen lock; Android 9 and earlier
+     ignore it and encrypt the backup on Google's side only. -->
+<full-backup-content>
+    <include
+        domain="root"
+        path="app_flutter/chronos_planner.sqlite"
+        requireFlags="clientSideEncryption" />
+    <include
+        domain="root"
+        path="app_flutter/chronos_planner.sqlite-wal"
+        requireFlags="clientSideEncryption" />
+</full-backup-content>

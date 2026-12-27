@@ -1,8 +1,8 @@
 # Core Layer Documentation
 
 ## Files
-- `lib/core/services/intelligence_service.dart`
-- `lib/core/theme/app_theme.dart`
+- `lib/features/analytics/services/intelligence_service.dart`
+- `lib/design_system/app_theme.dart`
 
 ---
 
@@ -60,7 +60,7 @@ Analytics and recommendation engine for productivity insights. Calculates effici
 Centralized design system: colors, typography, spacing, shadows, animations. Single source of truth for visual consistency.
 
 ### Dependencies
-- **Imports**: `flutter/material.dart`, `google_fonts`
+- **Imports**: `flutter/material.dart`, `flutter/services.dart` (Inter is bundled under `assets/fonts`, ADR 0018)
 - **Dependents**: Entire UI layer (all screens, widgets)
 
 ### Key Classes

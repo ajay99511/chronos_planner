@@ -110,7 +110,7 @@ different radars, and the design has to be explicit about which gets reminders.
 
 | | `Tasks` (Schedule tab) | `TodoItems` (Tasks tab) |
 |---|---|---|
-| Model | `lib/data/models/task_model.dart` | `lib/data/models/todo_item_model.dart` |
+| Model | `lib/features/schedule/data/task_model.dart` | `lib/features/workspace/data/todo_item_model.dart` |
 | Time | `startTime`/`endTime` as `"HH:mm"`, plus the owning `DayPlan.date` | `scheduledAt` as a full `DateTime`, alarms only |
 | Lives for | One calendar day | Indefinitely |
 | Has notification state | **No** | Partly — `enabled`, used by alarm items |

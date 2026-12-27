@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:chronosky/core/result.dart';
-import 'package:chronosky/data/models/purchase_model.dart';
-import 'package:chronosky/data/repositories/purchase_repository.dart';
+import 'package:chronosky/features/purchases/data/purchase_model.dart';
+import 'package:chronosky/features/purchases/data/purchase_repository.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 
 /// An in-memory [PurchaseRepository] that behaves like the real one: it
@@ -43,7 +43,7 @@ class FakePurchaseRepository implements PurchaseRepository {
       store: p.store,
       notes: p.notes,
       returnWindowDays: p.returnWindowDays,
-      warrantyMonths: p.warrantyMonths,
+      warranty: p.warranty,
       returnLeadDays: p.returnLeadDays,
     );
     if (invalid != null) return Failure(invalid);
@@ -62,6 +62,22 @@ class FakePurchaseRepository implements PurchaseRepository {
   @override
   Future<Result<void>> update(Purchase purchase) =>
       _write(purchase, mustExist: true);
+
+  @override
+  Future<Result<void>> updateAll(List<Purchase> purchases) async {
+    final failure = failWrites;
+    if (failure != null) return Failure(failure);
+    for (final p in purchases) {
+      if (!_byId.containsKey(p.id)) {
+        return Failure(DatabaseFailure('id ${p.id} missing'));
+      }
+    }
+    for (final p in purchases) {
+      _byId[p.id] = p;
+    }
+    _emit();
+    return const Success(null);
+  }
 
   @override
   Future<Result<void>> delete(String id) async {
@@ -85,6 +101,10 @@ Purchase purchaseFixture({
   bool remindersEnabled = true,
   int returnLeadDays = 3,
   bool isDemo = false,
+  String? receiptId,
+  String orderNumber = '',
+  int quantity = 1,
+  int? priceCents,
   DateTime? updatedAt,
 }) =>
     Purchase(
@@ -93,11 +113,17 @@ Purchase purchaseFixture({
       store: store,
       startDate: startDate ?? CalendarDate(2026, 12, 1),
       returnWindowDays: returnWindowDays,
-      warrantyMonths: warrantyMonths,
+      warranty: warrantyMonths == null
+          ? null
+          : PolicyLength(warrantyMonths, DurationUnit.month),
       status: status,
       remindersEnabled: remindersEnabled,
       returnLeadDays: returnLeadDays,
       isDemo: isDemo,
+      receiptId: receiptId,
+      orderNumber: orderNumber,
+      quantity: quantity,
+      priceCents: priceCents,
       createdAt: DateTime(2026, 12, 1),
       updatedAt: updatedAt ?? DateTime(2026, 12, 1),
     );

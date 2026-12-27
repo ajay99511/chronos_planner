@@ -125,3 +125,24 @@ Named so they do not creep in later as assumed scope:
    there is no settings screen to host a global one. `defaultReminderLeadMinutes`
    is the single place to change it meanwhile.
 6. **Quiet hours.** Per-task opt-in is self-limiting, so this is premature.
+
+## Amendment (2026-12-23): a reminder before the task ends
+
+A task can now also remind before it **ends**, independently of the start:
+`endReminderEnabled` / `endReminderLeadMinutes` on tasks and plan tasks
+(schema v16, additive, off by default, 0 = "at end").
+
+- **Two switches, one sound.** Each has its own lead time (the same choices,
+  "At end" for 0); Notify / Ring and the song are shared, because a task
+  that rings at its start and only notifies at its end is a setting nobody
+  asked for.
+- **Its own kind.** The end reminder is `ScheduledNotificationKind.reminderEnd`,
+  not an occurrence of `reminder`: the start and end notifications never
+  share an id, and a ringing one is checked against the right switch when
+  asked whether it still exists.
+- **Overnight tasks end the next day** (end time earlier than start).
+- **Judged apart.** A task already under way can still be reminded of its
+  end; a completed task gets neither.
+- Plans carry both reminders when applied, and "Save day as template" now
+  keeps every reminder setting instead of dropping them.
+

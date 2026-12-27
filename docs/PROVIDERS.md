@@ -1,8 +1,8 @@
 # Providers (State Management) Documentation
 
 ## Files
-- `lib/providers/schedule_provider.dart`
-- `lib/providers/todo_provider.dart`
+- `lib/features/schedule/state/schedule_state_provider.dart`
+- `lib/features/workspace/state/todo_provider.dart`
 
 ---
 

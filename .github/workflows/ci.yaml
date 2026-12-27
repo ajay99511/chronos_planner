@@ -1,24 +1,36 @@
 name: CI
 
+# Workflow 1 of 3 (docs/RELEASING.md): every direct commit to master, and
+# every pull request, is analyzed and tested, and the release APK is built
+# with a throwaway key. The release workflow also calls this, so nothing is
+# published that would not pass here.
+#
+# Actions are pinned to commits (Dependabot's github-actions updates keep
+# them current), so a moved tag cannot change what runs with the signing key.
 on:
   push:
     branches: [master]
   pull_request:
+  workflow_call:
 
-# A newer push to the same branch makes the in-flight run obsolete.
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # A newer push to the same branch makes the in-flight run obsolete. Keyed
+    # on the workflow too, so the release's call to this job never cancels
+    # (or is cancelled by) the ordinary push run on the same commit.
+    concurrency:
+      group: ci-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           # Pinned to the version this project is developed against. An
           # unpinned "stable" moves under the build: a framework upgrade
@@ -55,7 +67,7 @@ jobs:
 
       - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage
           path: coverage/lcov.info
@@ -75,3 +87,95 @@ jobs:
             git diff --stat -- '*.g.dart'
             exit 1
           fi
+
+  release-build:
+    # A release build is shrunk by R8 and a debug build is not, so some
+    # failures exist only in release: on 2026-12-26 R8 stripped the classes
+    # ML Kit loads by reflection and every receipt photo failed on phones
+    # while all tests passed (ADR 0016 amendment). This builds the release
+    # APK on every PR so a build-time R8 error, a blocked release (the guard
+    # in android/app/build.gradle.kts) or a new permission shows here.
+    #
+    # Green does not prove the app runs: a class stripped and later looked up
+    # by reflection still only fails on a device.
+    #
+    # Signed with a key made for this run and deleted with the runner, never
+    # with the upload key and never with -PallowUnshippableRelease, so the
+    # release guard runs exactly as it does for a real release. The APK is
+    # not uploaded: it could not update anyone's install anyway.
+    name: Release build (throwaway key)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: ci-release-build-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          # Same pin as the verify job.
+          flutter-version: 3.47.2
+          channel: stable
+          cache: true
+
+      - name: Make a throwaway signing key
+        run: |
+          keytool -genkeypair -noprompt \
+            -keystore "$RUNNER_TEMP/throwaway.jks" -storetype JKS \
+            -storepass throwaway -keypass throwaway -alias throwaway \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -dname "CN=Chronos CI throwaway, O=not for distribution"
+          {
+            echo "storeFile=$RUNNER_TEMP/throwaway.jks"
+            echo "storePassword=throwaway"
+            echo "keyAlias=throwaway"
+            echo "keyPassword=throwaway"
+          } > android/key.properties
+
+      - name: Build the release APK
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Native libraries are 16 KB aligned
+        # Google Play requires it for apps targeting Android 15+.
+        run: |
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$build_tools/zipalign" -c -P 16 -v 4 \
+            build/app/outputs/flutter-apk/app-release.apk \
+            | grep -E '\.so|Verification'
+
+      - name: Permissions match android/app/expected-permissions.txt
+        run: |
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$build_tools/aapt2" dump badging \
+            build/app/outputs/flutter-apk/app-release.apk \
+            | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" | sort \
+            > "$RUNNER_TEMP/actual.txt"
+          grep -v -e '^#' -e '^$' android/app/expected-permissions.txt | sort \
+            > "$RUNNER_TEMP/expected.txt"
+          if ! diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/actual.txt"; then
+            echo "::error::The release APK's permissions changed (+ added, - removed)." \
+              "Update android/app/expected-permissions.txt and docs/PLAY_CONSOLE.md."
+            exit 1
+          fi
+
+      - name: Upload the R8 mapping
+        # To read a stack trace from this build. Real releases keep their own.
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: r8-mapping
+          path: build/app/outputs/mapping/release/mapping.txt
+          if-no-files-found: warn
+
+      - name: Remove the throwaway key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/throwaway.jks" android/key.properties

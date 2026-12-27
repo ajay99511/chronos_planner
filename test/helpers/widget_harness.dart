@@ -1,26 +1,33 @@
 import 'package:chronosky/core/result.dart';
 import 'dart:io';
 
-import 'package:chronosky/core/services/alarm_output.dart';
-import 'package:chronosky/core/services/alarm_scheduler_service.dart';
-import 'package:chronosky/core/services/audio_store.dart';
-import 'package:chronosky/core/services/logger.dart';
-import 'package:chronosky/core/services/notification_coordinator.dart';
-import 'package:chronosky/core/services/receipt_capture.dart';
-import 'package:chronosky/core/services/task_reminders.dart';
-import 'package:chronosky/core/services/scheduled_notification.dart';
-import 'package:chronosky/core/services/scheduled_notifier.dart';
-import 'package:chronosky/core/theme/app_theme.dart';
-import 'package:chronosky/providers/analytics_provider.dart';
-import 'package:chronosky/providers/purchase_provider.dart';
-import 'package:chronosky/providers/schedule_state_provider.dart';
-import 'package:chronosky/providers/settings_provider.dart';
+import 'package:chronosky/features/alarm_audio/services/alarm_output.dart';
+import 'package:chronosky/features/alarms/services/alarm_scheduler_service.dart';
+import 'package:chronosky/features/alarm_audio/services/audio_store.dart';
+import 'package:chronosky/features/alarm_audio/state/default_ring_sound.dart';
+import 'package:chronosky/features/calendars/state/phone_calendars_provider.dart';
+import 'package:chronosky/core/logger.dart';
+import 'package:chronosky/features/notifications/services/notification_coordinator.dart';
+import 'package:chronosky/features/purchases/services/receipt_capture.dart';
+import 'package:chronosky/features/task_reminders/services/task_reminders.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notification.dart';
+import 'package:chronosky/features/notifications/services/scheduled_notifier.dart';
+import 'package:chronosky/design_system/app_theme.dart';
+import 'package:chronosky/features/analytics/state/analytics_provider.dart';
+import 'package:chronosky/features/purchases/state/purchase_provider.dart';
+import 'package:chronosky/features/purchases/state/store_policy_provider.dart';
+import 'package:chronosky/features/purchases/data/receipt_finding_repository.dart';
+import 'package:chronosky/features/schedule/state/schedule_state_provider.dart';
+import 'package:chronosky/features/settings/state/settings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
+import 'fake_device_calendars.dart';
 import 'fake_purchase_repository.dart';
+import 'fake_receipt_finding_repository.dart';
+import 'fake_store_policy_repository.dart';
 import 'mocks.dart';
 
 /// Mounts a widget inside the providers and Material ancestors the real app
@@ -38,7 +45,11 @@ Future<void> pumpWithProviders(
   SettingsProvider? settingsProvider,
   AlarmSchedulerService? alarmSchedulerService,
   PurchaseProvider? purchaseProvider,
+  StorePolicyProvider? storePolicyProvider,
+  ReceiptFindingRepository? findingRepository,
   ReceiptCapture? receiptCapture,
+  DefaultRingSound? defaultRingSound,
+  PhoneCalendarsProvider? phoneCalendars,
   Size surfaceSize = const Size(1200, 900),
   bool reduceMotion = false,
 }) async {
@@ -51,8 +62,23 @@ Future<void> pumpWithProviders(
         // The sound pickers read this. Pointed at a temp directory so no test
         // reaches the real documents directory or writes outside its sandbox.
         Provider<AudioStore>.value(value: _inertAudioStore()),
+        // The Profile tab's ring-sound setting and every song field read
+        // this. The default is the device's sound, as on a fresh install.
+        ChangeNotifierProvider<DefaultRingSound>.value(
+          value: defaultRingSound ?? _inertDefaultRingSound(),
+        ),
+        // The Profile tab's calendars section reads this. The default has
+        // never been turned on, as on a fresh install.
+        ChangeNotifierProvider<PhoneCalendarsProvider>.value(
+          value: phoneCalendars ?? _inertPhoneCalendars(),
+        ),
         // The Returns tab offers receipt import. Inert unless a test supplies
         // a fake, so nothing reaches a real picker.
+        // Where confirmed imports are recorded; in memory unless the test
+        // supplies one to inspect.
+        Provider<ReceiptFindingRepository>.value(
+          value: findingRepository ?? FakeReceiptFindingRepository(),
+        ),
         Provider<ReceiptCapture>.value(
           value: receiptCapture ?? const UnsupportedReceiptCapture(),
         ),
@@ -85,6 +111,11 @@ Future<void> pumpWithProviders(
         // The Returns tab reads this; empty unless the test supplies one.
         ChangeNotifierProvider<PurchaseProvider>.value(
           value: purchaseProvider ?? _inertPurchases(),
+        ),
+        // The receipt review reads confirmed store policies; none unless
+        // the test supplies some.
+        ChangeNotifierProvider<StorePolicyProvider>.value(
+          value: storePolicyProvider ?? _inertStorePolicies(),
         ),
       ],
       child: MaterialApp(
@@ -134,9 +165,33 @@ NotificationCoordinator _inertCoordinator() {
   return coordinator;
 }
 
+/// The device's alarm sound as the default, persisted nowhere.
+DefaultRingSound _inertDefaultRingSound() {
+  final sound = DefaultRingSound(logger: const NoOpLogger());
+  addTearDown(sound.dispose);
+  return sound;
+}
+
+/// Phone calendars that were never turned on, over an in-memory phone.
+PhoneCalendarsProvider _inertPhoneCalendars() {
+  final calendars = PhoneCalendarsProvider(
+    device: FakeDeviceCalendars(),
+    logger: const NoOpLogger(),
+  );
+  addTearDown(calendars.dispose);
+  return calendars;
+}
+
 /// Purchases over an empty in-memory store.
 PurchaseProvider _inertPurchases() {
   final provider = PurchaseProvider(FakePurchaseRepository());
+  addTearDown(provider.dispose);
+  return provider;
+}
+
+/// No confirmed store policies, in memory.
+StorePolicyProvider _inertStorePolicies() {
+  final provider = StorePolicyProvider(FakeStorePolicyRepository());
   addTearDown(provider.dispose);
   return provider;
 }

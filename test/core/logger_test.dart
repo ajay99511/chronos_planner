@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:chronosky/core/services/logger.dart';
+import 'package:chronosky/core/logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -10,35 +10,37 @@ What the app does, where each capability lives, and how capabilities depend on e
 ```mermaid
 flowchart LR
   subgraph plan["Plan the week"]
-    schedule["Rolling-week schedule<br/><small>10 files · 9 tests</small>"]
+    schedule["Rolling-week schedule<br/><small>24 files · 13 tests</small>"]
+    calendars["Phone calendars on the schedule<br/><small>6 files · 4 tests</small>"]
     work_plans["WorkPlans (templates)<br/><small>7 files · 4 tests</small>"]
   end
   subgraph act["Get it done"]
     workspace["Workspace (notes, checklists, items)<br/><small>7 files · 2 tests</small>"]
     timers["Countdown timers<br/><small>1 file · 1 test</small>"]
     alarms["Alarms #amp; the Alarms list<br/><small>4 files · 3 tests</small>"]
-    alarm_audio["Alarm #amp; timer sound<br/><small>3 files · 1 test</small>"]
-    focus_mode["Focus mode<br/><small>1 file · 0 tests</small>"]
+    alarm_audio["Alarm #amp; timer sound<br/><small>5 files · 3 tests</small>"]
+    focus_mode["Focus mode<br/><small>1 file · 1 test</small>"]
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Returns #amp; warranties<br/><small>18 files · 12 tests</small>"]
-    notifications["Notification delivery #amp; tones<br/><small>8 files · 5 tests</small>"]
+    purchases["Receipts (returns #amp; warranties)<br/><small>34 files · 25 tests</small>"]
+    notifications["Notification delivery #amp; tones<br/><small>10 files · 7 tests</small>"]
   end
   subgraph reflect["Reflect"]
     analytics["Insights #amp; energy peaks<br/><small>5 files · 3 tests</small>"]
   end
   subgraph configure["Configure"]
     settings["Profile #amp; settings<br/><small>3 files · 2 tests</small>"]
+    diagnostics["Diagnostics (recent problems)<br/><small>2 files · 2 tests</small>"]
     demo_data["Sample content<br/><small>2 files · 3 tests</small>"]
   end
   subgraph foundation["Foundation"]
-    app_shell["App shell #amp; composition<br/><small>3 files · 3 tests</small>"]
-    persistence["Local persistence<br/><small>15 files · 6 tests</small>"]
-    core["Core utilities<br/><small>2 files · 2 tests</small>"]
-    design_system["Design system #amp; accessibility<br/><small>5 files · 4 tests</small>"]
-    domain["Domain vocabulary<br/><small>6 files · 4 tests</small>"]
-    dev_tooling["Developer tooling<br/><small>0 files · 1 test</small>"]
+    app_shell["App shell #amp; composition<br/><small>6 files · 6 tests</small>"]
+    persistence["Local persistence<br/><small>17 files · 6 tests</small>"]
+    core["Core utilities<br/><small>3 files · 2 tests</small>"]
+    design_system["Design system #amp; accessibility<br/><small>9 files · 12 tests</small>"]
+    domain["Domain vocabulary<br/><small>8 files · 6 tests</small>"]
+    dev_tooling["Developer tooling<br/><small>0 files · 7 tests</small>"]
   end
   schedule --> work_plans
   schedule --> analytics
@@ -46,6 +48,8 @@ flowchart LR
   schedule --> task_reminders
   schedule --> alarm_audio
   schedule --> demo_data
+  calendars --> schedule
+  calendars --> notifications
   work_plans --> schedule
   work_plans --> demo_data
   workspace --> alarm_audio
@@ -74,13 +78,15 @@ flowchart LR
   settings --> workspace
   settings --> notifications
   settings --> analytics
+  settings --> alarm_audio
+  settings --> calendars
+  settings --> diagnostics
   demo_data --> workspace
   persistence --> schedule
   persistence --> work_plans
   classDef foundation fill:#eef2f7,stroke:#8a99ad,color:#1f2a37
   classDef untested stroke:#d4483b,stroke-width:2px,stroke-dasharray:4 3
   class app_shell,persistence,core,design_system,domain,dev_tooling foundation
-  class focus_mode untested
 ```
 
 _Grey = foundation and shell. Arrows **into** foundation are omitted because every feature may use it; arrows **out of** foundation are shown because they are layering inversions. Red dashed border = no tests mapped._
@@ -89,11 +95,11 @@ _Grey = foundation and shell. Arrows **into** foundation are omitted because eve
 
 | Area | What it covers | Features |
 |---|---|---|
-| **Plan the week** | Time-blocking -- deciding what happens when, and reusing good days. | [Rolling-week schedule](#schedule), [WorkPlans (templates)](#work-plans) |
+| **Plan the week** | Time-blocking -- deciding what happens when, and reusing good days. | [Rolling-week schedule](#schedule), [Phone calendars on the schedule](#calendars), [WorkPlans (templates)](#work-plans) |
 | **Get it done** | Capturing and executing work in the moment -- notes, checklists, timers, alarms, focus. | [Workspace (notes, checklists, items)](#workspace), [Countdown timers](#timers), [Alarms & the Alarms list](#alarms), [Alarm & timer sound](#alarm-audio), [Focus mode](#focus-mode) |
-| **Be reminded** | Reaching the user at the right time with the app closed. Fails silently, so it is the riskiest area. | [Per-task reminders](#task-reminders), [Returns & warranties](#purchases), [Notification delivery & tones](#notifications) |
+| **Be reminded** | Reaching the user at the right time with the app closed. Fails silently, so it is the riskiest area. | [Per-task reminders](#task-reminders), [Receipts (returns & warranties)](#purchases), [Notification delivery & tones](#notifications) |
 | **Reflect** | Turning what happened into insight that improves the next plan. | [Insights & energy peaks](#analytics) |
-| **Configure** | User preferences and first-run content. | [Profile & settings](#settings), [Sample content](#demo-data) |
+| **Configure** | User preferences and first-run content. | [Profile & settings](#settings), [Diagnostics (recent problems)](#diagnostics), [Sample content](#demo-data) |
 | **Foundation** | Cross-cutting infrastructure every feature may use. Not user-facing. | [App shell & composition](#app-shell), [Local persistence](#persistence), [Core utilities](#core), [Design system & accessibility](#design-system), [Domain vocabulary](#domain), [Developer tooling](#dev-tooling) |
 
 ## Findings
@@ -111,7 +117,6 @@ Advisory -- these do not fail CI. They show where the architecture is drifting f
 - **Mutual dependency:** `demo-data` ⇄ `workspace`
 - **Layering inversion:** foundation `persistence` depends on `schedule`
 - **Layering inversion:** foundation `persistence` depends on `work-plans`
-- **No tests:** `focus-mode`
 
 ## Features
 
@@ -120,34 +125,82 @@ Advisory -- these do not fail CI. They show where the architecture is drifting f
 
 `schedule` · Plan the week · feature · **stable**
 
-The core time-blocking surface. Always shows the next seven days from today, auto-creating missing days and rolling over at midnight. Tasks carry a time range, category, priority, energy level and cost; the schedule sorts them, flags overlaps, searches the week, and offers a snackbar undo for task deletes. (UndoType.clearDay exists in the provider but nothing produces it -- there is no clear-day action.)
+The core time-blocking surface. Opens on the next seven days from today, auto-creating missing days and rolling over at midnight; pages a week back or forward (arrows, or swiping past either end of a week) with "Today" to return, keeping the old week on screen while the next loads. Recurring WorkPlans fill only today and later. Phone-calendar events are merged into the day's list by time, as cards shaped like task cards, with a detail sheet for their reminder. Tasks carry a time range, category, priority, energy level and cost; the schedule sorts them, flags overlaps, searches the week, and offers a snackbar undo for task deletes. (UndoType.clearDay exists in the provider but nothing produces it -- there is no clear-day action.) Each category has one style (colour, gradient, emoji, icon, label) in task_type_style.dart; finishing the last task of a day sets off a confetti celebration (message only under reduce motion).
 
 - **Where users meet it:** Schedule tab; add-task sheet; task detail panel
 - **Depends on:** [`work-plans`](#work-plans), [`analytics`](#analytics), [`notifications`](#notifications), [`task-reminders`](#task-reminders), [`alarm-audio`](#alarm-audio), [`demo-data`](#demo-data)
-- **Used by:** [`work-plans`](#work-plans), [`alarms`](#alarms), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`analytics`](#analytics), [`persistence`](#persistence)
+- **Used by:** [`calendars`](#calendars), [`work-plans`](#work-plans), [`alarms`](#alarms), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`analytics`](#analytics), [`persistence`](#persistence)
 - **Decisions:** [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md)
 
-<details><summary>10 source · 9 test files</summary>
+<details><summary>24 source · 13 test files</summary>
 
-- [`lib/data/models/day_plan_model.dart`](../../lib/data/models/day_plan_model.dart)
-- [`lib/data/models/task_model.dart`](../../lib/data/models/task_model.dart)
-- [`lib/data/repositories/local/local_schedule_repository.dart`](../../lib/data/repositories/local/local_schedule_repository.dart)
-- [`lib/data/repositories/schedule_repository.dart`](../../lib/data/repositories/schedule_repository.dart)
-- [`lib/providers/schedule_state_provider.dart`](../../lib/providers/schedule_state_provider.dart) _(shared)_
-- [`lib/ui/screens/schedule_view.dart`](../../lib/ui/screens/schedule_view.dart)
-- [`lib/ui/widgets/add_task_sheet.dart`](../../lib/ui/widgets/add_task_sheet.dart)
-- [`lib/ui/widgets/deadline_chips.dart`](../../lib/ui/widgets/deadline_chips.dart)
-- [`lib/ui/widgets/task_card.dart`](../../lib/ui/widgets/task_card.dart)
-- [`lib/ui/widgets/task_detail_panel.dart`](../../lib/ui/widgets/task_detail_panel.dart)
-- 🧪 [`test/data/models/equality_test.dart`](../../test/data/models/equality_test.dart)
-- 🧪 [`test/data/models/task_model_test.dart`](../../test/data/models/task_model_test.dart)
-- 🧪 [`test/data/models/task_validation_test.dart`](../../test/data/models/task_validation_test.dart)
-- 🧪 [`test/data/repositories/local_schedule_repository_db_test.dart`](../../test/data/repositories/local_schedule_repository_db_test.dart)
-- 🧪 [`test/data/repositories/local_schedule_repository_test.dart`](../../test/data/repositories/local_schedule_repository_test.dart)
-- 🧪 [`test/data/repositories/watch_upcoming_days_db_test.dart`](../../test/data/repositories/watch_upcoming_days_db_test.dart)
-- 🧪 [`test/providers/schedule_state_provider_test.dart`](../../test/providers/schedule_state_provider_test.dart)
-- 🧪 [`test/ui/add_task_sheet_test.dart`](../../test/ui/add_task_sheet_test.dart)
-- 🧪 [`test/ui/deadline_chips_test.dart`](../../test/ui/deadline_chips_test.dart)
+- [`lib/features/schedule/data/day_plan_model.dart`](../../lib/features/schedule/data/day_plan_model.dart)
+- [`lib/features/schedule/data/local_schedule_repository.dart`](../../lib/features/schedule/data/local_schedule_repository.dart)
+- [`lib/features/schedule/data/schedule_repository.dart`](../../lib/features/schedule/data/schedule_repository.dart)
+- [`lib/features/schedule/data/task_model.dart`](../../lib/features/schedule/data/task_model.dart)
+- [`lib/features/schedule/state/schedule_state_provider.dart`](../../lib/features/schedule/state/schedule_state_provider.dart) _(shared)_
+- [`lib/features/schedule/ui/add_task_sheet.dart`](../../lib/features/schedule/ui/add_task_sheet.dart)
+- [`lib/features/schedule/ui/calendar_event_card.dart`](../../lib/features/schedule/ui/calendar_event_card.dart)
+- [`lib/features/schedule/ui/calendar_event_sheet.dart`](../../lib/features/schedule/ui/calendar_event_sheet.dart)
+- [`lib/features/schedule/ui/calendar_events.dart`](../../lib/features/schedule/ui/calendar_events.dart)
+- [`lib/features/schedule/ui/day_complete_celebration.dart`](../../lib/features/schedule/ui/day_complete_celebration.dart)
+- [`lib/features/schedule/ui/day_selector_strip.dart`](../../lib/features/schedule/ui/day_selector_strip.dart)
+- [`lib/features/schedule/ui/deadline_chips.dart`](../../lib/features/schedule/ui/deadline_chips.dart)
+- [`lib/features/schedule/ui/schedule_backdrop.dart`](../../lib/features/schedule/ui/schedule_backdrop.dart)
+- [`lib/features/schedule/ui/schedule_header.dart`](../../lib/features/schedule/ui/schedule_header.dart)
+- [`lib/features/schedule/ui/schedule_task_detail.dart`](../../lib/features/schedule/ui/schedule_task_detail.dart)
+- [`lib/features/schedule/ui/schedule_task_list.dart`](../../lib/features/schedule/ui/schedule_task_list.dart)
+- [`lib/features/schedule/ui/schedule_view.dart`](../../lib/features/schedule/ui/schedule_view.dart)
+- [`lib/features/schedule/ui/task_card.dart`](../../lib/features/schedule/ui/task_card.dart)
+- [`lib/features/schedule/ui/task_detail_cards.dart`](../../lib/features/schedule/ui/task_detail_cards.dart)
+- [`lib/features/schedule/ui/task_detail_panel.dart`](../../lib/features/schedule/ui/task_detail_panel.dart)
+- [`lib/features/schedule/ui/task_form_fields.dart`](../../lib/features/schedule/ui/task_form_fields.dart)
+- [`lib/features/schedule/ui/task_type_style.dart`](../../lib/features/schedule/ui/task_type_style.dart)
+- [`lib/features/schedule/ui/week_navigator.dart`](../../lib/features/schedule/ui/week_navigator.dart)
+- [`lib/features/schedule/ui/week_search_dialog.dart`](../../lib/features/schedule/ui/week_search_dialog.dart)
+- 🧪 [`test/features/schedule/data/equality_test.dart`](../../test/features/schedule/data/equality_test.dart)
+- 🧪 [`test/features/schedule/data/local_schedule_repository_db_test.dart`](../../test/features/schedule/data/local_schedule_repository_db_test.dart)
+- 🧪 [`test/features/schedule/data/local_schedule_repository_test.dart`](../../test/features/schedule/data/local_schedule_repository_test.dart)
+- 🧪 [`test/features/schedule/data/task_model_test.dart`](../../test/features/schedule/data/task_model_test.dart)
+- 🧪 [`test/features/schedule/data/task_validation_test.dart`](../../test/features/schedule/data/task_validation_test.dart)
+- 🧪 [`test/features/schedule/data/watch_upcoming_days_db_test.dart`](../../test/features/schedule/data/watch_upcoming_days_db_test.dart)
+- 🧪 [`test/features/schedule/state/schedule_state_provider_test.dart`](../../test/features/schedule/state/schedule_state_provider_test.dart)
+- 🧪 [`test/features/schedule/ui/add_task_sheet_test.dart`](../../test/features/schedule/ui/add_task_sheet_test.dart)
+- 🧪 [`test/features/schedule/ui/calendar_event_card_test.dart`](../../test/features/schedule/ui/calendar_event_card_test.dart)
+- 🧪 [`test/features/schedule/ui/day_complete_celebration_test.dart`](../../test/features/schedule/ui/day_complete_celebration_test.dart)
+- 🧪 [`test/features/schedule/ui/deadline_chips_test.dart`](../../test/features/schedule/ui/deadline_chips_test.dart)
+- 🧪 [`test/features/schedule/ui/task_type_style_test.dart`](../../test/features/schedule/ui/task_type_style_test.dart)
+- 🧪 [`test/features/schedule/ui/week_navigator_test.dart`](../../test/features/schedule/ui/week_navigator_test.dart)
+
+</details>
+
+<a id="calendars"></a>
+### Phone calendars on the schedule
+
+`calendars` · Plan the week · feature · **beta**
+
+Shows events from the calendars on the phone -- including every Google account added to it -- among the schedule day's tasks, in time order. Off until turned on in Profile -> Calendars, which asks for calendar access once, lists calendars grouped by account with a switch each (calendars the phone hides start hidden), and points to Settings after a permanent refusal. Each calendar has a default reminder (off, or notify / ring a lead time before) and each event can override it from its detail sheet; those alerts join the one OS notification schedule as a NotificationSource. The event itself is never edited: "Open in Calendar" shows it in the phone's calendar app, then re-reads. Loads a week back and three weeks ahead plus any week the schedule browses to; re-reads on resume. Reaches the schedule only through the ScheduleCalendarEvents seam, so schedule never imports it.
+
+- **Where users meet it:** Profile -> Calendars; event cards and detail sheet on a schedule day
+- **Depends on:** [`schedule`](#schedule), [`notifications`](#notifications)
+- **Used by:** [`settings`](#settings)
+- **Decisions:** [0020](../../docs/decisions/0020-phone-calendars-not-google-sign-in.md)
+- **Risk:** The phone's Calendar Provider / EventKit only; nothing signs in to Google, so an account not added to the phone cannot show. Reading is platform wiring (device_calendar_plus, pre-1.0, behind the DeviceCalendars seam) that only a device can verify: two Google accounts, a revoked permission, all-day and multi-day events, and a time-zone change. Alerts are armed from the last read; on Android a WorkManager job (scheduled only while a calendar reminder is on) re-reads about hourly while Chronos is closed and re-arms the whole schedule -- unverified on a device. iOS waits for the next launch.
+
+<details><summary>6 source · 4 test · 2 asset files</summary>
+
+- [`lib/features/calendars/services/calendar_background_refresh.dart`](../../lib/features/calendars/services/calendar_background_refresh.dart)
+- [`lib/features/calendars/services/calendar_event_alerts.dart`](../../lib/features/calendars/services/calendar_event_alerts.dart)
+- [`lib/features/calendars/services/device_calendars.dart`](../../lib/features/calendars/services/device_calendars.dart)
+- [`lib/features/calendars/state/calendar_providers.dart`](../../lib/features/calendars/state/calendar_providers.dart)
+- [`lib/features/calendars/state/phone_calendars_provider.dart`](../../lib/features/calendars/state/phone_calendars_provider.dart)
+- [`lib/features/calendars/ui/phone_calendars_control.dart`](../../lib/features/calendars/ui/phone_calendars_control.dart)
+- 🧪 [`test/features/calendars/services/calendar_event_alerts_test.dart`](../../test/features/calendars/services/calendar_event_alerts_test.dart)
+- 🧪 [`test/features/calendars/state/calendar_providers_test.dart`](../../test/features/calendars/state/calendar_providers_test.dart)
+- 🧪 [`test/features/calendars/state/phone_calendars_provider_test.dart`](../../test/features/calendars/state/phone_calendars_provider_test.dart)
+- 🧪 [`test/features/calendars/ui/phone_calendars_control_test.dart`](../../test/features/calendars/ui/phone_calendars_control_test.dart)
+- 📦 [`android/app/src/main/AndroidManifest.xml`](../../android/app/src/main/AndroidManifest.xml)
+- 📦 [`ios/Runner/Info.plist`](../../ios/Runner/Info.plist)
 
 </details>
 
@@ -164,17 +217,17 @@ Reusable day plans. A WorkPlan holds template tasks and can be applied to chosen
 
 <details><summary>7 source · 4 test files</summary>
 
-- [`lib/data/models/plan_template_model.dart`](../../lib/data/models/plan_template_model.dart)
-- [`lib/data/repositories/local/local_template_repository.dart`](../../lib/data/repositories/local/local_template_repository.dart)
-- [`lib/data/repositories/template_repository.dart`](../../lib/data/repositories/template_repository.dart)
-- [`lib/data/seeds/default_plan_templates.dart`](../../lib/data/seeds/default_plan_templates.dart)
-- [`lib/providers/schedule_state_provider.dart`](../../lib/providers/schedule_state_provider.dart) _(shared)_
-- [`lib/ui/screens/work_plans_view.dart`](../../lib/ui/screens/work_plans_view.dart)
-- [`lib/ui/widgets/work_plan_detail_dialog.dart`](../../lib/ui/widgets/work_plan_detail_dialog.dart)
-- 🧪 [`test/data/models/plan_template_model_test.dart`](../../test/data/models/plan_template_model_test.dart)
-- 🧪 [`test/data/repositories/local_template_repository_test.dart`](../../test/data/repositories/local_template_repository_test.dart)
-- 🧪 [`test/data/seeds/default_plan_templates_test.dart`](../../test/data/seeds/default_plan_templates_test.dart)
-- 🧪 [`test/providers/schedule_state_provider_test.dart`](../../test/providers/schedule_state_provider_test.dart)
+- [`lib/features/schedule/state/schedule_state_provider.dart`](../../lib/features/schedule/state/schedule_state_provider.dart) _(shared)_
+- [`lib/features/work_plans/data/default_plan_templates.dart`](../../lib/features/work_plans/data/default_plan_templates.dart)
+- [`lib/features/work_plans/data/local_template_repository.dart`](../../lib/features/work_plans/data/local_template_repository.dart)
+- [`lib/features/work_plans/data/plan_template_model.dart`](../../lib/features/work_plans/data/plan_template_model.dart)
+- [`lib/features/work_plans/data/template_repository.dart`](../../lib/features/work_plans/data/template_repository.dart)
+- [`lib/features/work_plans/ui/work_plan_detail_dialog.dart`](../../lib/features/work_plans/ui/work_plan_detail_dialog.dart)
+- [`lib/features/work_plans/ui/work_plans_view.dart`](../../lib/features/work_plans/ui/work_plans_view.dart)
+- 🧪 [`test/features/schedule/state/schedule_state_provider_test.dart`](../../test/features/schedule/state/schedule_state_provider_test.dart)
+- 🧪 [`test/features/work_plans/data/default_plan_templates_test.dart`](../../test/features/work_plans/data/default_plan_templates_test.dart)
+- 🧪 [`test/features/work_plans/data/local_template_repository_test.dart`](../../test/features/work_plans/data/local_template_repository_test.dart)
+- 🧪 [`test/features/work_plans/data/plan_template_model_test.dart`](../../test/features/work_plans/data/plan_template_model_test.dart)
 
 </details>
 
@@ -191,15 +244,15 @@ Free-standing items outside the time grid: notes, checklists, timers and alarms,
 
 <details><summary>7 source · 2 test files</summary>
 
-- [`lib/data/models/todo_item_model.dart`](../../lib/data/models/todo_item_model.dart)
-- [`lib/data/repositories/local/local_todo_repository.dart`](../../lib/data/repositories/local/local_todo_repository.dart)
-- [`lib/data/repositories/todo_repository.dart`](../../lib/data/repositories/todo_repository.dart)
-- [`lib/providers/todo_provider.dart`](../../lib/providers/todo_provider.dart)
-- [`lib/ui/screens/todo_detail_screen.dart`](../../lib/ui/screens/todo_detail_screen.dart)
-- [`lib/ui/screens/todo_list_view.dart`](../../lib/ui/screens/todo_list_view.dart)
-- [`lib/ui/widgets/new_item_sheet.dart`](../../lib/ui/widgets/new_item_sheet.dart)
-- 🧪 [`test/providers/todo_provider_test.dart`](../../test/providers/todo_provider_test.dart)
-- 🧪 [`test/ui/new_item_sheet_test.dart`](../../test/ui/new_item_sheet_test.dart)
+- [`lib/features/workspace/data/local_todo_repository.dart`](../../lib/features/workspace/data/local_todo_repository.dart)
+- [`lib/features/workspace/data/todo_item_model.dart`](../../lib/features/workspace/data/todo_item_model.dart)
+- [`lib/features/workspace/data/todo_repository.dart`](../../lib/features/workspace/data/todo_repository.dart)
+- [`lib/features/workspace/state/todo_provider.dart`](../../lib/features/workspace/state/todo_provider.dart)
+- [`lib/features/workspace/ui/new_item_sheet.dart`](../../lib/features/workspace/ui/new_item_sheet.dart)
+- [`lib/features/workspace/ui/todo_detail_screen.dart`](../../lib/features/workspace/ui/todo_detail_screen.dart)
+- [`lib/features/workspace/ui/todo_list_view.dart`](../../lib/features/workspace/ui/todo_list_view.dart)
+- 🧪 [`test/features/workspace/state/todo_provider_test.dart`](../../test/features/workspace/state/todo_provider_test.dart)
+- 🧪 [`test/features/workspace/ui/new_item_sheet_test.dart`](../../test/features/workspace/ui/new_item_sheet_test.dart)
 
 </details>
 
@@ -217,8 +270,8 @@ Runs a timer item as a full-screen countdown and keeps the screen awake while it
 
 <details><summary>1 source · 1 test files</summary>
 
-- [`lib/ui/screens/timer_view.dart`](../../lib/ui/screens/timer_view.dart)
-- 🧪 [`test/ui/timer_view_test.dart`](../../test/ui/timer_view_test.dart)
+- [`lib/features/timers/ui/timer_view.dart`](../../lib/features/timers/ui/timer_view.dart)
+- 🧪 [`test/features/timers/ui/timer_view_test.dart`](../../test/features/timers/ui/timer_view_test.dart)
 
 </details>
 
@@ -227,7 +280,7 @@ Runs a timer item as a full-screen countdown and keeps the screen awake while it
 
 `alarms` · Get it done · feature · **stable**
 
-One list of everything that will go off: regular alarms (once or on chosen weekdays, with a song), the reminders on this week's scheduled tasks, and running timers -- each labelled by kind, with a switch, filter chips (All, Alarms, Reminders, Timers), sorting (next to ring, latest first, time of day, recently added) and Today / Tomorrow / Later groups. Tapping edits in place: an alarm's time, repeat days and song; a task's reminder; a timer opens. Also the in-app ringing screen with Stop and Snooze. Where the OS rings (Android, iOS) it mirrors what the ringer is ringing and switches off one-shot alarms it rang; elsewhere it arms the next alarm in-process, loops its sound and reports missed ones. Sample alarms never ring.
+One list of everything that will go off: regular alarms (once or on chosen weekdays, with a song), the reminders on this week's scheduled tasks, phone-calendar events' reminders for the next three weeks (read through the ScheduleCalendarEvents seam; the switch sets that event's own), and running timers -- each labelled by kind, with a switch, filter chips (All, Alarms, Reminders, Timers), sorting (next to ring, latest first, time of day, recently added) and Today / Tomorrow / Later groups. Tapping edits in place: an alarm's time, repeat days and song; a task's reminder; a timer opens. Also the in-app ringing screen with Stop and Snooze. Where the OS rings (Android, iOS) it mirrors what the ringer is ringing and switches off one-shot alarms it rang; elsewhere it arms the next alarm in-process, loops its sound and reports missed ones. Sample alarms never ring.
 
 - **Where users meet it:** Tasks tab -> Alarms; ringing screen
 - **Depends on:** [`workspace`](#workspace), [`alarm-audio`](#alarm-audio), [`notifications`](#notifications), [`schedule`](#schedule), [`task-reminders`](#task-reminders), [`timers`](#timers)
@@ -237,13 +290,13 @@ One list of everything that will go off: regular alarms (once or on chosen weekd
 
 <details><summary>4 source · 3 test files</summary>
 
-- [`lib/core/services/alarm_list.dart`](../../lib/core/services/alarm_list.dart)
-- [`lib/core/services/alarm_scheduler_service.dart`](../../lib/core/services/alarm_scheduler_service.dart)
-- [`lib/ui/widgets/alarms_panel.dart`](../../lib/ui/widgets/alarms_panel.dart)
-- [`lib/ui/widgets/repeat_days_picker.dart`](../../lib/ui/widgets/repeat_days_picker.dart)
-- 🧪 [`test/core/alarm_list_test.dart`](../../test/core/alarm_list_test.dart)
-- 🧪 [`test/core/alarm_scheduler_service_test.dart`](../../test/core/alarm_scheduler_service_test.dart)
-- 🧪 [`test/ui/alarms_panel_test.dart`](../../test/ui/alarms_panel_test.dart)
+- [`lib/features/alarms/services/alarm_list.dart`](../../lib/features/alarms/services/alarm_list.dart)
+- [`lib/features/alarms/services/alarm_scheduler_service.dart`](../../lib/features/alarms/services/alarm_scheduler_service.dart)
+- [`lib/features/alarms/ui/alarms_panel.dart`](../../lib/features/alarms/ui/alarms_panel.dart)
+- [`lib/features/alarms/ui/repeat_days_picker.dart`](../../lib/features/alarms/ui/repeat_days_picker.dart)
+- 🧪 [`test/features/alarms/services/alarm_list_test.dart`](../../test/features/alarms/services/alarm_list_test.dart)
+- 🧪 [`test/features/alarms/services/alarm_scheduler_service_test.dart`](../../test/features/alarms/services/alarm_scheduler_service_test.dart)
+- 🧪 [`test/features/alarms/ui/alarms_panel_test.dart`](../../test/features/alarms/ui/alarms_panel_test.dart)
 
 </details>
 
@@ -252,18 +305,22 @@ One list of everything that will go off: regular alarms (once or on chosen weekd
 
 `alarm-audio` · Get it done · feature · **stable**
 
-Plays alarm and timer sounds, and keeps user-picked sound files reachable by copying them into app storage, content-addressed so one song used by several items is stored once. Reports why a sound cannot play (missing file vs unsupported platform). One song picker (`pickSong`) serves every place a song is chosen.
+Plays alarm and timer sounds, and keeps user-picked sound files reachable by copying them into app storage, content-addressed so one song used by several items is stored once. Reports why a sound cannot play (missing file vs unsupported platform). One song picker (`pickSong`) serves every place a song is chosen. Holds the app-wide default ring sound (`DefaultRingSound`): an alarm, timer or ringing reminder with no song of its own plays it, and the sound sweep keeps its file.
 
-- **Where users meet it:** Sound picker in item editor; any ringing alarm or finished timer
-- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`timers`](#timers), [`alarms`](#alarms), [`task-reminders`](#task-reminders)
+- **Where users meet it:** Sound picker in item editor; Profile -> Ring sound; any ringing alarm or finished timer
+- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`timers`](#timers), [`alarms`](#alarms), [`task-reminders`](#task-reminders), [`settings`](#settings)
 - **Decisions:** [0009](../../docs/decisions/0009-audio-unsupported-on-windows-and-linux.md)
 
-<details><summary>3 source · 1 test files</summary>
+<details><summary>5 source · 3 test files</summary>
 
-- [`lib/core/services/alarm_output.dart`](../../lib/core/services/alarm_output.dart)
-- [`lib/core/services/audio_store.dart`](../../lib/core/services/audio_store.dart)
-- [`lib/ui/widgets/song_picker.dart`](../../lib/ui/widgets/song_picker.dart)
-- 🧪 [`test/core/audio_store_test.dart`](../../test/core/audio_store_test.dart)
+- [`lib/features/alarm_audio/services/alarm_output.dart`](../../lib/features/alarm_audio/services/alarm_output.dart)
+- [`lib/features/alarm_audio/services/audio_store.dart`](../../lib/features/alarm_audio/services/audio_store.dart)
+- [`lib/features/alarm_audio/state/default_ring_sound.dart`](../../lib/features/alarm_audio/state/default_ring_sound.dart)
+- [`lib/features/alarm_audio/ui/default_ring_sound_control.dart`](../../lib/features/alarm_audio/ui/default_ring_sound_control.dart)
+- [`lib/features/alarm_audio/ui/song_picker.dart`](../../lib/features/alarm_audio/ui/song_picker.dart)
+- 🧪 [`test/features/alarm_audio/services/audio_store_test.dart`](../../test/features/alarm_audio/services/audio_store_test.dart)
+- 🧪 [`test/features/alarm_audio/state/default_ring_sound_test.dart`](../../test/features/alarm_audio/state/default_ring_sound_test.dart)
+- 🧪 [`test/features/alarm_audio/ui/default_ring_sound_control_test.dart`](../../test/features/alarm_audio/ui/default_ring_sound_control_test.dart)
 
 </details>
 
@@ -277,9 +334,10 @@ Swaps the app for a compact HUD showing the current task. On Windows, macOS and 
 - **Where users meet it:** Focus toggle in the app shell sidebar (wide layouts)
 - **Depends on:** [`schedule`](#schedule)
 
-<details><summary>1 source · 0 test files</summary>
+<details><summary>1 source · 1 test files</summary>
 
-- [`lib/ui/widgets/focus_hud.dart`](../../lib/ui/widgets/focus_hud.dart)
+- [`lib/features/focus_mode/ui/focus_hud.dart`](../../lib/features/focus_mode/ui/focus_hud.dart)
+- 🧪 [`test/features/focus_mode/ui/focus_hud_test.dart`](../../test/features/focus_mode/ui/focus_hud_test.dart)
 
 </details>
 
@@ -288,7 +346,7 @@ Swaps the app for a compact HUD showing the current task. On Windows, macOS and 
 
 `task-reminders` · Be reminded · feature · **stable**
 
-A scheduled task or plan task can remind a chosen lead time before it starts (at start, 5-60 minutes), either as a notification (Notify) or as an alarm that rings a chosen song until stopped (Ring). Off by default; armed from the task panel or the add sheet and shown as a pill on the card. Completed, deleted or started tasks are never reminded about.
+A scheduled task or plan task can remind a chosen lead time before it starts (at start, 5-60 minutes) and, independently, before it ends (at end, 5-60 minutes), either as a notification (Notify) or as an alarm that rings a chosen song until stopped (Ring). Off by default; armed from the task panel or the add sheet and shown as a pill on the card. Completed, deleted or started tasks are never reminded about.
 
 - **Where users meet it:** Reminder control on task detail / add-task sheet; pill on task card
 - **Depends on:** [`schedule`](#schedule), [`notifications`](#notifications), [`alarm-audio`](#alarm-audio)
@@ -298,57 +356,86 @@ A scheduled task or plan task can remind a chosen lead time before it starts (at
 
 <details><summary>2 source · 2 test files</summary>
 
-- [`lib/core/services/task_reminders.dart`](../../lib/core/services/task_reminders.dart)
-- [`lib/ui/widgets/reminder_control.dart`](../../lib/ui/widgets/reminder_control.dart)
-- 🧪 [`test/core/task_reminders_test.dart`](../../test/core/task_reminders_test.dart)
-- 🧪 [`test/ui/reminder_control_test.dart`](../../test/ui/reminder_control_test.dart)
+- [`lib/features/task_reminders/services/task_reminders.dart`](../../lib/features/task_reminders/services/task_reminders.dart)
+- [`lib/features/task_reminders/ui/reminder_control.dart`](../../lib/features/task_reminders/ui/reminder_control.dart)
+- 🧪 [`test/features/task_reminders/services/task_reminders_test.dart`](../../test/features/task_reminders/services/task_reminders_test.dart)
+- 🧪 [`test/features/task_reminders/ui/reminder_control_test.dart`](../../test/features/task_reminders/ui/reminder_control_test.dart)
 
 </details>
 
 <a id="purchases"></a>
-### Returns & warranties
+### Receipts (returns & warranties)
 
 `purchases` · Be reminded · feature · **stable**
 
-Track what you bought against its return window and warranty. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify. Add from a receipt: scan a paper receipt or pick a photo (on-device OCR, Android and iOS), import a PDF (scanned or image-only PDFs are OCR'd too), or paste an order email or page; per-retailer templates over one shared engine; a review screen shows the detected store, dates, each item's printed return date and the typical window, and nothing is saved until confirmed. Live deadlines also show as read-only chips on their day in the schedule, through the schedule's ScheduleDeadlines seam.
+The Receipts tab. Track what you bought against its return window and warranty. A receipt can hold several items (shared receipt id, schema v15), shown under one header with the store, date, order number, item count and total; each item keeps its own date, window, warranty and status, plus an optional quantity and line price. "Add another" after saving, or the header's add button, adds the next item to the same receipt. The header's edit button changes the store, order number and (only if changed) date on every item in one transaction. Add an item with just a name, a date and a window; the list shows the soonest live deadline first, counted in words ("Last day to return is today"). Mark it returned or kept, edit it, or delete it with undo. Deadlines are derived from the purchase date, never stored. With reminders on (the default) the OS holds a nudge a chosen number of days before the last return day, one on the day itself, and one 30 days before a warranty ends, all at 9 AM, on their own notification channel. Swipe to mark returned or kept (with undo); editable store presets labelled "typical"; sample purchases that never notify. Add from a receipt: scan a paper receipt or pick a photo (on-device OCR, Android and iOS), import a PDF (scanned or image-only PDFs are OCR'd too), or paste an order email or page; per-retailer templates over one shared engine; a review screen shows the detected store, dates, each item's printed return date and the typical window, and nothing is saved until confirmed. Live deadlines also show as read-only chips on their day in the schedule, through the schedule's ScheduleDeadlines seam.
 
-- **Where users meet it:** Returns tab; deadline chips on the schedule
+- **Where users meet it:** Receipts tab; deadline chips on the schedule
 - **Depends on:** [`demo-data`](#demo-data), [`notifications`](#notifications), [`schedule`](#schedule)
-- **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md)
-- **Risk:** Table, column and status names ship to devices (schema v13); renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
+- **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md), [0022](../../docs/decisions/0022-forms-ask-before-discarding.md), [0023](../../docs/decisions/0023-receipt-analysis-and-store-policies.md)
+- **Risk:** Table, column and status names ship to devices (schema v13, receipt columns v15) -- the tab says Receipts but code and storage stay `purchases`; renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
-<details><summary>18 source · 12 test · 2 asset files</summary>
+<details><summary>34 source · 25 test · 2 asset files</summary>
 
-- [`lib/core/services/device_receipt_capture.dart`](../../lib/core/services/device_receipt_capture.dart)
-- [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart)
-- [`lib/core/services/purchase_schedule_deadlines.dart`](../../lib/core/services/purchase_schedule_deadlines.dart)
-- [`lib/core/services/receipt_capture.dart`](../../lib/core/services/receipt_capture.dart)
-- [`lib/data/models/purchase_model.dart`](../../lib/data/models/purchase_model.dart)
-- [`lib/data/receipts/ocr_layout.dart`](../../lib/data/receipts/ocr_layout.dart)
-- [`lib/data/receipts/receipt_import.dart`](../../lib/data/receipts/receipt_import.dart)
-- [`lib/data/receipts/receipt_parser.dart`](../../lib/data/receipts/receipt_parser.dart)
-- [`lib/data/receipts/retailer_templates.dart`](../../lib/data/receipts/retailer_templates.dart)
-- [`lib/data/repositories/local/local_purchase_repository.dart`](../../lib/data/repositories/local/local_purchase_repository.dart)
-- [`lib/data/repositories/purchase_repository.dart`](../../lib/data/repositories/purchase_repository.dart)
-- [`lib/data/seeds/demo_purchases.dart`](../../lib/data/seeds/demo_purchases.dart)
-- [`lib/data/seeds/store_presets.dart`](../../lib/data/seeds/store_presets.dart)
-- [`lib/providers/purchase_provider.dart`](../../lib/providers/purchase_provider.dart)
-- [`lib/ui/screens/purchases_view.dart`](../../lib/ui/screens/purchases_view.dart)
-- [`lib/ui/screens/receipt_review_screen.dart`](../../lib/ui/screens/receipt_review_screen.dart)
-- [`lib/ui/widgets/purchase_sheet.dart`](../../lib/ui/widgets/purchase_sheet.dart)
-- [`lib/ui/widgets/receipt_import_sheet.dart`](../../lib/ui/widgets/receipt_import_sheet.dart)
-- 🧪 [`test/core/purchase_reminders_test.dart`](../../test/core/purchase_reminders_test.dart)
-- 🧪 [`test/core/purchase_schedule_deadlines_test.dart`](../../test/core/purchase_schedule_deadlines_test.dart)
-- 🧪 [`test/data/models/purchase_model_test.dart`](../../test/data/models/purchase_model_test.dart)
-- 🧪 [`test/data/receipts/amazon_order_page_test.dart`](../../test/data/receipts/amazon_order_page_test.dart)
-- 🧪 [`test/data/receipts/ocr_layout_test.dart`](../../test/data/receipts/ocr_layout_test.dart)
-- 🧪 [`test/data/receipts/receipt_import_test.dart`](../../test/data/receipts/receipt_import_test.dart)
-- 🧪 [`test/data/receipts/receipt_parser_test.dart`](../../test/data/receipts/receipt_parser_test.dart)
-- 🧪 [`test/data/repositories/local_purchase_repository_test.dart`](../../test/data/repositories/local_purchase_repository_test.dart)
-- 🧪 [`test/data/seeds/demo_purchases_test.dart`](../../test/data/seeds/demo_purchases_test.dart)
-- 🧪 [`test/ui/purchases_view_test.dart`](../../test/ui/purchases_view_test.dart)
-- 🧪 [`test/ui/receipt_import_test.dart`](../../test/ui/receipt_import_test.dart)
-- 🧪 [`test/ui/return_window_hint_test.dart`](../../test/ui/return_window_hint_test.dart)
+- [`lib/features/purchases/data/demo_purchases.dart`](../../lib/features/purchases/data/demo_purchases.dart)
+- [`lib/features/purchases/data/local_purchase_repository.dart`](../../lib/features/purchases/data/local_purchase_repository.dart)
+- [`lib/features/purchases/data/local_receipt_finding_repository.dart`](../../lib/features/purchases/data/local_receipt_finding_repository.dart)
+- [`lib/features/purchases/data/local_store_policy_repository.dart`](../../lib/features/purchases/data/local_store_policy_repository.dart)
+- [`lib/features/purchases/data/policy_length.dart`](../../lib/features/purchases/data/policy_length.dart)
+- [`lib/features/purchases/data/purchase_model.dart`](../../lib/features/purchases/data/purchase_model.dart)
+- [`lib/features/purchases/data/purchase_repository.dart`](../../lib/features/purchases/data/purchase_repository.dart)
+- [`lib/features/purchases/data/receipt_finding.dart`](../../lib/features/purchases/data/receipt_finding.dart)
+- [`lib/features/purchases/data/receipt_finding_repository.dart`](../../lib/features/purchases/data/receipt_finding_repository.dart)
+- [`lib/features/purchases/data/store_policy.dart`](../../lib/features/purchases/data/store_policy.dart)
+- [`lib/features/purchases/data/store_policy_repository.dart`](../../lib/features/purchases/data/store_policy_repository.dart)
+- [`lib/features/purchases/data/store_presets.dart`](../../lib/features/purchases/data/store_presets.dart)
+- [`lib/features/purchases/receipts/ocr_layout.dart`](../../lib/features/purchases/receipts/ocr_layout.dart)
+- [`lib/features/purchases/receipts/receipt_analyzer.dart`](../../lib/features/purchases/receipts/receipt_analyzer.dart)
+- [`lib/features/purchases/receipts/receipt_findings.dart`](../../lib/features/purchases/receipts/receipt_findings.dart)
+- [`lib/features/purchases/receipts/receipt_import.dart`](../../lib/features/purchases/receipts/receipt_import.dart)
+- [`lib/features/purchases/receipts/receipt_parser.dart`](../../lib/features/purchases/receipts/receipt_parser.dart)
+- [`lib/features/purchases/receipts/retailer_templates.dart`](../../lib/features/purchases/receipts/retailer_templates.dart)
+- [`lib/features/purchases/services/device_receipt_capture.dart`](../../lib/features/purchases/services/device_receipt_capture.dart)
+- [`lib/features/purchases/services/purchase_reminders.dart`](../../lib/features/purchases/services/purchase_reminders.dart)
+- [`lib/features/purchases/services/purchase_schedule_deadlines.dart`](../../lib/features/purchases/services/purchase_schedule_deadlines.dart)
+- [`lib/features/purchases/services/receipt_capture.dart`](../../lib/features/purchases/services/receipt_capture.dart)
+- [`lib/features/purchases/state/purchase_provider.dart`](../../lib/features/purchases/state/purchase_provider.dart)
+- [`lib/features/purchases/state/store_policy_provider.dart`](../../lib/features/purchases/state/store_policy_provider.dart)
+- [`lib/features/purchases/ui/length_field.dart`](../../lib/features/purchases/ui/length_field.dart)
+- [`lib/features/purchases/ui/purchase_cards.dart`](../../lib/features/purchases/ui/purchase_cards.dart)
+- [`lib/features/purchases/ui/purchase_sheet.dart`](../../lib/features/purchases/ui/purchase_sheet.dart)
+- [`lib/features/purchases/ui/purchases_view.dart`](../../lib/features/purchases/ui/purchases_view.dart)
+- [`lib/features/purchases/ui/receipt_import_sheet.dart`](../../lib/features/purchases/ui/receipt_import_sheet.dart)
+- [`lib/features/purchases/ui/receipt_review_screen.dart`](../../lib/features/purchases/ui/receipt_review_screen.dart)
+- [`lib/features/purchases/ui/receipt_sheet.dart`](../../lib/features/purchases/ui/receipt_sheet.dart)
+- [`lib/features/purchases/ui/receipts_summary.dart`](../../lib/features/purchases/ui/receipts_summary.dart)
+- [`lib/features/purchases/ui/store_policies_view.dart`](../../lib/features/purchases/ui/store_policies_view.dart)
+- [`lib/features/purchases/ui/store_policy_sheet.dart`](../../lib/features/purchases/ui/store_policy_sheet.dart)
+- 🧪 [`test/features/purchases/data/demo_purchases_test.dart`](../../test/features/purchases/data/demo_purchases_test.dart)
+- 🧪 [`test/features/purchases/data/local_purchase_repository_test.dart`](../../test/features/purchases/data/local_purchase_repository_test.dart)
+- 🧪 [`test/features/purchases/data/local_receipt_finding_repository_test.dart`](../../test/features/purchases/data/local_receipt_finding_repository_test.dart)
+- 🧪 [`test/features/purchases/data/local_store_policy_repository_test.dart`](../../test/features/purchases/data/local_store_policy_repository_test.dart)
+- 🧪 [`test/features/purchases/data/policy_length_test.dart`](../../test/features/purchases/data/policy_length_test.dart)
+- 🧪 [`test/features/purchases/data/purchase_model_test.dart`](../../test/features/purchases/data/purchase_model_test.dart)
+- 🧪 [`test/features/purchases/receipts/amazon_order_page_test.dart`](../../test/features/purchases/receipts/amazon_order_page_test.dart)
+- 🧪 [`test/features/purchases/receipts/ocr_layout_test.dart`](../../test/features/purchases/receipts/ocr_layout_test.dart)
+- 🧪 [`test/features/purchases/receipts/receipt_analyzer_test.dart`](../../test/features/purchases/receipts/receipt_analyzer_test.dart)
+- 🧪 [`test/features/purchases/receipts/receipt_findings_test.dart`](../../test/features/purchases/receipts/receipt_findings_test.dart)
+- 🧪 [`test/features/purchases/receipts/receipt_import_test.dart`](../../test/features/purchases/receipts/receipt_import_test.dart)
+- 🧪 [`test/features/purchases/receipts/receipt_parser_test.dart`](../../test/features/purchases/receipts/receipt_parser_test.dart)
+- 🧪 [`test/features/purchases/services/purchase_reminders_test.dart`](../../test/features/purchases/services/purchase_reminders_test.dart)
+- 🧪 [`test/features/purchases/services/purchase_schedule_deadlines_test.dart`](../../test/features/purchases/services/purchase_schedule_deadlines_test.dart)
+- 🧪 [`test/features/purchases/state/purchase_provider_test.dart`](../../test/features/purchases/state/purchase_provider_test.dart)
+- 🧪 [`test/features/purchases/state/store_policy_provider_test.dart`](../../test/features/purchases/state/store_policy_provider_test.dart)
+- 🧪 [`test/features/purchases/ui/parse_price_cents_test.dart`](../../test/features/purchases/ui/parse_price_cents_test.dart)
+- 🧪 [`test/features/purchases/ui/purchase_cards_test.dart`](../../test/features/purchases/ui/purchase_cards_test.dart)
+- 🧪 [`test/features/purchases/ui/purchases_view_test.dart`](../../test/features/purchases/ui/purchases_view_test.dart)
+- 🧪 [`test/features/purchases/ui/receipt_import_sheet_test.dart`](../../test/features/purchases/ui/receipt_import_sheet_test.dart)
+- 🧪 [`test/features/purchases/ui/receipts_accessibility_test.dart`](../../test/features/purchases/ui/receipts_accessibility_test.dart)
+- 🧪 [`test/features/purchases/ui/receipts_summary_test.dart`](../../test/features/purchases/ui/receipts_summary_test.dart)
+- 🧪 [`test/features/purchases/ui/return_window_hint_test.dart`](../../test/features/purchases/ui/return_window_hint_test.dart)
+- 🧪 [`test/features/purchases/ui/store_policies_view_test.dart`](../../test/features/purchases/ui/store_policies_view_test.dart)
+- 🧪 [`test/features/purchases/ui/warranty_hint_test.dart`](../../test/features/purchases/ui/warranty_hint_test.dart)
 - 📦 [`android/app/proguard-rules.pro`](../../android/app/proguard-rules.pro)
 - 📦 [`ios/Runner/Info.plist`](../../ios/Runner/Info.plist)
 
@@ -359,29 +446,33 @@ Track what you bought against its return window and warranty. Add an item with j
 
 `notifications` · Be reminded · feature · **stable**
 
-The one OS notification schedule, shared by every source (alarms, task reminders, purchase deadlines), each plugged in from the shell as a NotificationSource so this feature imports none of them: registers both with the operating system so they fire with the app closed and survive a reboot, reconciles what should be scheduled against what is (one owner, replaced wholesale), asks for permission at the first moment it has a visible reason, degrades plainly when denied, and plays the chosen reminder tone for ten seconds. Items that ring (alarms, repeating alarms, running timers, task reminders set to ring) go to the alarm ringer instead: a looping song at alarm volume, over the lock screen, with Stop and Snooze, app closed or not and after a reboot (Android, iOS; notifications elsewhere).
+The one OS notification schedule, shared by every source (alarms, task reminders, purchase deadlines), each plugged in from the shell as a NotificationSource so this feature imports none of them: registers both with the operating system so they fire with the app closed and survive a reboot, reconciles what should be scheduled against what is (one owner, replaced wholesale), asks for permission at the first moment it has a visible reason, degrades plainly when denied, and plays the chosen reminder sound: a bundled ten-second tone, one of the phone's notification sounds, or a song from the user's files copied into the phone's Notifications folder (Android, via the DeviceSounds seam over MainActivity.kt). Items that ring (alarms, repeating alarms, running timers, task reminders set to ring) go to the alarm ringer instead: a looping song at alarm volume, over the lock screen, with Stop and Snooze, app closed or not and after a reboot (Android, iOS; notifications elsewhere).
 
 - **Where users meet it:** Permission banner; Settings -> reminder sound
 - **Depends on:** [`workspace`](#workspace)
-- **Used by:** [`schedule`](#schedule), [`workspace`](#workspace), [`alarms`](#alarms), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`settings`](#settings)
+- **Used by:** [`schedule`](#schedule), [`calendars`](#calendars), [`workspace`](#workspace), [`alarms`](#alarms), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`settings`](#settings)
 - **Decisions:** [0010](../../docs/decisions/0010-android-first-os-level-alarms.md), [0012](../../docs/decisions/0012-task-reminders.md), [0013](../../docs/decisions/0013-reminder-tones.md), [0017](../../docs/decisions/0017-alarms-ring-with-the-os.md)
 - **Risk:** Ringing depends on package:alarm's foreground service and on AlarmManager; only a device proves it (app killed, after reboot, Doze, full-screen permission refused). Renaming a ScheduledNotificationKind changes every alarm id. Renaming a ReminderTone orphans an Android notification channel on users' devices; channels are immutable once created.
 
-<details><summary>8 source · 5 test · 6 asset files</summary>
+<details><summary>10 source · 7 test · 6 asset files</summary>
 
-- [`lib/core/services/alarm_ringer.dart`](../../lib/core/services/alarm_ringer.dart)
-- [`lib/core/services/local_scheduled_notifier.dart`](../../lib/core/services/local_scheduled_notifier.dart)
-- [`lib/core/services/notification_coordinator.dart`](../../lib/core/services/notification_coordinator.dart)
-- [`lib/core/services/notification_source.dart`](../../lib/core/services/notification_source.dart)
-- [`lib/core/services/package_alarm_ringer.dart`](../../lib/core/services/package_alarm_ringer.dart)
-- [`lib/core/services/scheduled_notification.dart`](../../lib/core/services/scheduled_notification.dart)
-- [`lib/core/services/scheduled_notifier.dart`](../../lib/core/services/scheduled_notifier.dart)
-- [`lib/ui/widgets/notification_permission_banner.dart`](../../lib/ui/widgets/notification_permission_banner.dart)
-- 🧪 [`test/core/alarm_ringer_test.dart`](../../test/core/alarm_ringer_test.dart)
-- 🧪 [`test/core/local_scheduled_notifier_test.dart`](../../test/core/local_scheduled_notifier_test.dart)
-- 🧪 [`test/core/notification_coordinator_test.dart`](../../test/core/notification_coordinator_test.dart)
-- 🧪 [`test/core/notification_source_test.dart`](../../test/core/notification_source_test.dart)
-- 🧪 [`test/core/scheduled_notification_test.dart`](../../test/core/scheduled_notification_test.dart)
+- [`lib/features/notifications/services/alarm_ringer.dart`](../../lib/features/notifications/services/alarm_ringer.dart)
+- [`lib/features/notifications/services/device_sounds.dart`](../../lib/features/notifications/services/device_sounds.dart)
+- [`lib/features/notifications/services/local_scheduled_notifier.dart`](../../lib/features/notifications/services/local_scheduled_notifier.dart)
+- [`lib/features/notifications/services/notification_coordinator.dart`](../../lib/features/notifications/services/notification_coordinator.dart)
+- [`lib/features/notifications/services/notification_source.dart`](../../lib/features/notifications/services/notification_source.dart)
+- [`lib/features/notifications/services/package_alarm_ringer.dart`](../../lib/features/notifications/services/package_alarm_ringer.dart)
+- [`lib/features/notifications/services/scheduled_notification.dart`](../../lib/features/notifications/services/scheduled_notification.dart)
+- [`lib/features/notifications/services/scheduled_notifier.dart`](../../lib/features/notifications/services/scheduled_notifier.dart)
+- [`lib/features/notifications/ui/notification_permission_banner.dart`](../../lib/features/notifications/ui/notification_permission_banner.dart)
+- [`lib/features/notifications/ui/reminder_sound_picker.dart`](../../lib/features/notifications/ui/reminder_sound_picker.dart)
+- 🧪 [`test/features/notifications/services/alarm_ringer_test.dart`](../../test/features/notifications/services/alarm_ringer_test.dart)
+- 🧪 [`test/features/notifications/services/local_scheduled_notifier_test.dart`](../../test/features/notifications/services/local_scheduled_notifier_test.dart)
+- 🧪 [`test/features/notifications/services/notification_coordinator_test.dart`](../../test/features/notifications/services/notification_coordinator_test.dart)
+- 🧪 [`test/features/notifications/services/notification_source_test.dart`](../../test/features/notifications/services/notification_source_test.dart)
+- 🧪 [`test/features/notifications/services/scheduled_notification_test.dart`](../../test/features/notifications/services/scheduled_notification_test.dart)
+- 🧪 [`test/features/notifications/ui/notification_permission_banner_test.dart`](../../test/features/notifications/ui/notification_permission_banner_test.dart)
+- 🧪 [`test/features/notifications/ui/reminder_sound_picker_test.dart`](../../test/features/notifications/ui/reminder_sound_picker_test.dart)
 - 📦 [`android/app/src/main/AndroidManifest.xml`](../../android/app/src/main/AndroidManifest.xml)
 - 📦 [`android/app/src/main/res/raw/reminder_chime.wav`](../../android/app/src/main/res/raw/reminder_chime.wav)
 - 📦 [`android/app/src/main/res/raw/reminder_marimba.wav`](../../android/app/src/main/res/raw/reminder_marimba.wav)
@@ -404,14 +495,14 @@ Efficiency score, category distribution and daily progress for the week, plus en
 
 <details><summary>5 source · 3 test files</summary>
 
-- [`lib/core/services/intelligence_service.dart`](../../lib/core/services/intelligence_service.dart)
-- [`lib/providers/analytics_provider.dart`](../../lib/providers/analytics_provider.dart)
-- [`lib/ui/screens/analytics_view.dart`](../../lib/ui/screens/analytics_view.dart)
-- [`lib/ui/screens/insights_screen.dart`](../../lib/ui/screens/insights_screen.dart)
-- [`lib/ui/widgets/insights_summary_card.dart`](../../lib/ui/widgets/insights_summary_card.dart)
-- 🧪 [`test/core/intelligence_service_test.dart`](../../test/core/intelligence_service_test.dart)
-- 🧪 [`test/providers/analytics_peak_hour_test.dart`](../../test/providers/analytics_peak_hour_test.dart)
-- 🧪 [`test/providers/analytics_provider_test.dart`](../../test/providers/analytics_provider_test.dart)
+- [`lib/features/analytics/services/intelligence_service.dart`](../../lib/features/analytics/services/intelligence_service.dart)
+- [`lib/features/analytics/state/analytics_provider.dart`](../../lib/features/analytics/state/analytics_provider.dart)
+- [`lib/features/analytics/ui/analytics_view.dart`](../../lib/features/analytics/ui/analytics_view.dart)
+- [`lib/features/analytics/ui/insights_screen.dart`](../../lib/features/analytics/ui/insights_screen.dart)
+- [`lib/features/analytics/ui/insights_summary_card.dart`](../../lib/features/analytics/ui/insights_summary_card.dart)
+- 🧪 [`test/features/analytics/services/intelligence_service_test.dart`](../../test/features/analytics/services/intelligence_service_test.dart)
+- 🧪 [`test/features/analytics/state/analytics_peak_hour_test.dart`](../../test/features/analytics/state/analytics_peak_hour_test.dart)
+- 🧪 [`test/features/analytics/state/analytics_provider_test.dart`](../../test/features/analytics/state/analytics_provider_test.dart)
 
 </details>
 
@@ -420,18 +511,39 @@ Efficiency score, category distribution and daily progress for the week, plus en
 
 `settings` · Configure · feature · **stable**
 
-The Profile tab: a weekly insights summary that opens the full Insights screen, then the settings -- reminder sound, default reminder lead time for new reminders, and the sample-content switch. Named for the accounts it will hold later.
+The Profile tab: a weekly insights summary that opens the full Insights screen, then the settings -- reminder sound, the app-wide ring sound, which phone calendars show on the schedule, default reminder lead time for new reminders, and the sample-content switch, and Diagnostics. Named for the accounts it will hold later.
 
 - **Where users meet it:** Profile tab
-- **Depends on:** [`workspace`](#workspace), [`notifications`](#notifications), [`analytics`](#analytics)
+- **Depends on:** [`workspace`](#workspace), [`notifications`](#notifications), [`analytics`](#analytics), [`alarm-audio`](#alarm-audio), [`calendars`](#calendars), [`diagnostics`](#diagnostics)
 
 <details><summary>3 source · 2 test files</summary>
 
-- [`lib/providers/settings_provider.dart`](../../lib/providers/settings_provider.dart) _(shared)_
-- [`lib/ui/screens/profile_view.dart`](../../lib/ui/screens/profile_view.dart)
-- [`lib/ui/widgets/settings_sections.dart`](../../lib/ui/widgets/settings_sections.dart)
-- 🧪 [`test/providers/settings_provider_test.dart`](../../test/providers/settings_provider_test.dart)
-- 🧪 [`test/ui/profile_view_test.dart`](../../test/ui/profile_view_test.dart)
+- [`lib/features/settings/state/settings_provider.dart`](../../lib/features/settings/state/settings_provider.dart) _(shared)_
+- [`lib/features/settings/ui/profile_view.dart`](../../lib/features/settings/ui/profile_view.dart)
+- [`lib/features/settings/ui/settings_sections.dart`](../../lib/features/settings/ui/settings_sections.dart)
+- 🧪 [`test/features/settings/state/settings_provider_test.dart`](../../test/features/settings/state/settings_provider_test.dart)
+- 🧪 [`test/features/settings/ui/profile_view_test.dart`](../../test/features/settings/ui/profile_view_test.dart)
+
+</details>
+
+<a id="diagnostics"></a>
+### Diagnostics (recent problems)
+
+`diagnostics` · Configure · feature · **beta**
+
+Keeps the last 300 warnings and errors the app logged -- message, error text and a few stack frames, never what the user did -- in a file in the app's private support directory, falling back to memory if that cannot be written. Profile -> Diagnostics shows how many there are, copies them as a report (device and records) for the user to paste into a bug report, and clears them. Nothing is sent anywhere.
+
+- **Where users meet it:** Profile -> Diagnostics
+- **Used by:** [`settings`](#settings)
+- **Decisions:** [0008](../../docs/decisions/0008-error-reporting-sink.md)
+- **Risk:** Error text can carry user content (a task title in a failed write, a file path). It stays on the phone and leaves only when the user pastes it; read a report before sharing it publicly.
+
+<details><summary>2 source · 2 test files</summary>
+
+- [`lib/features/diagnostics/services/diagnostics_log.dart`](../../lib/features/diagnostics/services/diagnostics_log.dart)
+- [`lib/features/diagnostics/ui/diagnostics_control.dart`](../../lib/features/diagnostics/ui/diagnostics_control.dart)
+- 🧪 [`test/features/diagnostics/services/diagnostics_log_test.dart`](../../test/features/diagnostics/services/diagnostics_log_test.dart)
+- 🧪 [`test/features/diagnostics/ui/diagnostics_control_test.dart`](../../test/features/diagnostics/ui/diagnostics_control_test.dart)
 
 </details>
 
@@ -449,11 +561,11 @@ Three each of sample notes, timers, alarms and checklists alongside the starter 
 
 <details><summary>2 source · 3 test files</summary>
 
-- [`lib/data/seeds/demo_todo_items.dart`](../../lib/data/seeds/demo_todo_items.dart)
-- [`lib/providers/settings_provider.dart`](../../lib/providers/settings_provider.dart) _(shared)_
-- 🧪 [`test/data/seeds/demo_todo_items_test.dart`](../../test/data/seeds/demo_todo_items_test.dart)
-- 🧪 [`test/providers/settings_provider_test.dart`](../../test/providers/settings_provider_test.dart)
-- 🧪 [`test/ui/demo_data_visibility_test.dart`](../../test/ui/demo_data_visibility_test.dart)
+- [`lib/features/demo_data/data/demo_todo_items.dart`](../../lib/features/demo_data/data/demo_todo_items.dart)
+- [`lib/features/settings/state/settings_provider.dart`](../../lib/features/settings/state/settings_provider.dart) _(shared)_
+- 🧪 [`test/features/demo_data/data/demo_todo_items_test.dart`](../../test/features/demo_data/data/demo_todo_items_test.dart)
+- 🧪 [`test/features/demo_data/ui/demo_data_visibility_test.dart`](../../test/features/demo_data/ui/demo_data_visibility_test.dart)
+- 🧪 [`test/features/settings/state/settings_provider_test.dart`](../../test/features/settings/state/settings_provider_test.dart)
 
 </details>
 
@@ -462,18 +574,24 @@ Three each of sample notes, timers, alarms and checklists alongside the starter 
 
 `app-shell` · Foundation · shell · **stable**
 
-Boots the app, wires repositories, services and providers together, and hosts navigation (sidebar / bottom bar from one tab list), the alarm ringing overlay and the focus-mode toggle.
+Boots the app, wires repositories, services and providers together, and hosts navigation (sidebar / bottom bar from one tab list), the alarm ringing overlay and the focus-mode toggle. Also the Android background job that re-reads phone calendars while the app is closed and re-arms the whole notification schedule from the one shared list of sources (ADR 0020).
 
 - **Decisions:** [0003](../../docs/decisions/0003-database-singleton-and-composition-seam.md)
 
-<details><summary>3 source · 3 test files</summary>
+<details><summary>6 source · 6 test files</summary>
 
+- [`lib/app/background_refresh.dart`](../../lib/app/background_refresh.dart)
+- [`lib/app/feature_tabs.dart`](../../lib/app/feature_tabs.dart)
+- [`lib/app/home_screen.dart`](../../lib/app/home_screen.dart)
+- [`lib/app/notification_sources.dart`](../../lib/app/notification_sources.dart)
+- [`lib/app/startup_failure_app.dart`](../../lib/app/startup_failure_app.dart)
 - [`lib/main.dart`](../../lib/main.dart)
-- [`lib/ui/navigation/feature_tabs.dart`](../../lib/ui/navigation/feature_tabs.dart)
-- [`lib/ui/screens/home_screen.dart`](../../lib/ui/screens/home_screen.dart)
-- 🧪 [`test/bootstrap_test.dart`](../../test/bootstrap_test.dart)
-- 🧪 [`test/ui/feature_tabs_test.dart`](../../test/ui/feature_tabs_test.dart)
-- 🧪 [`test/widget_test.dart`](../../test/widget_test.dart)
+- 🧪 [`test/app/background_refresh_test.dart`](../../test/app/background_refresh_test.dart)
+- 🧪 [`test/app/bootstrap_test.dart`](../../test/app/bootstrap_test.dart)
+- 🧪 [`test/app/feature_tabs_test.dart`](../../test/app/feature_tabs_test.dart)
+- 🧪 [`test/app/navigation_contrast_test.dart`](../../test/app/navigation_contrast_test.dart)
+- 🧪 [`test/app/startup_failure_app_test.dart`](../../test/app/startup_failure_app_test.dart)
+- 🧪 [`test/app/widget_test.dart`](../../test/app/widget_test.dart)
 
 </details>
 
@@ -485,32 +603,36 @@ Boots the app, wires repositories, services and providers together, and hosts na
 Drift/SQLite schema, DAOs, connections per platform, migrations (destructive steps quarantine rather than delete), the legacy SharedPreferences import, and the key-value preference store.
 
 - **Depends on:** [`schedule`](#schedule), [`work-plans`](#work-plans)
-- **Decisions:** [0002](../../docs/decisions/0002-local-persistence-drift-sqlite.md), [0003](../../docs/decisions/0003-database-singleton-and-composition-seam.md), [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md), [0005](../../docs/decisions/0005-quarantine-not-delete-in-migrations.md)
-- **Risk:** A wrong migration destroys user data and cannot be fixed by the next release. Bump schemaVersion and test the whole migration chain.
+- **Decisions:** [0002](../../docs/decisions/0002-local-persistence-drift-sqlite.md), [0003](../../docs/decisions/0003-database-singleton-and-composition-seam.md), [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md), [0005](../../docs/decisions/0005-quarantine-not-delete-in-migrations.md), [0024](../../docs/decisions/0024-android-backup-database-only.md)
+- **Risk:** A wrong migration destroys user data and cannot be fixed by the next release. Bump schemaVersion and test the whole migration chain. Android backs up only the database file (ADR 0024): renaming it, or keeping user data in any other file, silently drops it from backups unless both rule files in res/xml are updated.
 
-<details><summary>15 source · 6 test files</summary>
+<details><summary>17 source · 6 test · 2 asset files</summary>
 
-- [`lib/data/local/app_database.dart`](../../lib/data/local/app_database.dart)
-- [`lib/data/local/connection/connection.dart`](../../lib/data/local/connection/connection.dart)
-- [`lib/data/local/connection/connection_native.dart`](../../lib/data/local/connection/connection_native.dart)
-- [`lib/data/local/connection/connection_web.dart`](../../lib/data/local/connection/connection_web.dart)
-- [`lib/data/local/daos/day_plan_dao.dart`](../../lib/data/local/daos/day_plan_dao.dart)
-- [`lib/data/local/daos/preference_dao.dart`](../../lib/data/local/daos/preference_dao.dart)
-- [`lib/data/local/daos/purchase_dao.dart`](../../lib/data/local/daos/purchase_dao.dart)
-- [`lib/data/local/daos/task_dao.dart`](../../lib/data/local/daos/task_dao.dart)
-- [`lib/data/local/daos/template_dao.dart`](../../lib/data/local/daos/template_dao.dart)
-- [`lib/data/local/daos/todo_item_dao.dart`](../../lib/data/local/daos/todo_item_dao.dart)
-- [`lib/data/local/migration_helper.dart`](../../lib/data/local/migration_helper.dart)
-- [`lib/data/local/tables.dart`](../../lib/data/local/tables.dart)
-- [`lib/data/repositories/local/db_guard.dart`](../../lib/data/repositories/local/db_guard.dart)
-- [`lib/data/repositories/local/local_preference_repository.dart`](../../lib/data/repositories/local/local_preference_repository.dart)
-- [`lib/data/repositories/preference_repository.dart`](../../lib/data/repositories/preference_repository.dart)
-- 🧪 [`test/data/local/check_constraints_test.dart`](../../test/data/local/check_constraints_test.dart)
-- 🧪 [`test/data/local/foreign_keys_test.dart`](../../test/data/local/foreign_keys_test.dart)
-- 🧪 [`test/data/local/migration_chain_test.dart`](../../test/data/local/migration_chain_test.dart)
-- 🧪 [`test/data/local/migration_helper_test.dart`](../../test/data/local/migration_helper_test.dart)
-- 🧪 [`test/data/local/migration_test.dart`](../../test/data/local/migration_test.dart)
-- 🧪 [`test/data/repositories/local_preference_repository_test.dart`](../../test/data/repositories/local_preference_repository_test.dart)
+- [`lib/persistence/db_guard.dart`](../../lib/persistence/db_guard.dart)
+- [`lib/persistence/local/app_database.dart`](../../lib/persistence/local/app_database.dart)
+- [`lib/persistence/local/connection/connection.dart`](../../lib/persistence/local/connection/connection.dart)
+- [`lib/persistence/local/connection/connection_native.dart`](../../lib/persistence/local/connection/connection_native.dart)
+- [`lib/persistence/local/connection/connection_web.dart`](../../lib/persistence/local/connection/connection_web.dart)
+- [`lib/persistence/local/daos/day_plan_dao.dart`](../../lib/persistence/local/daos/day_plan_dao.dart)
+- [`lib/persistence/local/daos/preference_dao.dart`](../../lib/persistence/local/daos/preference_dao.dart)
+- [`lib/persistence/local/daos/purchase_dao.dart`](../../lib/persistence/local/daos/purchase_dao.dart)
+- [`lib/persistence/local/daos/receipt_finding_dao.dart`](../../lib/persistence/local/daos/receipt_finding_dao.dart)
+- [`lib/persistence/local/daos/store_policy_dao.dart`](../../lib/persistence/local/daos/store_policy_dao.dart)
+- [`lib/persistence/local/daos/task_dao.dart`](../../lib/persistence/local/daos/task_dao.dart)
+- [`lib/persistence/local/daos/template_dao.dart`](../../lib/persistence/local/daos/template_dao.dart)
+- [`lib/persistence/local/daos/todo_item_dao.dart`](../../lib/persistence/local/daos/todo_item_dao.dart)
+- [`lib/persistence/local/migration_helper.dart`](../../lib/persistence/local/migration_helper.dart)
+- [`lib/persistence/local/tables.dart`](../../lib/persistence/local/tables.dart)
+- [`lib/persistence/local_preference_repository.dart`](../../lib/persistence/local_preference_repository.dart)
+- [`lib/persistence/preference_repository.dart`](../../lib/persistence/preference_repository.dart)
+- 🧪 [`test/persistence/local/check_constraints_test.dart`](../../test/persistence/local/check_constraints_test.dart)
+- 🧪 [`test/persistence/local/foreign_keys_test.dart`](../../test/persistence/local/foreign_keys_test.dart)
+- 🧪 [`test/persistence/local/migration_chain_test.dart`](../../test/persistence/local/migration_chain_test.dart)
+- 🧪 [`test/persistence/local/migration_helper_test.dart`](../../test/persistence/local/migration_helper_test.dart)
+- 🧪 [`test/persistence/local/migration_test.dart`](../../test/persistence/local/migration_test.dart)
+- 🧪 [`test/persistence/local_preference_repository_test.dart`](../../test/persistence/local_preference_repository_test.dart)
+- 📦 [`android/app/src/main/res/xml/backup_rules.xml`](../../android/app/src/main/res/xml/backup_rules.xml)
+- 📦 [`android/app/src/main/res/xml/data_extraction_rules.xml`](../../android/app/src/main/res/xml/data_extraction_rules.xml)
 
 </details>
 
@@ -519,14 +641,15 @@ Drift/SQLite schema, DAOs, connections per platform, migrations (destructive ste
 
 `core` · Foundation · foundation · **stable**
 
-Result type for fallible operations and the logger / error sink.
+Result type for fallible operations, the logger / error sink, and compile-time feature flags for code that exists but is not on.
 
-- **Decisions:** [0008](../../docs/decisions/0008-error-reporting-sink.md)
+- **Decisions:** [0008](../../docs/decisions/0008-error-reporting-sink.md), [0023](../../docs/decisions/0023-receipt-analysis-and-store-policies.md)
 
-<details><summary>2 source · 2 test files</summary>
+<details><summary>3 source · 2 test files</summary>
 
+- [`lib/core/feature_flags.dart`](../../lib/core/feature_flags.dart)
+- [`lib/core/logger.dart`](../../lib/core/logger.dart)
 - [`lib/core/result.dart`](../../lib/core/result.dart)
-- [`lib/core/services/logger.dart`](../../lib/core/services/logger.dart)
 - 🧪 [`test/core/logger_test.dart`](../../test/core/logger_test.dart)
 - 🧪 [`test/core/result_test.dart`](../../test/core/result_test.dart)
 
@@ -537,21 +660,41 @@ Result type for fallible operations and the logger / error sink.
 
 `design-system` · Foundation · foundation · **stable**
 
-Theme, motion (respects reduce-motion), glass and neo components, the user-facing string table (i18n seam), text-scale cap and responsive breakpoints.
+Theme, motion (respects reduce-motion), glass and neo components, the user-facing string table (i18n seam), text-scale cap and responsive breakpoints. Inter is bundled (no network font fetch); text holds to WCAG AA via AppColors.textTertiary and an 11px floor, and every tab is tested against Flutter's tap-target, contrast and labelling guidelines.
 
-- **Decisions:** [0007](../../docs/decisions/0007-i18n-seam-without-localisation.md)
+- **Decisions:** [0007](../../docs/decisions/0007-i18n-seam-without-localisation.md), [0018](../../docs/decisions/0018-bundled-font-and-text-contrast-floor.md), [0019](../../docs/decisions/0019-feature-folders.md), [0022](../../docs/decisions/0022-forms-ask-before-discarding.md)
 
-<details><summary>5 source · 4 test files</summary>
+<details><summary>9 source · 12 test · 8 asset files</summary>
 
-- [`lib/core/theme/app_theme.dart`](../../lib/core/theme/app_theme.dart)
-- [`lib/ui/motion.dart`](../../lib/ui/motion.dart)
-- [`lib/ui/strings.dart`](../../lib/ui/strings.dart)
-- [`lib/ui/widgets/glass_container.dart`](../../lib/ui/widgets/glass_container.dart)
-- [`lib/ui/widgets/neo_button.dart`](../../lib/ui/widgets/neo_button.dart)
-- 🧪 [`test/ui/accessibility_test.dart`](../../test/ui/accessibility_test.dart)
-- 🧪 [`test/ui/responsive_layout_test.dart`](../../test/ui/responsive_layout_test.dart)
-- 🧪 [`test/ui/strings_test.dart`](../../test/ui/strings_test.dart)
-- 🧪 [`test/ui/text_scale_clamp_test.dart`](../../test/ui/text_scale_clamp_test.dart)
+- [`lib/design_system/app_notices.dart`](../../lib/design_system/app_notices.dart)
+- [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart)
+- [`lib/design_system/discard_guard.dart`](../../lib/design_system/discard_guard.dart)
+- [`lib/design_system/empty_state.dart`](../../lib/design_system/empty_state.dart)
+- [`lib/design_system/glass_container.dart`](../../lib/design_system/glass_container.dart)
+- [`lib/design_system/motion.dart`](../../lib/design_system/motion.dart)
+- [`lib/design_system/neo_button.dart`](../../lib/design_system/neo_button.dart)
+- [`lib/design_system/section_error_view.dart`](../../lib/design_system/section_error_view.dart)
+- [`lib/design_system/strings.dart`](../../lib/design_system/strings.dart)
+- 🧪 [`test/design_system/accessibility_all_screens_test.dart`](../../test/design_system/accessibility_all_screens_test.dart)
+- 🧪 [`test/design_system/accessibility_test.dart`](../../test/design_system/accessibility_test.dart)
+- 🧪 [`test/design_system/app_notices_test.dart`](../../test/design_system/app_notices_test.dart)
+- 🧪 [`test/design_system/discard_guard_test.dart`](../../test/design_system/discard_guard_test.dart)
+- 🧪 [`test/design_system/empty_state_test.dart`](../../test/design_system/empty_state_test.dart)
+- 🧪 [`test/design_system/min_font_size_test.dart`](../../test/design_system/min_font_size_test.dart)
+- 🧪 [`test/design_system/readable_color_test.dart`](../../test/design_system/readable_color_test.dart)
+- 🧪 [`test/design_system/responsive_layout_test.dart`](../../test/design_system/responsive_layout_test.dart)
+- 🧪 [`test/design_system/section_error_view_test.dart`](../../test/design_system/section_error_view_test.dart)
+- 🧪 [`test/design_system/strings_test.dart`](../../test/design_system/strings_test.dart)
+- 🧪 [`test/design_system/text_scale_clamp_test.dart`](../../test/design_system/text_scale_clamp_test.dart)
+- 🧪 [`test/design_system/theme_contrast_test.dart`](../../test/design_system/theme_contrast_test.dart)
+- 📦 [`assets/fonts/Inter-Black.ttf`](../../assets/fonts/Inter-Black.ttf)
+- 📦 [`assets/fonts/Inter-Bold.ttf`](../../assets/fonts/Inter-Bold.ttf)
+- 📦 [`assets/fonts/Inter-ExtraBold.ttf`](../../assets/fonts/Inter-ExtraBold.ttf)
+- 📦 [`assets/fonts/Inter-ExtraLight.ttf`](../../assets/fonts/Inter-ExtraLight.ttf)
+- 📦 [`assets/fonts/Inter-Medium.ttf`](../../assets/fonts/Inter-Medium.ttf)
+- 📦 [`assets/fonts/Inter-Regular.ttf`](../../assets/fonts/Inter-Regular.ttf)
+- 📦 [`assets/fonts/Inter-SemiBold.ttf`](../../assets/fonts/Inter-SemiBold.ttf)
+- 📦 [`assets/fonts/OFL.txt`](../../assets/fonts/OFL.txt)
 
 </details>
 
@@ -560,20 +703,24 @@ Theme, motion (respects reduce-motion), glass and neo components, the user-facin
 
 `domain` · Foundation · foundation · **stable**
 
-Pure value types with no dependencies, shared across features: clock times and ranges (HH:MM, overlap maths), reminder lead times, and the closed set of reminder tones.
+Pure value types with no dependencies, shared across features: clock times and ranges (HH:MM, overlap maths), reminder lead times, the closed set of reminder tones, and a calendar event's alert.
 
 
-<details><summary>6 source · 4 test files</summary>
+<details><summary>8 source · 6 test files</summary>
 
 - [`lib/domain/calendar_date.dart`](../../lib/domain/calendar_date.dart)
 - [`lib/domain/clock_time.dart`](../../lib/domain/clock_time.dart)
+- [`lib/domain/event_alert.dart`](../../lib/domain/event_alert.dart)
 - [`lib/domain/reminder_lead.dart`](../../lib/domain/reminder_lead.dart)
+- [`lib/domain/reminder_sound.dart`](../../lib/domain/reminder_sound.dart)
 - [`lib/domain/reminder_style.dart`](../../lib/domain/reminder_style.dart)
 - [`lib/domain/reminder_tone.dart`](../../lib/domain/reminder_tone.dart)
 - [`lib/domain/repeat_days.dart`](../../lib/domain/repeat_days.dart)
-- 🧪 [`test/core/reminder_tone_test.dart`](../../test/core/reminder_tone_test.dart)
 - 🧪 [`test/domain/calendar_date_test.dart`](../../test/domain/calendar_date_test.dart)
 - 🧪 [`test/domain/clock_time_test.dart`](../../test/domain/clock_time_test.dart)
+- 🧪 [`test/domain/event_alert_test.dart`](../../test/domain/event_alert_test.dart)
+- 🧪 [`test/domain/reminder_sound_test.dart`](../../test/domain/reminder_sound_test.dart)
+- 🧪 [`test/domain/reminder_tone_test.dart`](../../test/domain/reminder_tone_test.dart)
 - 🧪 [`test/domain/repeat_days_test.dart`](../../test/domain/repeat_days_test.dart)
 
 </details>
@@ -583,16 +730,32 @@ Pure value types with no dependencies, shared across features: clock times and r
 
 `dev-tooling` · Foundation · foundation · **stable**
 
-Repository tooling that is not shipped: this feature map and its checker. Listed so changes to it show up in `impact` like any other.
+Repository tooling that is not shipped: this feature map and its checker, and the release flow -- CI on master and PRs, a hand-run workflow that opens a release PR (tool/release.dart bumps the version and cuts the CHANGELOG), and a release workflow that builds the signed APK and AAB and publishes a GitHub Release (docs/RELEASING.md). CI also builds the release APK with a throwaway key and checks its 16 KB alignment and permissions; tool/device_data_check.dart checks on a device that an upgrade or reinstall keeps the data. test/tool/play_store_snapshots_test.dart renders the Google Play listing images into snapshots/ from the real screens on invented data. Listed so changes to it show up in `impact` like any other.
 
+- **Decisions:** [0021](../../docs/decisions/0021-release-from-github-actions.md), [0024](../../docs/decisions/0024-android-backup-database-only.md)
 
-<details><summary>0 source · 1 test · 4 asset files</summary>
+<details><summary>0 source · 7 test · 13 asset files</summary>
 
+- 🧪 [`test/tool/android_backup_rules_test.dart`](../../test/tool/android_backup_rules_test.dart)
+- 🧪 [`test/tool/android_release_rules_test.dart`](../../test/tool/android_release_rules_test.dart)
+- 🧪 [`test/tool/device_data_check_test.dart`](../../test/tool/device_data_check_test.dart)
 - 🧪 [`test/tool/feature_map_test.dart`](../../test/tool/feature_map_test.dart)
+- 🧪 [`test/tool/folder_layout_test.dart`](../../test/tool/folder_layout_test.dart)
+- 🧪 [`test/tool/play_store_snapshots_test.dart`](../../test/tool/play_store_snapshots_test.dart)
+- 🧪 [`test/tool/release_test.dart`](../../test/tool/release_test.dart)
+- 📦 [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)
+- 📦 [`.github/workflows/release-pr.yml`](../../.github/workflows/release-pr.yml)
+- 📦 [`.github/workflows/release.yml`](../../.github/workflows/release.yml)
+- 📦 [`android/app/expected-permissions.txt`](../../android/app/expected-permissions.txt)
+- 📦 [`docs/PLAY_CONSOLE.md`](../../docs/PLAY_CONSOLE.md)
+- 📦 [`docs/RELEASING.md`](../../docs/RELEASING.md)
 - 📦 [`docs/features/README.md`](../../docs/features/README.md)
 - 📦 [`docs/features/features.yaml`](../../docs/features/features.yaml)
+- 📦 [`snapshots/README.md`](../../snapshots/README.md)
+- 📦 [`tool/device_data_check.dart`](../../tool/device_data_check.dart)
 - 📦 [`tool/feature_map.dart`](../../tool/feature_map.dart)
 - 📦 [`tool/feature_map_html.dart`](../../tool/feature_map_html.dart)
+- 📦 [`tool/release.dart`](../../tool/release.dart)
 
 </details>
 
@@ -602,103 +765,157 @@ Every source file under `lib/` and the feature(s) it belongs to.
 
 | File | Feature |
 |---|---|
+| [`lib/app/background_refresh.dart`](../../lib/app/background_refresh.dart) | [`app-shell`](#app-shell) |
+| [`lib/app/feature_tabs.dart`](../../lib/app/feature_tabs.dart) | [`app-shell`](#app-shell) |
+| [`lib/app/home_screen.dart`](../../lib/app/home_screen.dart) | [`app-shell`](#app-shell) |
+| [`lib/app/notification_sources.dart`](../../lib/app/notification_sources.dart) | [`app-shell`](#app-shell) |
+| [`lib/app/startup_failure_app.dart`](../../lib/app/startup_failure_app.dart) | [`app-shell`](#app-shell) |
+| [`lib/core/feature_flags.dart`](../../lib/core/feature_flags.dart) | [`core`](#core) |
+| [`lib/core/logger.dart`](../../lib/core/logger.dart) | [`core`](#core) |
 | [`lib/core/result.dart`](../../lib/core/result.dart) | [`core`](#core) |
-| [`lib/core/services/alarm_list.dart`](../../lib/core/services/alarm_list.dart) | [`alarms`](#alarms) |
-| [`lib/core/services/alarm_output.dart`](../../lib/core/services/alarm_output.dart) | [`alarm-audio`](#alarm-audio) |
-| [`lib/core/services/alarm_ringer.dart`](../../lib/core/services/alarm_ringer.dart) | [`notifications`](#notifications) |
-| [`lib/core/services/alarm_scheduler_service.dart`](../../lib/core/services/alarm_scheduler_service.dart) | [`alarms`](#alarms) |
-| [`lib/core/services/audio_store.dart`](../../lib/core/services/audio_store.dart) | [`alarm-audio`](#alarm-audio) |
-| [`lib/core/services/device_receipt_capture.dart`](../../lib/core/services/device_receipt_capture.dart) | [`purchases`](#purchases) |
-| [`lib/core/services/intelligence_service.dart`](../../lib/core/services/intelligence_service.dart) | [`analytics`](#analytics) |
-| [`lib/core/services/local_scheduled_notifier.dart`](../../lib/core/services/local_scheduled_notifier.dart) | [`notifications`](#notifications) |
-| [`lib/core/services/logger.dart`](../../lib/core/services/logger.dart) | [`core`](#core) |
-| [`lib/core/services/notification_coordinator.dart`](../../lib/core/services/notification_coordinator.dart) | [`notifications`](#notifications) |
-| [`lib/core/services/notification_source.dart`](../../lib/core/services/notification_source.dart) | [`notifications`](#notifications) |
-| [`lib/core/services/package_alarm_ringer.dart`](../../lib/core/services/package_alarm_ringer.dart) | [`notifications`](#notifications) |
-| [`lib/core/services/purchase_reminders.dart`](../../lib/core/services/purchase_reminders.dart) | [`purchases`](#purchases) |
-| [`lib/core/services/purchase_schedule_deadlines.dart`](../../lib/core/services/purchase_schedule_deadlines.dart) | [`purchases`](#purchases) |
-| [`lib/core/services/receipt_capture.dart`](../../lib/core/services/receipt_capture.dart) | [`purchases`](#purchases) |
-| [`lib/core/services/scheduled_notification.dart`](../../lib/core/services/scheduled_notification.dart) | [`notifications`](#notifications) |
-| [`lib/core/services/scheduled_notifier.dart`](../../lib/core/services/scheduled_notifier.dart) | [`notifications`](#notifications) |
-| [`lib/core/services/task_reminders.dart`](../../lib/core/services/task_reminders.dart) | [`task-reminders`](#task-reminders) |
-| [`lib/core/theme/app_theme.dart`](../../lib/core/theme/app_theme.dart) | [`design-system`](#design-system) |
-| [`lib/data/local/app_database.dart`](../../lib/data/local/app_database.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/connection/connection.dart`](../../lib/data/local/connection/connection.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/connection/connection_native.dart`](../../lib/data/local/connection/connection_native.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/connection/connection_web.dart`](../../lib/data/local/connection/connection_web.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/daos/day_plan_dao.dart`](../../lib/data/local/daos/day_plan_dao.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/daos/preference_dao.dart`](../../lib/data/local/daos/preference_dao.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/daos/purchase_dao.dart`](../../lib/data/local/daos/purchase_dao.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/daos/task_dao.dart`](../../lib/data/local/daos/task_dao.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/daos/template_dao.dart`](../../lib/data/local/daos/template_dao.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/daos/todo_item_dao.dart`](../../lib/data/local/daos/todo_item_dao.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/migration_helper.dart`](../../lib/data/local/migration_helper.dart) | [`persistence`](#persistence) |
-| [`lib/data/local/tables.dart`](../../lib/data/local/tables.dart) | [`persistence`](#persistence) |
-| [`lib/data/models/day_plan_model.dart`](../../lib/data/models/day_plan_model.dart) | [`schedule`](#schedule) |
-| [`lib/data/models/plan_template_model.dart`](../../lib/data/models/plan_template_model.dart) | [`work-plans`](#work-plans) |
-| [`lib/data/models/purchase_model.dart`](../../lib/data/models/purchase_model.dart) | [`purchases`](#purchases) |
-| [`lib/data/models/task_model.dart`](../../lib/data/models/task_model.dart) | [`schedule`](#schedule) |
-| [`lib/data/models/todo_item_model.dart`](../../lib/data/models/todo_item_model.dart) | [`workspace`](#workspace) |
-| [`lib/data/receipts/ocr_layout.dart`](../../lib/data/receipts/ocr_layout.dart) | [`purchases`](#purchases) |
-| [`lib/data/receipts/receipt_import.dart`](../../lib/data/receipts/receipt_import.dart) | [`purchases`](#purchases) |
-| [`lib/data/receipts/receipt_parser.dart`](../../lib/data/receipts/receipt_parser.dart) | [`purchases`](#purchases) |
-| [`lib/data/receipts/retailer_templates.dart`](../../lib/data/receipts/retailer_templates.dart) | [`purchases`](#purchases) |
-| [`lib/data/repositories/local/db_guard.dart`](../../lib/data/repositories/local/db_guard.dart) | [`persistence`](#persistence) |
-| [`lib/data/repositories/local/local_preference_repository.dart`](../../lib/data/repositories/local/local_preference_repository.dart) | [`persistence`](#persistence) |
-| [`lib/data/repositories/local/local_purchase_repository.dart`](../../lib/data/repositories/local/local_purchase_repository.dart) | [`purchases`](#purchases) |
-| [`lib/data/repositories/local/local_schedule_repository.dart`](../../lib/data/repositories/local/local_schedule_repository.dart) | [`schedule`](#schedule) |
-| [`lib/data/repositories/local/local_template_repository.dart`](../../lib/data/repositories/local/local_template_repository.dart) | [`work-plans`](#work-plans) |
-| [`lib/data/repositories/local/local_todo_repository.dart`](../../lib/data/repositories/local/local_todo_repository.dart) | [`workspace`](#workspace) |
-| [`lib/data/repositories/preference_repository.dart`](../../lib/data/repositories/preference_repository.dart) | [`persistence`](#persistence) |
-| [`lib/data/repositories/purchase_repository.dart`](../../lib/data/repositories/purchase_repository.dart) | [`purchases`](#purchases) |
-| [`lib/data/repositories/schedule_repository.dart`](../../lib/data/repositories/schedule_repository.dart) | [`schedule`](#schedule) |
-| [`lib/data/repositories/template_repository.dart`](../../lib/data/repositories/template_repository.dart) | [`work-plans`](#work-plans) |
-| [`lib/data/repositories/todo_repository.dart`](../../lib/data/repositories/todo_repository.dart) | [`workspace`](#workspace) |
-| [`lib/data/seeds/default_plan_templates.dart`](../../lib/data/seeds/default_plan_templates.dart) | [`work-plans`](#work-plans) |
-| [`lib/data/seeds/demo_purchases.dart`](../../lib/data/seeds/demo_purchases.dart) | [`purchases`](#purchases) |
-| [`lib/data/seeds/demo_todo_items.dart`](../../lib/data/seeds/demo_todo_items.dart) | [`demo-data`](#demo-data) |
-| [`lib/data/seeds/store_presets.dart`](../../lib/data/seeds/store_presets.dart) | [`purchases`](#purchases) |
+| [`lib/design_system/app_notices.dart`](../../lib/design_system/app_notices.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/discard_guard.dart`](../../lib/design_system/discard_guard.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/empty_state.dart`](../../lib/design_system/empty_state.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/glass_container.dart`](../../lib/design_system/glass_container.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/motion.dart`](../../lib/design_system/motion.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/neo_button.dart`](../../lib/design_system/neo_button.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/section_error_view.dart`](../../lib/design_system/section_error_view.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/strings.dart`](../../lib/design_system/strings.dart) | [`design-system`](#design-system) |
 | [`lib/domain/calendar_date.dart`](../../lib/domain/calendar_date.dart) | [`domain`](#domain) |
 | [`lib/domain/clock_time.dart`](../../lib/domain/clock_time.dart) | [`domain`](#domain) |
+| [`lib/domain/event_alert.dart`](../../lib/domain/event_alert.dart) | [`domain`](#domain) |
 | [`lib/domain/reminder_lead.dart`](../../lib/domain/reminder_lead.dart) | [`domain`](#domain) |
+| [`lib/domain/reminder_sound.dart`](../../lib/domain/reminder_sound.dart) | [`domain`](#domain) |
 | [`lib/domain/reminder_style.dart`](../../lib/domain/reminder_style.dart) | [`domain`](#domain) |
 | [`lib/domain/reminder_tone.dart`](../../lib/domain/reminder_tone.dart) | [`domain`](#domain) |
 | [`lib/domain/repeat_days.dart`](../../lib/domain/repeat_days.dart) | [`domain`](#domain) |
+| [`lib/features/alarm_audio/services/alarm_output.dart`](../../lib/features/alarm_audio/services/alarm_output.dart) | [`alarm-audio`](#alarm-audio) |
+| [`lib/features/alarm_audio/services/audio_store.dart`](../../lib/features/alarm_audio/services/audio_store.dart) | [`alarm-audio`](#alarm-audio) |
+| [`lib/features/alarm_audio/state/default_ring_sound.dart`](../../lib/features/alarm_audio/state/default_ring_sound.dart) | [`alarm-audio`](#alarm-audio) |
+| [`lib/features/alarm_audio/ui/default_ring_sound_control.dart`](../../lib/features/alarm_audio/ui/default_ring_sound_control.dart) | [`alarm-audio`](#alarm-audio) |
+| [`lib/features/alarm_audio/ui/song_picker.dart`](../../lib/features/alarm_audio/ui/song_picker.dart) | [`alarm-audio`](#alarm-audio) |
+| [`lib/features/alarms/services/alarm_list.dart`](../../lib/features/alarms/services/alarm_list.dart) | [`alarms`](#alarms) |
+| [`lib/features/alarms/services/alarm_scheduler_service.dart`](../../lib/features/alarms/services/alarm_scheduler_service.dart) | [`alarms`](#alarms) |
+| [`lib/features/alarms/ui/alarms_panel.dart`](../../lib/features/alarms/ui/alarms_panel.dart) | [`alarms`](#alarms) |
+| [`lib/features/alarms/ui/repeat_days_picker.dart`](../../lib/features/alarms/ui/repeat_days_picker.dart) | [`alarms`](#alarms) |
+| [`lib/features/analytics/services/intelligence_service.dart`](../../lib/features/analytics/services/intelligence_service.dart) | [`analytics`](#analytics) |
+| [`lib/features/analytics/state/analytics_provider.dart`](../../lib/features/analytics/state/analytics_provider.dart) | [`analytics`](#analytics) |
+| [`lib/features/analytics/ui/analytics_view.dart`](../../lib/features/analytics/ui/analytics_view.dart) | [`analytics`](#analytics) |
+| [`lib/features/analytics/ui/insights_screen.dart`](../../lib/features/analytics/ui/insights_screen.dart) | [`analytics`](#analytics) |
+| [`lib/features/analytics/ui/insights_summary_card.dart`](../../lib/features/analytics/ui/insights_summary_card.dart) | [`analytics`](#analytics) |
+| [`lib/features/calendars/services/calendar_background_refresh.dart`](../../lib/features/calendars/services/calendar_background_refresh.dart) | [`calendars`](#calendars) |
+| [`lib/features/calendars/services/calendar_event_alerts.dart`](../../lib/features/calendars/services/calendar_event_alerts.dart) | [`calendars`](#calendars) |
+| [`lib/features/calendars/services/device_calendars.dart`](../../lib/features/calendars/services/device_calendars.dart) | [`calendars`](#calendars) |
+| [`lib/features/calendars/state/calendar_providers.dart`](../../lib/features/calendars/state/calendar_providers.dart) | [`calendars`](#calendars) |
+| [`lib/features/calendars/state/phone_calendars_provider.dart`](../../lib/features/calendars/state/phone_calendars_provider.dart) | [`calendars`](#calendars) |
+| [`lib/features/calendars/ui/phone_calendars_control.dart`](../../lib/features/calendars/ui/phone_calendars_control.dart) | [`calendars`](#calendars) |
+| [`lib/features/demo_data/data/demo_todo_items.dart`](../../lib/features/demo_data/data/demo_todo_items.dart) | [`demo-data`](#demo-data) |
+| [`lib/features/diagnostics/services/diagnostics_log.dart`](../../lib/features/diagnostics/services/diagnostics_log.dart) | [`diagnostics`](#diagnostics) |
+| [`lib/features/diagnostics/ui/diagnostics_control.dart`](../../lib/features/diagnostics/ui/diagnostics_control.dart) | [`diagnostics`](#diagnostics) |
+| [`lib/features/focus_mode/ui/focus_hud.dart`](../../lib/features/focus_mode/ui/focus_hud.dart) | [`focus-mode`](#focus-mode) |
+| [`lib/features/notifications/services/alarm_ringer.dart`](../../lib/features/notifications/services/alarm_ringer.dart) | [`notifications`](#notifications) |
+| [`lib/features/notifications/services/device_sounds.dart`](../../lib/features/notifications/services/device_sounds.dart) | [`notifications`](#notifications) |
+| [`lib/features/notifications/services/local_scheduled_notifier.dart`](../../lib/features/notifications/services/local_scheduled_notifier.dart) | [`notifications`](#notifications) |
+| [`lib/features/notifications/services/notification_coordinator.dart`](../../lib/features/notifications/services/notification_coordinator.dart) | [`notifications`](#notifications) |
+| [`lib/features/notifications/services/notification_source.dart`](../../lib/features/notifications/services/notification_source.dart) | [`notifications`](#notifications) |
+| [`lib/features/notifications/services/package_alarm_ringer.dart`](../../lib/features/notifications/services/package_alarm_ringer.dart) | [`notifications`](#notifications) |
+| [`lib/features/notifications/services/scheduled_notification.dart`](../../lib/features/notifications/services/scheduled_notification.dart) | [`notifications`](#notifications) |
+| [`lib/features/notifications/services/scheduled_notifier.dart`](../../lib/features/notifications/services/scheduled_notifier.dart) | [`notifications`](#notifications) |
+| [`lib/features/notifications/ui/notification_permission_banner.dart`](../../lib/features/notifications/ui/notification_permission_banner.dart) | [`notifications`](#notifications) |
+| [`lib/features/notifications/ui/reminder_sound_picker.dart`](../../lib/features/notifications/ui/reminder_sound_picker.dart) | [`notifications`](#notifications) |
+| [`lib/features/purchases/data/demo_purchases.dart`](../../lib/features/purchases/data/demo_purchases.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/local_purchase_repository.dart`](../../lib/features/purchases/data/local_purchase_repository.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/local_receipt_finding_repository.dart`](../../lib/features/purchases/data/local_receipt_finding_repository.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/local_store_policy_repository.dart`](../../lib/features/purchases/data/local_store_policy_repository.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/policy_length.dart`](../../lib/features/purchases/data/policy_length.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/purchase_model.dart`](../../lib/features/purchases/data/purchase_model.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/purchase_repository.dart`](../../lib/features/purchases/data/purchase_repository.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/receipt_finding.dart`](../../lib/features/purchases/data/receipt_finding.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/receipt_finding_repository.dart`](../../lib/features/purchases/data/receipt_finding_repository.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/store_policy.dart`](../../lib/features/purchases/data/store_policy.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/store_policy_repository.dart`](../../lib/features/purchases/data/store_policy_repository.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/data/store_presets.dart`](../../lib/features/purchases/data/store_presets.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/receipts/ocr_layout.dart`](../../lib/features/purchases/receipts/ocr_layout.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/receipts/receipt_analyzer.dart`](../../lib/features/purchases/receipts/receipt_analyzer.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/receipts/receipt_findings.dart`](../../lib/features/purchases/receipts/receipt_findings.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/receipts/receipt_import.dart`](../../lib/features/purchases/receipts/receipt_import.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/receipts/receipt_parser.dart`](../../lib/features/purchases/receipts/receipt_parser.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/receipts/retailer_templates.dart`](../../lib/features/purchases/receipts/retailer_templates.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/services/device_receipt_capture.dart`](../../lib/features/purchases/services/device_receipt_capture.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/services/purchase_reminders.dart`](../../lib/features/purchases/services/purchase_reminders.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/services/purchase_schedule_deadlines.dart`](../../lib/features/purchases/services/purchase_schedule_deadlines.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/services/receipt_capture.dart`](../../lib/features/purchases/services/receipt_capture.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/state/purchase_provider.dart`](../../lib/features/purchases/state/purchase_provider.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/state/store_policy_provider.dart`](../../lib/features/purchases/state/store_policy_provider.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/length_field.dart`](../../lib/features/purchases/ui/length_field.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/purchase_cards.dart`](../../lib/features/purchases/ui/purchase_cards.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/purchase_sheet.dart`](../../lib/features/purchases/ui/purchase_sheet.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/purchases_view.dart`](../../lib/features/purchases/ui/purchases_view.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/receipt_import_sheet.dart`](../../lib/features/purchases/ui/receipt_import_sheet.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/receipt_review_screen.dart`](../../lib/features/purchases/ui/receipt_review_screen.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/receipt_sheet.dart`](../../lib/features/purchases/ui/receipt_sheet.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/receipts_summary.dart`](../../lib/features/purchases/ui/receipts_summary.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/store_policies_view.dart`](../../lib/features/purchases/ui/store_policies_view.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/store_policy_sheet.dart`](../../lib/features/purchases/ui/store_policy_sheet.dart) | [`purchases`](#purchases) |
+| [`lib/features/schedule/data/day_plan_model.dart`](../../lib/features/schedule/data/day_plan_model.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/data/local_schedule_repository.dart`](../../lib/features/schedule/data/local_schedule_repository.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/data/schedule_repository.dart`](../../lib/features/schedule/data/schedule_repository.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/data/task_model.dart`](../../lib/features/schedule/data/task_model.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/state/schedule_state_provider.dart`](../../lib/features/schedule/state/schedule_state_provider.dart) | [`schedule`](#schedule) [`work-plans`](#work-plans) |
+| [`lib/features/schedule/ui/add_task_sheet.dart`](../../lib/features/schedule/ui/add_task_sheet.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/calendar_event_card.dart`](../../lib/features/schedule/ui/calendar_event_card.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/calendar_event_sheet.dart`](../../lib/features/schedule/ui/calendar_event_sheet.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/calendar_events.dart`](../../lib/features/schedule/ui/calendar_events.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/day_complete_celebration.dart`](../../lib/features/schedule/ui/day_complete_celebration.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/day_selector_strip.dart`](../../lib/features/schedule/ui/day_selector_strip.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/deadline_chips.dart`](../../lib/features/schedule/ui/deadline_chips.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/schedule_backdrop.dart`](../../lib/features/schedule/ui/schedule_backdrop.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/schedule_header.dart`](../../lib/features/schedule/ui/schedule_header.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/schedule_task_detail.dart`](../../lib/features/schedule/ui/schedule_task_detail.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/schedule_task_list.dart`](../../lib/features/schedule/ui/schedule_task_list.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/schedule_view.dart`](../../lib/features/schedule/ui/schedule_view.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/task_card.dart`](../../lib/features/schedule/ui/task_card.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/task_detail_cards.dart`](../../lib/features/schedule/ui/task_detail_cards.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/task_detail_panel.dart`](../../lib/features/schedule/ui/task_detail_panel.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/task_form_fields.dart`](../../lib/features/schedule/ui/task_form_fields.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/task_type_style.dart`](../../lib/features/schedule/ui/task_type_style.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/week_navigator.dart`](../../lib/features/schedule/ui/week_navigator.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/ui/week_search_dialog.dart`](../../lib/features/schedule/ui/week_search_dialog.dart) | [`schedule`](#schedule) |
+| [`lib/features/settings/state/settings_provider.dart`](../../lib/features/settings/state/settings_provider.dart) | [`demo-data`](#demo-data) [`settings`](#settings) |
+| [`lib/features/settings/ui/profile_view.dart`](../../lib/features/settings/ui/profile_view.dart) | [`settings`](#settings) |
+| [`lib/features/settings/ui/settings_sections.dart`](../../lib/features/settings/ui/settings_sections.dart) | [`settings`](#settings) |
+| [`lib/features/task_reminders/services/task_reminders.dart`](../../lib/features/task_reminders/services/task_reminders.dart) | [`task-reminders`](#task-reminders) |
+| [`lib/features/task_reminders/ui/reminder_control.dart`](../../lib/features/task_reminders/ui/reminder_control.dart) | [`task-reminders`](#task-reminders) |
+| [`lib/features/timers/ui/timer_view.dart`](../../lib/features/timers/ui/timer_view.dart) | [`timers`](#timers) |
+| [`lib/features/work_plans/data/default_plan_templates.dart`](../../lib/features/work_plans/data/default_plan_templates.dart) | [`work-plans`](#work-plans) |
+| [`lib/features/work_plans/data/local_template_repository.dart`](../../lib/features/work_plans/data/local_template_repository.dart) | [`work-plans`](#work-plans) |
+| [`lib/features/work_plans/data/plan_template_model.dart`](../../lib/features/work_plans/data/plan_template_model.dart) | [`work-plans`](#work-plans) |
+| [`lib/features/work_plans/data/template_repository.dart`](../../lib/features/work_plans/data/template_repository.dart) | [`work-plans`](#work-plans) |
+| [`lib/features/work_plans/ui/work_plan_detail_dialog.dart`](../../lib/features/work_plans/ui/work_plan_detail_dialog.dart) | [`work-plans`](#work-plans) |
+| [`lib/features/work_plans/ui/work_plans_view.dart`](../../lib/features/work_plans/ui/work_plans_view.dart) | [`work-plans`](#work-plans) |
+| [`lib/features/workspace/data/local_todo_repository.dart`](../../lib/features/workspace/data/local_todo_repository.dart) | [`workspace`](#workspace) |
+| [`lib/features/workspace/data/todo_item_model.dart`](../../lib/features/workspace/data/todo_item_model.dart) | [`workspace`](#workspace) |
+| [`lib/features/workspace/data/todo_repository.dart`](../../lib/features/workspace/data/todo_repository.dart) | [`workspace`](#workspace) |
+| [`lib/features/workspace/state/todo_provider.dart`](../../lib/features/workspace/state/todo_provider.dart) | [`workspace`](#workspace) |
+| [`lib/features/workspace/ui/new_item_sheet.dart`](../../lib/features/workspace/ui/new_item_sheet.dart) | [`workspace`](#workspace) |
+| [`lib/features/workspace/ui/todo_detail_screen.dart`](../../lib/features/workspace/ui/todo_detail_screen.dart) | [`workspace`](#workspace) |
+| [`lib/features/workspace/ui/todo_list_view.dart`](../../lib/features/workspace/ui/todo_list_view.dart) | [`workspace`](#workspace) |
 | [`lib/main.dart`](../../lib/main.dart) | [`app-shell`](#app-shell) |
-| [`lib/providers/analytics_provider.dart`](../../lib/providers/analytics_provider.dart) | [`analytics`](#analytics) |
-| [`lib/providers/purchase_provider.dart`](../../lib/providers/purchase_provider.dart) | [`purchases`](#purchases) |
-| [`lib/providers/schedule_state_provider.dart`](../../lib/providers/schedule_state_provider.dart) | [`schedule`](#schedule) [`work-plans`](#work-plans) |
-| [`lib/providers/settings_provider.dart`](../../lib/providers/settings_provider.dart) | [`demo-data`](#demo-data) [`settings`](#settings) |
-| [`lib/providers/todo_provider.dart`](../../lib/providers/todo_provider.dart) | [`workspace`](#workspace) |
-| [`lib/ui/motion.dart`](../../lib/ui/motion.dart) | [`design-system`](#design-system) |
-| [`lib/ui/navigation/feature_tabs.dart`](../../lib/ui/navigation/feature_tabs.dart) | [`app-shell`](#app-shell) |
-| [`lib/ui/screens/analytics_view.dart`](../../lib/ui/screens/analytics_view.dart) | [`analytics`](#analytics) |
-| [`lib/ui/screens/home_screen.dart`](../../lib/ui/screens/home_screen.dart) | [`app-shell`](#app-shell) |
-| [`lib/ui/screens/insights_screen.dart`](../../lib/ui/screens/insights_screen.dart) | [`analytics`](#analytics) |
-| [`lib/ui/screens/profile_view.dart`](../../lib/ui/screens/profile_view.dart) | [`settings`](#settings) |
-| [`lib/ui/screens/purchases_view.dart`](../../lib/ui/screens/purchases_view.dart) | [`purchases`](#purchases) |
-| [`lib/ui/screens/receipt_review_screen.dart`](../../lib/ui/screens/receipt_review_screen.dart) | [`purchases`](#purchases) |
-| [`lib/ui/screens/schedule_view.dart`](../../lib/ui/screens/schedule_view.dart) | [`schedule`](#schedule) |
-| [`lib/ui/screens/timer_view.dart`](../../lib/ui/screens/timer_view.dart) | [`timers`](#timers) |
-| [`lib/ui/screens/todo_detail_screen.dart`](../../lib/ui/screens/todo_detail_screen.dart) | [`workspace`](#workspace) |
-| [`lib/ui/screens/todo_list_view.dart`](../../lib/ui/screens/todo_list_view.dart) | [`workspace`](#workspace) |
-| [`lib/ui/screens/work_plans_view.dart`](../../lib/ui/screens/work_plans_view.dart) | [`work-plans`](#work-plans) |
-| [`lib/ui/strings.dart`](../../lib/ui/strings.dart) | [`design-system`](#design-system) |
-| [`lib/ui/widgets/add_task_sheet.dart`](../../lib/ui/widgets/add_task_sheet.dart) | [`schedule`](#schedule) |
-| [`lib/ui/widgets/alarms_panel.dart`](../../lib/ui/widgets/alarms_panel.dart) | [`alarms`](#alarms) |
-| [`lib/ui/widgets/deadline_chips.dart`](../../lib/ui/widgets/deadline_chips.dart) | [`schedule`](#schedule) |
-| [`lib/ui/widgets/focus_hud.dart`](../../lib/ui/widgets/focus_hud.dart) | [`focus-mode`](#focus-mode) |
-| [`lib/ui/widgets/glass_container.dart`](../../lib/ui/widgets/glass_container.dart) | [`design-system`](#design-system) |
-| [`lib/ui/widgets/insights_summary_card.dart`](../../lib/ui/widgets/insights_summary_card.dart) | [`analytics`](#analytics) |
-| [`lib/ui/widgets/neo_button.dart`](../../lib/ui/widgets/neo_button.dart) | [`design-system`](#design-system) |
-| [`lib/ui/widgets/new_item_sheet.dart`](../../lib/ui/widgets/new_item_sheet.dart) | [`workspace`](#workspace) |
-| [`lib/ui/widgets/notification_permission_banner.dart`](../../lib/ui/widgets/notification_permission_banner.dart) | [`notifications`](#notifications) |
-| [`lib/ui/widgets/purchase_sheet.dart`](../../lib/ui/widgets/purchase_sheet.dart) | [`purchases`](#purchases) |
-| [`lib/ui/widgets/receipt_import_sheet.dart`](../../lib/ui/widgets/receipt_import_sheet.dart) | [`purchases`](#purchases) |
-| [`lib/ui/widgets/reminder_control.dart`](../../lib/ui/widgets/reminder_control.dart) | [`task-reminders`](#task-reminders) |
-| [`lib/ui/widgets/repeat_days_picker.dart`](../../lib/ui/widgets/repeat_days_picker.dart) | [`alarms`](#alarms) |
-| [`lib/ui/widgets/settings_sections.dart`](../../lib/ui/widgets/settings_sections.dart) | [`settings`](#settings) |
-| [`lib/ui/widgets/song_picker.dart`](../../lib/ui/widgets/song_picker.dart) | [`alarm-audio`](#alarm-audio) |
-| [`lib/ui/widgets/task_card.dart`](../../lib/ui/widgets/task_card.dart) | [`schedule`](#schedule) |
-| [`lib/ui/widgets/task_detail_panel.dart`](../../lib/ui/widgets/task_detail_panel.dart) | [`schedule`](#schedule) |
-| [`lib/ui/widgets/work_plan_detail_dialog.dart`](../../lib/ui/widgets/work_plan_detail_dialog.dart) | [`work-plans`](#work-plans) |
+| [`lib/persistence/db_guard.dart`](../../lib/persistence/db_guard.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/app_database.dart`](../../lib/persistence/local/app_database.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/connection/connection.dart`](../../lib/persistence/local/connection/connection.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/connection/connection_native.dart`](../../lib/persistence/local/connection/connection_native.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/connection/connection_web.dart`](../../lib/persistence/local/connection/connection_web.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/daos/day_plan_dao.dart`](../../lib/persistence/local/daos/day_plan_dao.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/daos/preference_dao.dart`](../../lib/persistence/local/daos/preference_dao.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/daos/purchase_dao.dart`](../../lib/persistence/local/daos/purchase_dao.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/daos/receipt_finding_dao.dart`](../../lib/persistence/local/daos/receipt_finding_dao.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/daos/store_policy_dao.dart`](../../lib/persistence/local/daos/store_policy_dao.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/daos/task_dao.dart`](../../lib/persistence/local/daos/task_dao.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/daos/template_dao.dart`](../../lib/persistence/local/daos/template_dao.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/daos/todo_item_dao.dart`](../../lib/persistence/local/daos/todo_item_dao.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/migration_helper.dart`](../../lib/persistence/local/migration_helper.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local/tables.dart`](../../lib/persistence/local/tables.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/local_preference_repository.dart`](../../lib/persistence/local_preference_repository.dart) | [`persistence`](#persistence) |
+| [`lib/persistence/preference_repository.dart`](../../lib/persistence/preference_repository.dart) | [`persistence`](#persistence) |

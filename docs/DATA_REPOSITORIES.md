@@ -1,8 +1,8 @@
 # Data Layer - Repositories Documentation
 
 ## Files
-- `lib/data/repositories/*.dart` (abstract interfaces)
-- `lib/data/repositories/local/*.dart` (implementations)
+- `lib/features/<feature>/data/*_repository.dart` (abstract interfaces)
+- `lib/features/<feature>/data/local_*_repository.dart` (implementations); `lib/persistence/db_guard.dart` and the preference repository
 
 ---
 

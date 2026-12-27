@@ -1,12 +1,12 @@
 # UI Layer - Screens Documentation
 
 ## Files
-- `lib/ui/screens/home_screen.dart`
-- `lib/ui/screens/schedule_view.dart`
-- `lib/ui/screens/work_plans_view.dart`
-- `lib/ui/screens/analytics_view.dart`
-- `lib/ui/screens/todo_list_view.dart`
-- `lib/ui/screens/todo_detail_screen.dart`
+- `lib/app/home_screen.dart`
+- `lib/features/schedule/ui/schedule_view.dart`
+- `lib/features/work_plans/ui/work_plans_view.dart`
+- `lib/features/analytics/ui/analytics_view.dart`
+- `lib/features/workspace/ui/todo_list_view.dart`
+- `lib/features/workspace/ui/todo_detail_screen.dart`
 
 ---
 

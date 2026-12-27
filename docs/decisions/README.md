@@ -45,3 +45,10 @@ anyone who actually knows.
 | [0015](0015-purchase-return-and-warranty-reminders.md) | Return and warranty deadlines, as a third notification source | Accepted |
 | [0016](0016-receipt-import-on-device.md) | Receipts are read on the device, and confirmed before saving | Accepted |
 | [0017](0017-alarms-ring-with-the-os.md) | Alarms, timers and ringing reminders ring with the OS, in one Alarms list | Accepted |
+| [0018](0018-bundled-font-and-text-contrast-floor.md) | Inter is bundled; text has a contrast and size floor | Accepted |
+| [0019](0019-feature-folders.md) | `lib/` is organised by feature, not by layer | Accepted |
+| [0020](0020-phone-calendars-not-google-sign-in.md) | Calendars come from the phone, not from a Google sign-in | Accepted |
+| [0021](0021-release-from-github-actions.md) | Releases are built and published by GitHub Actions, from a merged release PR | Accepted |
+| [0022](0022-forms-ask-before-discarding.md) | A form with unsaved changes asks before it closes | Accepted |
+| [0023](0023-receipt-analysis-and-store-policies.md) | Receipts are analysed on the device, with every suggestion's source shown | Accepted |
+| [0024](0024-android-backup-database-only.md) | Android backs up the database only, end-to-end encrypted | Accepted |

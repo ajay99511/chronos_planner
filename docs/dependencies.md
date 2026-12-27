@@ -12,7 +12,6 @@ This document tracks all direct dependencies in the `chronosky` application.
 | `provider` | ^6.1.1 | State management | 2026-05-29 |
 | `shared_preferences` | ^2.2.2 | Preferences storage (pending removal) | 2026-05-29 |
 | `intl` | ^0.20.2 | Date/number formatting | 2026-05-29 |
-| `google_fonts` | ^8.0.1 | Typography | 2026-05-29 |
 | `uuid` | ^4.3.3 | ID generation | 2026-05-29 |
 | `drift` | ^2.31.0 | Local reactive database | 2026-05-29 |
 | `sqlite3_flutter_libs` | ^0.5.0 | SQLite binaries | 2026-05-29 |
@@ -24,6 +23,7 @@ This document tracks all direct dependencies in the `chronosky` application.
 | `google_mlkit_text_recognition` | ^1.0.3 | On-device receipt OCR, Android/iOS (ADR 0016) | 2026-12-01 |
 | `image_picker` | ^1.2.4 | Receipt photo from camera or gallery (ADR 0016) | 2026-12-01 |
 | `pdfrx` | ^3.0.0 | Text from PDF invoices via PDFium (ADR 0016) | 2026-12-01 |
+| `device_calendar_plus` | ^0.12.0 | Read the phone's calendars (every account on it) for the schedule, Android/iOS (ADR 0020) | 2026-12-18 |
 
 ## Dev Dependencies
 

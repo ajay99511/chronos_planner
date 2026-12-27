@@ -22,7 +22,7 @@ dart run tool/feature_map.dart check     # validate; CI runs this
 dart run tool/feature_map.dart render    # regenerate FEATURE_MAP.md + feature_map.html
 dart run tool/feature_map.dart impact    # what does my branch touch? (vs master)
 dart run tool/feature_map.dart impact --base origin/master
-dart run tool/feature_map.dart impact lib/core/services/task_reminders.dart
+dart run tool/feature_map.dart impact lib/features/task_reminders/services/task_reminders.dart
 ```
 
 **Interactive view.** Click a feature to light up what it depends on (blue)
