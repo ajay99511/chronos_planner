@@ -13,6 +13,13 @@ Three GitHub Actions workflows (ADR 0021):
 You do these once, on GitHub and on your machine. None of them can be done
 from the repository.
 
+### 0. Get the workflows onto master
+
+GitHub runs a workflow, and lists a hand-run one under **Actions**, only
+from the default branch. Until the branch that adds `release-pr.yml` and
+`release.yml` is merged into `master`, there is nothing to run: merge it
+first, then do the steps below.
+
 ### 1. Let Actions open pull requests
 
 GitHub → the repository → **Settings → Actions → General → Workflow
@@ -22,7 +29,20 @@ Actions to create and approve pull requests**. Save.
 ### 2. Put the upload key in a `release` environment
 
 The key is the one in your local `android/key.properties` (made 2026-10-13).
-Do not commit it; it goes into GitHub's secret store only.
+Do not commit it; it goes into GitHub's secret store only. Never make a new
+one: an APK signed with a different key cannot update an installed one.
+
+Its certificate's SHA-256 is
+
+    15:ED:46:3A:31:34:B2:1A:37:B7:A9:0A:9B:19:61:7A:BC:2F:18:BD:11:3C:61:64:3D:7E:90:33:76:E0:62:D5
+
+The Release workflow refuses to publish an APK or AAB signed with anything
+else, so a wrong file pasted into the secret fails the run instead of
+shipping. Check the file you are about to encode is that key:
+
+```powershell
+keytool -list -v -keystore C:\Users\<you>\My_Products\keys\upload-keystore.jks -alias upload
+```
 
 1. **Settings → Environments → New environment**, name it exactly
    `release`.

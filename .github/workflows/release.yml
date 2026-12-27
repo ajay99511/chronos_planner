@@ -126,14 +126,34 @@ jobs:
           flutter build apk --release
           flutter build appbundle --release
 
-      - name: Check the APK is signed with the upload key, not the debug key
+      - name: Check both files are signed with the upload key
+        # Pinned to the upload certificate's SHA-256 (public: every APK
+        # carries it; `keytool -list -v` on the keystore prints it). Checking
+        # only "not the debug key" would let a different keystore pasted into
+        # the secret publish an APK that cannot update anyone's install.
+        # The APK is read with apksigner: it is signed with scheme v2 only
+        # (minSdk 24), which keytool cannot see, so keytool reports no
+        # signer at all. The AAB is a JAR-signed bundle, which keytool reads.
+        # If the upload key is ever replaced, change this in the same PR.
+        env:
+          UPLOAD_CERT_SHA256: 15ed463a3134b21a37b7a90a9b19617abc2f18bd113c61643d7e903376e062d5
         run: |
-          signer="$(keytool -printcert -jarfile build/app/outputs/flutter-apk/app-release.apk)"
-          if echo "$signer" | grep -q "CN=Android Debug"; then
-            echo "::error::The APK is signed with the debug key; refusing to publish it."
-            exit 1
-          fi
-          echo "$signer" | grep -E "Owner:|SHA256:"
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          aab=build/app/outputs/bundle/release/app-release.aab
+          "$apksigner" verify "$apk"
+          apk_cert="$("$apksigner" verify --print-certs "$apk"             | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          jarsigner -verify "$aab" > /dev/null
+          aab_cert="$(keytool -printcert -jarfile "$aab"             | sed -n 's/^[[:space:]]*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f' | head -1)"
+          for pair in "APK:$apk_cert" "AAB:$aab_cert"; do
+            name="${pair%%:*}"
+            cert="${pair#*:}"
+            if [ "$cert" != "$UPLOAD_CERT_SHA256" ]; then
+              echo "::error::The $name is signed with '${cert:-no certificate}', not the upload key. Check the ANDROID_KEYSTORE_BASE64 secret; refusing to publish."
+              exit 1
+            fi
+            echo "$name: signed with the upload key"
+          done
 
       - name: Name the files and checksum them
         run: |

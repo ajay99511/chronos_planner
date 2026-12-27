@@ -521,6 +521,9 @@ observable effect are left to the git history, which is where they belong.
 
 ### Security
 
+- A release is refused unless both the APK and the App Bundle are signed
+  with the upload key itself (its certificate is pinned in `release.yml`),
+  so an installed copy can always be updated by the next one.
 - Every GitHub Action is pinned to a commit, and CI builds the release APK
   on every pull request, failing if it asks for a permission not listed in
   `android/app/expected-permissions.txt` or a native library is not 16 KB

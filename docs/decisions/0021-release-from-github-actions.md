@@ -50,6 +50,10 @@ download the app, and each release needs to be the same steps every time.
   `android/app/expected-permissions.txt`. It cannot prove the app runs:
   the ML Kit failure of 2026-12-26 built cleanly and failed only on a phone
   (ADR 0016 amendment).
+- **The release checks the upload certificate itself** (its SHA-256 is in
+  `release.yml`), on the APK with `apksigner` and on the AAB with
+  `keytool`. The earlier "not the debug key" check read the APK with
+  `keytool`, which cannot see a v2-only signature, so it could never fail.
 - **Actions are pinned by commit SHA**, with the version in a comment, so a
   re-pointed tag cannot change what runs next to the signing key.
   Dependabot's monthly github-actions update moves the pins.
