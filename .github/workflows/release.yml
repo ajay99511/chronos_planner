@@ -45,11 +45,21 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Skip if already released
+      - name: Skip if already released, or not a release
         id: tag
+        # A release is a version with its own CHANGELOG section, which only
+        # the Release PR writes. Any other change to pubspec.yaml (a new
+        # dependency, merging a feature branch) leaves the version untagged
+        # but is not a release, and is skipped here rather than failing
+        # later at the release-notes step.
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          if git ls-remote --exit-code --tags origin "refs/tags/v${{ steps.version.outputs.version }}" > /dev/null; then
-            echo "v${{ steps.version.outputs.version }} is already tagged; nothing to release."
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "v$VERSION is already tagged; nothing to release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif ! grep -q "^## \[$VERSION\]" CHANGELOG.md; then
+            echo "CHANGELOG.md has no ## [$VERSION] section, so this is not a release commit; nothing to release. Use the Release PR workflow to cut one."
             echo "release=false" >> "$GITHUB_OUTPUT"
           else
             echo "release=true" >> "$GITHUB_OUTPUT"
