@@ -329,6 +329,10 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **The Insights energy chart's hour labels no longer wrap.** "12h" was
+  squeezed into 1/24 of the chart and broke over two lines on a phone,
+  which also lifted the labelled bars above the others. Every bar now
+  shares one baseline.
 - **Screen readers can press every button they announce.** Eleven buttons,
   including "Read a receipt", "Add receipt", the notifications banner,
   every receipt form's Save and date buttons, a repeat-day toggle and the

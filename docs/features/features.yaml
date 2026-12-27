@@ -503,8 +503,10 @@ features:
       APK and AAB and publishes a GitHub Release (docs/RELEASING.md). CI
       also builds the release APK with a throwaway key and checks its 16 KB
       alignment and permissions; tool/device_data_check.dart checks on a
-      device that an upgrade or reinstall keeps the data. Listed so changes
-      to it show up in `impact` like any other.
+      device that an upgrade or reinstall keeps the data.
+      test/tool/play_store_snapshots_test.dart renders the Google Play
+      listing images into snapshots/ from the real screens on invented
+      data. Listed so changes to it show up in `impact` like any other.
     tests:
       - test/tool/**
     assets:
@@ -513,6 +515,7 @@ features:
       - tool/device_data_check.dart
       - android/app/expected-permissions.txt
       - docs/PLAY_CONSOLE.md
+      - snapshots/README.md
       - .github/workflows/ci.yaml
       - .github/workflows/release-pr.yml
       - .github/workflows/release.yml

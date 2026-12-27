@@ -69,10 +69,11 @@ through the file picker.
 
 ## Store listing
 
-- Icon 512 × 512 PNG; feature graphic 1024 × 500.
-- At least 2 phone screenshots (Schedule, Alarms, Receipts); tablet ones if
-  you want the tablet badge. `docs/screenshots/` has a starting point, but
-  use the release build on a real phone and no real receipts or names.
+- Icon 512 × 512 PNG.
+- The feature graphic, eight phone screenshots and two tablet ones are in
+  [`snapshots/`](../snapshots/README.md), with the slot each goes in.
+  They are generated from the real screens on invented data; regenerate
+  them after a visible change.
 - Short description (80 characters) and full description (4000).
 
 ## Each release

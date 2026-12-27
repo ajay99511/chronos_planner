@@ -40,7 +40,7 @@ flowchart LR
     core["Core utilities<br/><small>3 files · 2 tests</small>"]
     design_system["Design system #amp; accessibility<br/><small>9 files · 12 tests</small>"]
     domain["Domain vocabulary<br/><small>8 files · 6 tests</small>"]
-    dev_tooling["Developer tooling<br/><small>0 files · 6 tests</small>"]
+    dev_tooling["Developer tooling<br/><small>0 files · 7 tests</small>"]
   end
   schedule --> work_plans
   schedule --> analytics
@@ -730,17 +730,18 @@ Pure value types with no dependencies, shared across features: clock times and r
 
 `dev-tooling` · Foundation · foundation · **stable**
 
-Repository tooling that is not shipped: this feature map and its checker, and the release flow -- CI on master and PRs, a hand-run workflow that opens a release PR (tool/release.dart bumps the version and cuts the CHANGELOG), and a release workflow that builds the signed APK and AAB and publishes a GitHub Release (docs/RELEASING.md). CI also builds the release APK with a throwaway key and checks its 16 KB alignment and permissions; tool/device_data_check.dart checks on a device that an upgrade or reinstall keeps the data. Listed so changes to it show up in `impact` like any other.
+Repository tooling that is not shipped: this feature map and its checker, and the release flow -- CI on master and PRs, a hand-run workflow that opens a release PR (tool/release.dart bumps the version and cuts the CHANGELOG), and a release workflow that builds the signed APK and AAB and publishes a GitHub Release (docs/RELEASING.md). CI also builds the release APK with a throwaway key and checks its 16 KB alignment and permissions; tool/device_data_check.dart checks on a device that an upgrade or reinstall keeps the data. test/tool/play_store_snapshots_test.dart renders the Google Play listing images into snapshots/ from the real screens on invented data. Listed so changes to it show up in `impact` like any other.
 
 - **Decisions:** [0021](../../docs/decisions/0021-release-from-github-actions.md), [0024](../../docs/decisions/0024-android-backup-database-only.md)
 
-<details><summary>0 source · 6 test · 12 asset files</summary>
+<details><summary>0 source · 7 test · 13 asset files</summary>
 
 - 🧪 [`test/tool/android_backup_rules_test.dart`](../../test/tool/android_backup_rules_test.dart)
 - 🧪 [`test/tool/android_release_rules_test.dart`](../../test/tool/android_release_rules_test.dart)
 - 🧪 [`test/tool/device_data_check_test.dart`](../../test/tool/device_data_check_test.dart)
 - 🧪 [`test/tool/feature_map_test.dart`](../../test/tool/feature_map_test.dart)
 - 🧪 [`test/tool/folder_layout_test.dart`](../../test/tool/folder_layout_test.dart)
+- 🧪 [`test/tool/play_store_snapshots_test.dart`](../../test/tool/play_store_snapshots_test.dart)
 - 🧪 [`test/tool/release_test.dart`](../../test/tool/release_test.dart)
 - 📦 [`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)
 - 📦 [`.github/workflows/release-pr.yml`](../../.github/workflows/release-pr.yml)
@@ -750,6 +751,7 @@ Repository tooling that is not shipped: this feature map and its checker, and th
 - 📦 [`docs/RELEASING.md`](../../docs/RELEASING.md)
 - 📦 [`docs/features/README.md`](../../docs/features/README.md)
 - 📦 [`docs/features/features.yaml`](../../docs/features/features.yaml)
+- 📦 [`snapshots/README.md`](../../snapshots/README.md)
 - 📦 [`tool/device_data_check.dart`](../../tool/device_data_check.dart)
 - 📦 [`tool/feature_map.dart`](../../tool/feature_map.dart)
 - 📦 [`tool/feature_map_html.dart`](../../tool/feature_map_html.dart)

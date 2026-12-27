@@ -244,16 +244,27 @@ class _AnalyticsViewState extends State<AnalyticsView>
                         ),
                       ),
                       const SizedBox(height: 4),
-                      if (index % 6 == 0)
-                        Text(
-                          '${index}h',
-                          style: const TextStyle(
-                            fontSize: AppTextStyles.minFontSize,
-                            color: Colors.grey,
-                          ),
-                        )
-                      else
-                        const SizedBox(height: 10),
+                      // One height for every column, so all bars share a
+                      // baseline; the label may be wider than its 1/24 of
+                      // the chart, so it overflows sideways rather than
+                      // wrapping "12h" onto two lines.
+                      SizedBox(
+                        height: 14,
+                        child: index % 6 == 0
+                            ? OverflowBox(
+                                maxWidth: 40,
+                                child: Text(
+                                  '${index}h',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: const TextStyle(
+                                    fontSize: AppTextStyles.minFontSize,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
                     ],
                   ),
                 );
