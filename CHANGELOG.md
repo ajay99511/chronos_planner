@@ -279,6 +279,22 @@ observable effect are left to the git history, which is where they belong.
 
 ### Changed
 
+- **Adding a receipt is mostly taps now.** The item sheet and the receipt
+  review share one design:
+  - The date is Today, Yesterday or Pick a date.
+  - The return window is No returns, 14, 30, 60 or 90 days.
+  - The warranty is None, 90 days, 1, 2 or 3 years.
+
+  Each choice is one tap, with the exact field still below for anything
+  else. The store is a search box that lists your stores first, then
+  typical ones, with each one's return window. A line beside the Add
+  button says what saving sets up ("Return by Jan 28, 2027 · No warranty"),
+  and on a receipt whose items differ it says "Return dates vary by item"
+  rather than one wrong date. The order number and notes fold away until
+  wanted. The review shows what was read first, each item on its own card,
+  with the count and total beside Add.
+- **Leaving a receipt review after correcting it now asks first**, as the
+  other receipt forms do, instead of dropping the corrections.
 - **Your phone's Google backup now carries only your Chronos data, and only
   encrypted.** Android backs up the database that holds your plans, notes,
   receipts and settings, end-to-end encrypted with your screen lock, so a

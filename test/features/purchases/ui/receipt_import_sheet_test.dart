@@ -1,3 +1,4 @@
+import 'package:chronosky/design_system/neo_button.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/core/logger.dart';
 import 'package:chronosky/features/purchases/services/receipt_capture.dart';
@@ -546,7 +547,7 @@ All products include a 90-day manufacturer warranty.
 
     expect(find.text('No items found — add them here'), findsOneWidget);
     final saveButton = find.byKey(const Key('receipt-save'));
-    expect(tester.widget<FilledButton>(saveButton).onPressed, isNull);
+    expect(tester.widget<NeoButton>(saveButton).onPressed, isNull);
 
     await tester.enterText(
       find.byKey(const Key('receipt-item-0-name')),
@@ -664,5 +665,32 @@ All products include a 90-day manufacturer warranty.
       expect(find.byKey(const Key('receipt-import-error')), findsNothing);
       expect(find.byKey(const Key('receipt-source-camera')), findsOneWidget);
     });
+  });
+
+  testWidgets('leaving the review after a correction asks first',
+      (tester) async {
+    final repo = await pump(tester);
+    await openImport(tester);
+    await pasteAndRead(tester, 'Walmart\nAir fryer 59.99');
+
+    // Untouched, it closes at once: reading again is the same tap.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReceiptReviewScreen), findsNothing);
+
+    await openImport(tester);
+    await pasteAndRead(tester, 'Walmart\nAir fryer 59.99');
+    await tester.enterText(
+      find.byKey(const Key('receipt-item-0-name')),
+      'Air fryer XL',
+    );
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('discard-dialog')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('discard-keep-editing')));
+    await tester.pumpAndSettle();
+    expect(find.text('Air fryer XL'), findsOneWidget, reason: 'kept');
+    expect(repo.all, isEmpty);
   });
 }

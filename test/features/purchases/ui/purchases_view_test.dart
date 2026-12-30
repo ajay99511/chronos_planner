@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'dart:async';
 
 import 'package:chronosky/core/result.dart';
@@ -268,16 +269,29 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('add-purchase')));
     await tester.pumpAndSettle();
-    expect(find.text('Costco · 45 days (yours)'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Sofa');
+
+    // Focusing the store lists the stores: yours first, labelled as yours,
+    // and the typical Costco it replaces not at all.
+    await tester.tap(find.byKey(const Key('purchase-store')));
+    await tester.pumpAndSettle();
+    final options = find.byKey(const Key('store-option-Costco'));
+    expect(options, findsOneWidget);
     expect(
-      find.text('Costco · 90 days'),
-      findsNothing,
+      find.descendant(
+        of: options,
+        matching: find.text('45-day returns · your policy'),
+      ),
+      findsOneWidget,
       reason: 'your policy replaces the typical one',
     );
 
-    await tester.enterText(find.byKey(const Key('purchase-name')), 'Sofa');
-    await tester.tap(find.text('Costco · 45 days (yours)'));
-    await tester.pump();
+    await tester.tap(options);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Your policy for Costco: 45-day returns.'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('purchase-save')));
     await tester.pumpAndSettle();
 
@@ -556,19 +570,12 @@ void main() {
     await tester.tap(find.byKey(const Key('add-purchase')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('purchase-name')), 'TV');
-    // The presets are one row that scrolls sideways, as a finger would.
-    await tester.dragUntilVisible(
-      find.text('Walmart · 90 days'),
-      find.descendant(
-        of: find.byType(PurchaseSheet),
-        matching: find.byType(ListView),
-      ),
-      const Offset(-120, 0),
-    );
+    // Typing narrows the store list; picking fills the store and window.
+    await tester.enterText(find.byKey(const Key('purchase-store')), 'walm');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Walmart · 90 days'));
+    await tester.tap(find.byKey(const Key('store-option-Walmart')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('purchase-save')));
+    expect(find.textContaining('Typically 90-day returns'), findsOneWidget);
     await tester.tap(find.byKey(const Key('purchase-save')));
     await tester.pumpAndSettle();
 
@@ -957,5 +964,84 @@ void main() {
     await tester.tap(find.byKey(const Key('purchase-save')));
     await tester.pumpAndSettle();
     expect(find.text('Earbuds'), findsOneWidget);
+  });
+  testWidgets('one-tap choices fill the sheet, and the summary follows',
+      (tester) async {
+    final repo = await pump(tester);
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Kettle');
+
+    await tester.ensureVisible(find.text('Yesterday'));
+    await tester.tap(find.text('Yesterday'));
+    await tester.ensureVisible(find.text('60 days'));
+    await tester.tap(find.text('60 days'));
+    await tester.ensureVisible(find.text('2 years'));
+    await tester.tap(find.text('2 years'));
+    await tester.pumpAndSettle();
+
+    // The deadlines beside Save follow every choice.
+    final start = CalendarDate.today().addDays(-1);
+    String day(CalendarDate d) =>
+        DateFormat.yMMMd().format(DateTime(d.year, d.month, d.day));
+    expect(find.text('Return by ${day(start.addDays(60))}'), findsOneWidget);
+    expect(
+      find.text(
+        'Warranty to ${day(const PolicyLength(2, DurationUnit.year).after(start))}',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+    final saved = repo.all.single;
+    expect(saved.startDate, start);
+    expect(saved.returnWindowDays, 60);
+    expect(saved.warranty, const PolicyLength(2, DurationUnit.year));
+  });
+
+  testWidgets('"No returns" and "None" leave the windows blank',
+      (tester) async {
+    final repo = await pump(tester);
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Gift card');
+    await tester.ensureVisible(find.byKey(const Key('choice-window-none')));
+    await tester.tap(find.byKey(const Key('choice-window-none')));
+    await tester.pumpAndSettle();
+    expect(find.text('No returns'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+    // Neither window: the model refuses an item with nothing to track.
+    expect(repo.all, isEmpty);
+    expect(
+      find.textContaining('Add a return window or a warranty'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('order number and notes are folded until wanted, and saved',
+      (tester) async {
+    final repo = await pump(tester);
+    await tester.tap(find.byKey(const Key('add-purchase')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-name')), 'Lamp');
+    expect(find.byKey(const Key('purchase-order')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('purchase-more')));
+    await tester.tap(find.byKey(const Key('purchase-more')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('purchase-order')), 'A-17');
+    await tester.ensureVisible(find.byKey(const Key('purchase-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('purchase-more')));
+    await tester.pumpAndSettle();
+    // Folded again, it still says what is inside.
+    expect(find.text('Order A-17'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('purchase-save')));
+    await tester.pumpAndSettle();
+    expect(repo.all.single.orderNumber, 'A-17');
   });
 }

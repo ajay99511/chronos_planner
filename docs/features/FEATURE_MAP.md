@@ -23,7 +23,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Receipts (returns #amp; warranties)<br/><small>34 files · 25 tests</small>"]
+    purchases["Receipts (returns #amp; warranties)<br/><small>35 files · 26 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>10 files · 7 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -375,7 +375,7 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md), [0022](../../docs/decisions/0022-forms-ask-before-discarding.md), [0023](../../docs/decisions/0023-receipt-analysis-and-store-policies.md)
 - **Risk:** Table, column and status names ship to devices (schema v13, receipt columns v15) -- the tab says Receipts but code and storage stay `purchases`; renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
-<details><summary>34 source · 25 test · 2 asset files</summary>
+<details><summary>35 source · 26 test · 2 asset files</summary>
 
 - [`lib/features/purchases/data/demo_purchases.dart`](../../lib/features/purchases/data/demo_purchases.dart)
 - [`lib/features/purchases/data/local_purchase_repository.dart`](../../lib/features/purchases/data/local_purchase_repository.dart)
@@ -401,6 +401,7 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - [`lib/features/purchases/services/receipt_capture.dart`](../../lib/features/purchases/services/receipt_capture.dart)
 - [`lib/features/purchases/state/purchase_provider.dart`](../../lib/features/purchases/state/purchase_provider.dart)
 - [`lib/features/purchases/state/store_policy_provider.dart`](../../lib/features/purchases/state/store_policy_provider.dart)
+- [`lib/features/purchases/ui/entry_fields.dart`](../../lib/features/purchases/ui/entry_fields.dart)
 - [`lib/features/purchases/ui/length_field.dart`](../../lib/features/purchases/ui/length_field.dart)
 - [`lib/features/purchases/ui/purchase_cards.dart`](../../lib/features/purchases/ui/purchase_cards.dart)
 - [`lib/features/purchases/ui/purchase_sheet.dart`](../../lib/features/purchases/ui/purchase_sheet.dart)
@@ -427,6 +428,7 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - 🧪 [`test/features/purchases/services/purchase_schedule_deadlines_test.dart`](../../test/features/purchases/services/purchase_schedule_deadlines_test.dart)
 - 🧪 [`test/features/purchases/state/purchase_provider_test.dart`](../../test/features/purchases/state/purchase_provider_test.dart)
 - 🧪 [`test/features/purchases/state/store_policy_provider_test.dart`](../../test/features/purchases/state/store_policy_provider_test.dart)
+- 🧪 [`test/features/purchases/ui/entry_fields_test.dart`](../../test/features/purchases/ui/entry_fields_test.dart)
 - 🧪 [`test/features/purchases/ui/parse_price_cents_test.dart`](../../test/features/purchases/ui/parse_price_cents_test.dart)
 - 🧪 [`test/features/purchases/ui/purchase_cards_test.dart`](../../test/features/purchases/ui/purchase_cards_test.dart)
 - 🧪 [`test/features/purchases/ui/purchases_view_test.dart`](../../test/features/purchases/ui/purchases_view_test.dart)
@@ -848,6 +850,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/purchases/services/receipt_capture.dart`](../../lib/features/purchases/services/receipt_capture.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/state/purchase_provider.dart`](../../lib/features/purchases/state/purchase_provider.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/state/store_policy_provider.dart`](../../lib/features/purchases/state/store_policy_provider.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/entry_fields.dart`](../../lib/features/purchases/ui/entry_fields.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/length_field.dart`](../../lib/features/purchases/ui/length_field.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/purchase_cards.dart`](../../lib/features/purchases/ui/purchase_cards.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/purchase_sheet.dart`](../../lib/features/purchases/ui/purchase_sheet.dart) | [`purchases`](#purchases) |

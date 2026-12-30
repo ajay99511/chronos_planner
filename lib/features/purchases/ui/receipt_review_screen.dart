@@ -15,6 +15,9 @@ import 'package:chronosky/features/purchases/receipts/receipt_findings.dart';
 import 'package:chronosky/features/purchases/data/receipt_finding_repository.dart';
 import 'package:chronosky/features/purchases/receipts/receipt_parser.dart';
 import 'package:chronosky/features/purchases/data/store_presets.dart';
+import 'package:chronosky/design_system/discard_guard.dart';
+import 'package:chronosky/design_system/neo_button.dart';
+import 'package:chronosky/features/purchases/ui/entry_fields.dart';
 import 'package:chronosky/features/purchases/ui/length_field.dart';
 import 'package:chronosky/domain/calendar_date.dart';
 import 'package:chronosky/features/purchases/state/purchase_provider.dart';
@@ -219,6 +222,7 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
 
   @override
   void dispose() {
+    _storeFocus.dispose();
     _store.dispose();
     _window.dispose();
     _warranty.dispose();
@@ -499,6 +503,33 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
     return 'Use ${parts.join(' and ')} for $store from now on';
   }
 
+  /// What the review held when it opened, to tell whether leaving would
+  /// lose the user's corrections.
+  late final Object _opened = _snapshot();
+
+  Object _snapshot() => (
+        _store.text,
+        _window.text,
+        _warranty.text,
+        _windowUnit,
+        _warrantyUnit,
+        _date,
+        _remindersEnabled,
+        _rememberPolicy,
+        _items.length,
+        [for (final i in _items) '${i.selected}:${i.controller.text}']
+            .join('|'),
+      );
+
+  /// A store picked from the list: the same as typing it, all at once.
+  void _pickStore(StoreSuggestion s) {
+    _store.text = s.store;
+    _onStoreChanged(s.store);
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
+  late final FocusNode _storeFocus = FocusNode();
+
   @override
   Widget build(BuildContext context) {
     final existing = context.watch<PurchaseProvider>().purchases;
@@ -507,308 +538,437 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
     final chosenCount = chosen.length;
     final printedCount =
         chosen.where((i) => i.printedWindow(i.startOr(_date)) != null).length;
-    final dateLabel = DateFormat.yMMMEd()
-        .format(DateTime(_date.year, _date.month, _date.day));
+    final secondary =
+        AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary);
+    const gap = SizedBox(height: AppSpacing.md);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: const Text('Review receipt'),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: AppResponsive.screenPadding(context),
-                children: [
-                  Text(
-                    'Check these against your receipt. Nothing is saved until '
-                    'you add it.',
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.textSecondary),
-                  ),
-                  if (_gapsLine() case final gaps?) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      key: const Key('receipt-gaps'),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.info_outline_rounded,
-                          size: 18,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            gaps,
-                            style: AppTextStyles.bodySmall
-                                .copyWith(color: AppColors.textPrimary),
+    // The footer's deadlines: one date when every chosen item shares it,
+    // otherwise a plain "varies", never a date that is wrong for some.
+    final windowAmount = _optionalInt(_window.text);
+    final ownWindow =
+        chosen.any((i) => i.returnBy != null || i.sellerWindow.value != null);
+    final returnBy = windowAmount == null
+        ? null
+        : _date.addDays(returnWindowDaysFor(windowAmount, _windowUnit, _date));
+    final warrantyAmount = _optionalInt(_warranty.text);
+    final ownWarranty = chosen.any((i) => i.warranty.value != null);
+    final warrantyLength = warrantyAmount == null
+        ? null
+        : PolicyLength(warrantyAmount, _warrantyUnit);
+    final totalCents = chosen.fold<int?>(null, (sum, i) {
+      final price = i.priceCents;
+      return price == null ? sum : (sum ?? 0) + price * i.quantity;
+    });
+    final money = NumberFormat.simpleCurrency(locale: 'en_US');
+    final prefix = [
+      chosenCount == 1 ? '1 item' : '$chosenCount items',
+      if (totalCents != null) money.format(totalCents / 100),
+    ].join(' · ');
+
+    return DiscardGuard(
+      changes: Listenable.merge([
+        _store,
+        _window,
+        _warranty,
+        for (final i in _items) i.controller,
+      ]),
+      isDirty: () => _snapshot() != _opened,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          surfaceTintColor: Colors.transparent,
+          titleSpacing: 0,
+          title: Text('Review receipt', style: AppTextStyles.heading3),
+        ),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Expanded(
+                // Built whole, not lazily: a receipt is a short form, and a
+                // field scrolled out of view must still exist to hold its
+                // value and its error.
+                child: SingleChildScrollView(
+                  padding: AppResponsive.screenPadding(context),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.lock_outline_rounded,
+                            size: 16,
+                            color: AppColors.textSecondary,
+                          ),
+                          const SizedBox(width: AppSpacing.xs + 2),
+                          Expanded(
+                            child: Text(
+                              'Read on this device. Check it against your '
+                              'receipt; nothing is saved until you add it.',
+                              style: secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_gapsLine() case final gaps?) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Container(
+                          key: const Key('receipt-gaps'),
+                          padding: const EdgeInsets.all(AppSpacing.sm + 4),
+                          decoration: BoxDecoration(
+                            color:
+                                AppColors.surfaceLight.withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                size: 18,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  gaps,
+                                  style: AppTextStyles.bodySmall
+                                      .copyWith(color: AppColors.textPrimary),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    key: const Key('receipt-store'),
-                    controller: _store,
-                    textCapitalization: TextCapitalization.words,
-                    maxLength: PurchaseLimits.maxStore,
-                    onChanged: _onStoreChanged,
-                    decoration: _field(
-                      'Store',
-                      helper: preset?.caveat,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Semantics(
-                    button: true,
-                    label:
-                        'Purchase or delivery date, $dateLabel. Change date.',
-                    excludeSemantics: true,
-                    // The child's own tap action is excluded with its semantics, so
-                    // the wrapper carries it, or a screen reader could not activate it.
-                    onTap: _pickDate,
-                    child: OutlinedButton.icon(
-                      key: const Key('receipt-date'),
-                      onPressed: _pickDate,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                      ),
-                      icon: const Icon(Icons.event_outlined),
-                      label: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Bought or delivered: $dateLabel',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (!_dateFound)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs),
-                      child: Text(
-                        'No date found on the receipt, so this is today. '
-                        'Change it if needed.',
-                        key: const Key('receipt-date-missing'),
-                        style: AppTextStyles.bodySmall
-                            .copyWith(color: Colors.amberAccent),
-                      ),
-                    ),
-                  const SizedBox(height: AppSpacing.md),
-                  LengthField(
-                    fieldKey: const Key('receipt-window'),
-                    unitKey: const Key('receipt-window-unit'),
-                    controller: _window,
-                    unit: _windowUnit,
-                    units: DurationUnit.returnUnits,
-                    unitLabel: 'Return window unit',
-                    onUnitChanged: (u) => setState(() {
-                      _windowEdited = true;
-                      _windowUnit = u;
-                    }),
-                    onChanged: (_) => setState(() => _windowEdited = true),
-                    decoration: _field(
-                      'Return window',
-                      helper: [
-                        returnWindowHint(
-                          _window.text,
-                          _date,
-                          unit: _windowUnit,
-                        ),
-                        if (_windowSource() case final source?) source,
-                      ].join('\n'),
-                    ),
-                  ),
-                  if (printedCount > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs),
-                      child: Text(
-                        printedCount == chosenCount
-                            ? 'Every item uses the last return day printed '
-                                'on the receipt instead.'
-                            : '$printedCount of $chosenCount items use the '
-                                'last return day printed on the receipt '
-                                'instead.',
-                        key: const Key('receipt-printed-dates'),
-                        style: AppTextStyles.bodySmall
-                            .copyWith(color: AppColors.textSecondary),
-                      ),
-                    ),
-                  const SizedBox(height: AppSpacing.md),
-                  LengthField(
-                    fieldKey: const Key('receipt-warranty'),
-                    unitKey: const Key('receipt-warranty-unit'),
-                    controller: _warranty,
-                    unit: _warrantyUnit,
-                    units: DurationUnit.warrantyUnits,
-                    unitLabel: 'Warranty unit',
-                    onUnitChanged: (u) => setState(() {
-                      _warrantyEdited = true;
-                      _warrantyUnit = u;
-                    }),
-                    onChanged: (_) => setState(() => _warrantyEdited = true),
-                    decoration: _field(
-                      'Warranty (optional)',
-                      helper: [
-                        warrantyHint(
-                          _warranty.text,
-                          _date,
-                          unit: _warrantyUnit,
-                        ),
-                        if (_warrantySource() case final source?) source,
-                      ].join('\n'),
-                    ),
-                  ),
-                  if (_policyOffer() case final offer?)
-                    CheckboxListTile(
-                      key: const Key('receipt-remember-policy'),
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: _rememberPolicy,
-                      onChanged: (v) =>
-                          setState(() => _rememberPolicy = v ?? false),
-                      title: Text(
-                        _offerTitle(offer),
-                        style: AppTextStyles.body,
-                      ),
-                      subtitle: Text(
-                        'Later receipts from ${offer.store} start with this. '
-                        'A date printed on a receipt still comes first.',
-                        style: AppTextStyles.bodySmall
-                            .copyWith(color: AppColors.textSecondary),
-                      ),
-                    ),
-                  SwitchListTile(
-                    key: const Key('receipt-reminders'),
-                    contentPadding: EdgeInsets.zero,
-                    value: _remindersEnabled,
-                    onChanged: (v) => setState(() => _remindersEnabled = v),
-                    title: Text('Remind me', style: AppTextStyles.body),
-                    subtitle: Text(
-                      'Before the last return day and before the warranty '
-                      'ends, at 9 AM.',
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: AppColors.textSecondary),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    widget.receipt.items.isEmpty
-                        ? 'No items found — add them here'
-                        : 'Items',
-                    style: AppTextStyles.subtitle,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  for (var i = 0; i < _items.length; i++)
-                    _ItemRow(
-                      key: Key('receipt-item-$i'),
-                      index: i,
-                      item: _items[i],
-                      duplicate: isAlreadyTracked(
-                        name: _items[i].controller.text,
-                        store: _store.text,
-                        date: _items[i].startOr(_date),
-                        existing: existing,
-                      ),
-                      onChanged: () => setState(() {}),
-                    ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      key: const Key('receipt-add-item'),
-                      onPressed: () =>
-                          setState(() => _items.add(_DraftItem(name: ''))),
-                      icon: const Icon(Icons.add_rounded),
-                      label: const Text('Add another item'),
-                    ),
-                  ),
-                  Theme(
-                    data: Theme.of(context)
-                        .copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      key: const Key('receipt-source-text'),
-                      tilePadding: EdgeInsets.zero,
-                      title: Text(
-                        'Text read from the receipt',
-                        style: AppTextStyles.bodySmall
-                            .copyWith(color: AppColors.textSecondary),
-                      ),
-                      children: [
-                        SelectableText(
-                          widget.sourceText,
-                          style: AppTextStyles.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: AppResponsive.screenPadding(context),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          _error!,
-                          key: const Key('receipt-error'),
-                          style: AppTextStyles.bodySmall
-                              .copyWith(color: Colors.redAccent),
-                        ),
-                      ),
-                    ),
-                  FilledButton(
-                    key: const Key('receipt-save'),
-                    onPressed: _saving || chosenCount == 0 ? null : _save,
-                    // The app's main-action colour, as on every sheet's
-                    // main button.
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.action,
-                      foregroundColor: AppColors.onAction,
-                      minimumSize: const Size.fromHeight(52),
-                      textStyle: AppTextStyles.button,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                    ),
-                    child: _saving
-                        ? const SizedBox.square(
-                            key: Key('receipt-saving'),
-                            dimension: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: AppColors.onAction,
-                              semanticsLabel: 'Saving',
+                      const SizedBox(height: AppSpacing.md),
+                      EntrySection(
+                        title: 'Receipt',
+                        icon: Icons.receipt_long_outlined,
+                        children: [
+                          StoreField(
+                            fieldKey: const Key('receipt-store'),
+                            controller: _store,
+                            focusNode: _storeFocus,
+                            onPicked: _pickStore,
+                            onChanged: _onStoreChanged,
+                            decoration: _field('Store').copyWith(
+                              hintText: 'Type or pick a store',
+                              counterText: '',
+                              prefixIcon: const Icon(
+                                Icons.search_rounded,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          )
-                        : Text(
-                            chosenCount == 1
+                          ),
+                          if (preset != null)
+                            SourceNote(
+                              '${preset.caveat}.',
+                              icon: Icons.storefront_outlined,
+                            ),
+                          gap,
+                          PurchaseDateField(
+                            pickKey: const Key('receipt-date'),
+                            date: _date,
+                            today: _today,
+                            onChanged: (d) => setState(() => _date = d),
+                            onPick: _pickDate,
+                            note: _dateFound
+                                ? null
+                                : const SourceNote(
+                                    'No date found on the receipt, so this is '
+                                    'today. Change it if needed.',
+                                    key: Key('receipt-date-missing'),
+                                    warning: true,
+                                  ),
+                          ),
+                        ],
+                      ),
+                      // What was read comes first: it is what most needs
+                      // checking. The receipt-wide window and warranty
+                      // follow, and apply to every item without its own.
+                      EntrySection(
+                        title: 'Items',
+                        icon: Icons.shopping_bag_outlined,
+                        trailing: Text(
+                          '$chosenCount of ${_items.length} chosen',
+                          style: secondary,
+                        ),
+                        children: [
+                          if (widget.receipt.items.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                              child: SourceNote(
+                                'No items found — add them here',
+                                warning: true,
+                              ),
+                            ),
+                          for (var i = 0; i < _items.length; i++)
+                            _ItemRow(
+                              key: Key('receipt-item-$i'),
+                              index: i,
+                              item: _items[i],
+                              duplicate: isAlreadyTracked(
+                                name: _items[i].controller.text,
+                                store: _store.text,
+                                date: _items[i].startOr(_date),
+                                existing: existing,
+                              ),
+                              onChanged: () => setState(() {}),
+                            ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              key: const Key('receipt-add-item'),
+                              onPressed: () => setState(
+                                () => _items.add(_DraftItem(name: '')),
+                              ),
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('Add another item'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      EntrySection(
+                        title: 'Return and warranty',
+                        icon: Icons.verified_user_outlined,
+                        children: [
+                          Text('Return window', style: secondary),
+                          const SizedBox(height: AppSpacing.sm),
+                          LengthChoices(
+                            options: LengthChoices.returnWindows,
+                            amount: _window.text,
+                            unit: _windowUnit,
+                            onSelected: (v) => setState(() {
+                              _windowEdited = true;
+                              _window.text = v?.amount.toString() ?? '';
+                              if (v != null) _windowUnit = v.unit;
+                            }),
+                          ),
+                          gap,
+                          LengthField(
+                            fieldKey: const Key('receipt-window'),
+                            unitKey: const Key('receipt-window-unit'),
+                            controller: _window,
+                            unit: _windowUnit,
+                            units: DurationUnit.returnUnits,
+                            unitLabel: 'Return window unit',
+                            onUnitChanged: (u) => setState(() {
+                              _windowEdited = true;
+                              _windowUnit = u;
+                            }),
+                            onChanged: (_) =>
+                                setState(() => _windowEdited = true),
+                            decoration: _field(
+                              'Or type the window',
+                              helper: [
+                                returnWindowHint(
+                                  _window.text,
+                                  _date,
+                                  unit: _windowUnit,
+                                ),
+                                if (_windowSource() case final source?) source,
+                              ].join('\n'),
+                            ),
+                          ),
+                          if (printedCount > 0)
+                            SourceNote(
+                              printedCount == chosenCount
+                                  ? 'Every item uses the last return day printed '
+                                      'on the receipt instead.'
+                                  : '$printedCount of $chosenCount items use '
+                                      'the last return day printed on the '
+                                      'receipt instead.',
+                              key: const Key('receipt-printed-dates'),
+                              icon: Icons.event_available_outlined,
+                            ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Text('Warranty', style: secondary),
+                          const SizedBox(height: AppSpacing.sm),
+                          LengthChoices(
+                            options: LengthChoices.warranties,
+                            amount: _warranty.text,
+                            unit: _warrantyUnit,
+                            onSelected: (v) => setState(() {
+                              _warrantyEdited = true;
+                              _warranty.text = v?.amount.toString() ?? '';
+                              if (v != null) _warrantyUnit = v.unit;
+                            }),
+                          ),
+                          gap,
+                          LengthField(
+                            fieldKey: const Key('receipt-warranty'),
+                            unitKey: const Key('receipt-warranty-unit'),
+                            controller: _warranty,
+                            unit: _warrantyUnit,
+                            units: DurationUnit.warrantyUnits,
+                            unitLabel: 'Warranty unit',
+                            onUnitChanged: (u) => setState(() {
+                              _warrantyEdited = true;
+                              _warrantyUnit = u;
+                            }),
+                            onChanged: (_) =>
+                                setState(() => _warrantyEdited = true),
+                            decoration: _field(
+                              'Or type the warranty',
+                              helper: [
+                                warrantyHint(
+                                  _warranty.text,
+                                  _date,
+                                  unit: _warrantyUnit,
+                                ),
+                                if (_warrantySource() case final source?)
+                                  source,
+                              ].join('\n'),
+                            ),
+                          ),
+                          if (_policyOffer() case final offer?)
+                            CheckboxListTile(
+                              key: const Key('receipt-remember-policy'),
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: _rememberPolicy,
+                              onChanged: (v) =>
+                                  setState(() => _rememberPolicy = v ?? false),
+                              title: Text(
+                                _offerTitle(offer),
+                                style: AppTextStyles.body,
+                              ),
+                              subtitle: Text(
+                                'Later receipts from ${offer.store} start with '
+                                'this. A date printed on a receipt still comes '
+                                'first.',
+                                style: secondary,
+                              ),
+                            ),
+                          SwitchListTile(
+                            key: const Key('receipt-reminders'),
+                            contentPadding: EdgeInsets.zero,
+                            value: _remindersEnabled,
+                            onChanged: (v) =>
+                                setState(() => _remindersEnabled = v),
+                            title: Text('Remind me', style: AppTextStyles.body),
+                            subtitle: Text(
+                              'Before the last return day and before the '
+                              'warranty ends, at 9 AM.',
+                              style: secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Theme(
+                        data: Theme.of(context)
+                            .copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                          key: const Key('receipt-source-text'),
+                          tilePadding: EdgeInsets.zero,
+                          leading: const Icon(
+                            Icons.text_snippet_outlined,
+                            color: AppColors.textSecondary,
+                          ),
+                          title: Text(
+                            'Text read from the receipt',
+                            style: secondary,
+                          ),
+                          children: [
+                            SelectableText(
+                              widget.sourceText,
+                              style: AppTextStyles.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: AppColors.background,
+                  border: Border(top: BorderSide(color: AppColors.glassBorder)),
+                ),
+                child: Padding(
+                  padding: AppResponsive.screenPadding(context),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DeadlineSummary(
+                        prefix: prefix,
+                        returnBy: returnBy,
+                        warrantyUntil: warrantyLength != null &&
+                                warrantyLength.isValidWarranty
+                            ? warrantyLength.after(_date)
+                            : null,
+                        returnNote:
+                            ownWindow ? 'Return dates vary by item' : null,
+                        warrantyNote:
+                            ownWarranty ? 'Warranties vary by item' : null,
+                        reminders: _remindersEnabled,
+                      ),
+                      const SizedBox(height: AppSpacing.sm + 2),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              _error!,
+                              key: const Key('receipt-error'),
+                              style: AppTextStyles.bodySmall
+                                  .copyWith(color: Colors.orangeAccent),
+                            ),
+                          ),
+                        ),
+                      Semantics(
+                        button: true,
+                        enabled: !_saving && chosenCount > 0,
+                        label: _saving
+                            ? 'Saving'
+                            : chosenCount == 1
                                 ? 'Add 1 item'
                                 : 'Add $chosenCount items',
-                          ),
+                        excludeSemantics: true,
+                        // The child's own tap is excluded with its semantics,
+                        // so the wrapper carries it for screen readers.
+                        onTap: _saving || chosenCount == 0 ? null : _save,
+                        // The same main button as adding by hand: these are
+                        // two ways into one task, so they look like one.
+                        child: NeoButton(
+                          key: const Key('receipt-save'),
+                          onPressed: _saving || chosenCount == 0 ? null : _save,
+                          child: _saving
+                              ? const SizedBox.square(
+                                  key: Key('receipt-saving'),
+                                  dimension: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                    semanticsLabel: 'Saving',
+                                  ),
+                                )
+                              : Text(
+                                  chosenCount == 1
+                                      ? 'Add 1 item'
+                                      : 'Add $chosenCount items',
+                                  style: AppTextStyles.button,
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// One item read from the receipt: whether to add it, its name (editable),
+/// and what the receipt said about it, as small labelled facts.
 class _ItemRow extends StatelessWidget {
   const _ItemRow({
     super.key,
@@ -841,72 +1001,118 @@ class _ItemRow extends StatelessWidget {
       if (item.awaitingDelivery) 'Not delivered yet, counted from the order',
       if (item.seller.isNotEmpty) 'Sold by ${item.seller}',
     ].join(' · ');
-    final details = [
-      if (facts.isNotEmpty) facts,
+    final details = <(IconData, String)>[
+      if (facts.isNotEmpty) (Icons.sell_outlined, facts),
       if (item.returnBy != null)
-        item.returnBySource == ValueSource.holiday
-            ? 'Return by ${fullDay(item.returnBy!)} (holiday window, '
-                'from the receipt)'
-            : 'Return by ${fullDay(item.returnBy!)} (from the receipt)',
+        (
+          Icons.event_available_outlined,
+          item.returnBySource == ValueSource.holiday
+              ? 'Return by ${fullDay(item.returnBy!)} (holiday window, '
+                  'from the receipt)'
+              : 'Return by ${fullDay(item.returnBy!)} (from the receipt)',
+        ),
       if (item.returnBy == null && item.sellerWindow.value != null)
-        'Return within ${item.sellerWindow.value} days (your policy for '
-            '${item.seller})',
+        (
+          Icons.person_outline_rounded,
+          'Return within ${item.sellerWindow.value} days (your policy for '
+              '${item.seller})',
+        ),
       if (item.warranty.value case final w?)
-        item.warranty.source == ValueSource.printed
-            ? 'Warranty ${w.label} (from the receipt)'
-            : 'Warranty ${w.label} (your policy for ${item.seller})',
-      if (duplicate) 'Already in your list',
+        (
+          Icons.verified_user_outlined,
+          item.warranty.source == ValueSource.printed
+              ? 'Warranty ${w.label} (from the receipt)'
+              : 'Warranty ${w.label} (your policy for ${item.seller})',
+        ),
     ];
 
+    // Unticked items fade, so what will be added stands out, but stay
+    // readable and editable: unticking is a choice, not a deletion.
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Checkbox(
-            key: Key('receipt-item-$index-selected'),
-            value: item.selected,
-            semanticLabel: 'Add ${item.controller.text}',
-            onChanged: (v) {
-              item.selected = v ?? false;
-              onChanged();
-            },
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
+      child: Material(
+        color: item.selected
+            ? AppColors.background.withValues(alpha: 0.6)
+            : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          side: BorderSide(
+            color: item.selected
+                ? AppColors.accentText.withValues(alpha: 0.4)
+                : AppColors.glassBorder,
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: Key('receipt-item-$index-name'),
-                  controller: item.controller,
-                  maxLength: PurchaseLimits.maxItemName,
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: (_) => onChanged(),
-                  decoration: const InputDecoration(
-                    labelText: 'Item',
-                    counterText: '',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                for (final line in details)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: AppSpacing.md,
-                      top: AppSpacing.xs,
-                    ),
-                    child: Text(
-                      line,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: duplicate && line == 'Already in your list'
-                            ? Colors.amberAccent
-                            : AppColors.textSecondary,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xs,
+            AppSpacing.sm,
+            AppSpacing.sm + 4,
+            AppSpacing.sm + 4,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Checkbox(
+                key: Key('receipt-item-$index-selected'),
+                value: item.selected,
+                semanticLabel: 'Add ${item.controller.text}',
+                onChanged: (v) {
+                  item.selected = v ?? false;
+                  onChanged();
+                },
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      key: Key('receipt-item-$index-name'),
+                      controller: item.controller,
+                      maxLength: PurchaseLimits.maxItemName,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) => onChanged(),
+                      decoration: const InputDecoration(
+                        labelText: 'Item',
+                        counterText: '',
+                        isDense: true,
+                        border: OutlineInputBorder(),
                       ),
                     ),
-                  ),
-              ],
-            ),
+                    for (final (icon, line) in details)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.sm),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              icon,
+                              size: 16,
+                              color: AppColors.textSecondary,
+                            ),
+                            const SizedBox(width: AppSpacing.xs + 2),
+                            Expanded(
+                              child: Text(
+                                line,
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (duplicate)
+                      const SourceNote(
+                        'Already in your list',
+                        warning: true,
+                        icon: Icons.content_copy_rounded,
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

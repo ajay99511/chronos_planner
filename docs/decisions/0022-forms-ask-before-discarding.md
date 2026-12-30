@@ -39,3 +39,13 @@ data entry the Receipts feature depends on.
 - An alternative, saving drafts and restoring them on reopen, keeps input
   without a question, but needs storage and a "restore draft?" state of its
   own. The question costs one tap and fits forms this short.
+
+## Amendment (2026-12-29): the receipt review is guarded too
+
+The receipt review (`ReceiptReviewScreen`) is a full page, not a sheet, and
+was left out: correcting a scanned receipt and pressing Back threw the
+corrections away. It now uses the same `DiscardGuard`. It counts as changed
+when the store, date, window, warranty, reminders, the policy offer, an
+item's name or tick, or the number of items differs from what was read. An
+untouched review still closes at once, because reading the receipt again is
+the same tap. Tested in `receipt_import_sheet_test.dart`.
