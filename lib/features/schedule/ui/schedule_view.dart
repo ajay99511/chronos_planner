@@ -119,6 +119,9 @@ class _ScheduleViewState extends State<ScheduleView> {
                 builder: (_) => AddTaskSheet(
                   editingTask: current,
                   showDateControls: false,
+                  // The task's own day, so a clash is checked where it is.
+                  defaultDate: provider.selectedDay.date,
+                  existingTasksOn: (d) => _tasksOn(provider, d),
                   onAdd: (_, __) {},
                   onUpdate: (updatedTask) => _updateTaskWithOverlapCheck(
                     provider,
@@ -272,12 +275,22 @@ class _ScheduleViewState extends State<ScheduleView> {
       builder: (_) => AddTaskSheet(
         defaultDate: dayPlan.date,
         availableDates: provider.weekPlan.map((day) => day.date).toList(),
+        existingTasksOn: (d) => _tasksOn(provider, d),
         onAdd: (t, d) => _addTaskWithOverlapCheck(provider, t, d),
         onAddToDates: (t, dates) =>
             _addTaskToDatesWithOverlapCheck(provider, t, dates),
       ),
     );
   }
+
+  /// The tasks on [date] in the loaded week; none for a day outside it.
+  static List<Task> _tasksOn(ScheduleStateProvider provider, DateTime date) => [
+        for (final day in provider.weekPlan)
+          if (day.date.year == date.year &&
+              day.date.month == date.month &&
+              day.date.day == date.day)
+            ...day.tasks,
+      ];
 
   void _openEditTaskSheet(ScheduleStateProvider provider, Task task) {
     showModalBottomSheet(
@@ -287,6 +300,8 @@ class _ScheduleViewState extends State<ScheduleView> {
       builder: (_) => AddTaskSheet(
         editingTask: task,
         showDateControls: false,
+        defaultDate: provider.selectedDay.date,
+        existingTasksOn: (d) => _tasksOn(provider, d),
         onAdd: (_, __) {},
         onUpdate: (updatedTask) =>
             _updateTaskWithOverlapCheck(provider, task.id, updatedTask),

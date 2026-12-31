@@ -279,6 +279,22 @@ observable effect are left to the git history, which is where they belong.
 
 ### Changed
 
+- **Adding a task: lengths are one tap, and clashes show before you save.**
+  Under the start and end times, 15 min to 2 h set the end from the start.
+  Moving the start keeps the length instead of leaving the end behind.
+  A task that would overlap another on that day says so under the times
+  before you save, not only in a message afterwards.
+- **"Suggest a time" sits beside the times, keeps the task's length, and
+  avoids clashes.** It moves to the nearest free time if the suggested one
+  is taken, and says what it chose and why, including when there is no
+  history yet to learn from.
+- **The schedule marks double-booked tasks.** Unfinished tasks that overlap
+  show "Overlap" beside their time, in card and list view, so a clash
+  stays visible after the save message has gone.
+- **WorkPlans cards say which days a plan repeats on and how many reminders
+  it has**, for example "6 tasks · Repeats Weekdays · 2 reminders". Before,
+  a small repeat icon was the only sign that a plan fills your week by
+  itself.
 - **Adding a receipt is mostly taps now.** The item sheet and the receipt
   review share one design:
   - The date is Today, Yesterday or Pick a date.
@@ -345,6 +361,12 @@ observable effect are left to the git history, which is where they belong.
 
 ### Fixed
 
+- **"Suggest a time" no longer suggests midnight.** For medium- and
+  low-energy tasks it picked the quietest hour of the whole day, and every
+  night hour counts as quiet. It now picks within 8 AM to 7 PM, and starts
+  from a sensible time per energy level when you have no completed tasks.
+- **The task form's description placeholder is readable.** It was drawn at
+  about 1.3:1 contrast, nearly invisible; it is now 4.6:1.
 - **The Insights energy chart's hour labels no longer wrap.** "12h" was
   squeezed into 1/24 of the chart and broke over two lines on a phone,
   which also lifted the labelled bars above the others. Every bar now

@@ -112,7 +112,7 @@ final _phoneSlides = [
     Icons.bolt,
     'Add a task',
     'in seconds',
-    'Pick a time and a category, add a reminder. Done.',
+    'Pick a length, or let it find you a free time.',
     (tester, nav) async {
       await tester.tap(_inDevice(find.text('ADD TASK')));
       await _settle(tester);
@@ -121,6 +121,11 @@ final _phoneSlides = [
         'Book flights for the summit',
       );
       FocusManager.instance.primaryFocus?.unfocus();
+      // A free time from the user's own energy history, explained.
+      await tester
+          .ensureVisible(_inDevice(find.byKey(const Key('suggest-time'))));
+      await _settle(tester);
+      await tester.tap(_inDevice(find.byKey(const Key('suggest-time'))));
     },
   ),
   _PhoneSlide(

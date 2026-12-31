@@ -19,6 +19,9 @@ class TaskCard extends StatefulWidget {
   final VoidCallback? onTap;
   final TaskCardViewMode viewMode;
 
+  /// Whether this task overlaps another unfinished task on its day.
+  final bool overlaps;
+
   const TaskCard({
     super.key,
     required this.task,
@@ -28,6 +31,7 @@ class TaskCard extends StatefulWidget {
     this.onDuplicate,
     this.onTap,
     this.viewMode = TaskCardViewMode.card,
+    this.overlaps = false,
   });
 
   @override
@@ -237,6 +241,17 @@ class _TaskCardState extends State<TaskCard>
                                     '${widget.task.startTime} - ${widget.task.endTime}',
                                 color: AppColors.neonCyan,
                               ),
+                              // Beside the time it is about, with an icon
+                              // and a word, not only a colour.
+                              if (widget.overlaps)
+                                KeyedSubtree(
+                                  key: const Key('task-overlap'),
+                                  child: _buildPill(
+                                    icon: Icons.warning_amber_rounded,
+                                    label: 'OVERLAP',
+                                    color: AppColors.leisure,
+                                  ),
+                                ),
                               _buildPill(
                                 icon: widget.task.energyLevel.icon,
                                 label:
@@ -385,7 +400,12 @@ class _TaskCardState extends State<TaskCard>
             ),
           ),
           subtitle: Text(
-            '${widget.task.startTime} - ${widget.task.endTime} • ${widget.task.type.label}',
+            [
+              '${widget.task.startTime} - ${widget.task.endTime}',
+              widget.task.type.label,
+              if (widget.overlaps) 'Overlaps',
+            ].join(' • '),
+            key: widget.overlaps ? const Key('task-overlap') : null,
             style: AppTextStyles.bodySmall,
           ),
           trailing: TaskTypeBadge(type: widget.task.type, size: 26),

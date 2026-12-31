@@ -52,12 +52,18 @@ void main() {
         TimeRange.tryParse(from, to)!.duration;
 
     test('measures a same-day range', () {
-      expect(durationOf('09:00', '11:30'), const Duration(hours: 2, minutes: 30));
+      expect(
+        durationOf('09:00', '11:30'),
+        const Duration(hours: 2, minutes: 30),
+      );
     });
 
     test('treats an overnight range as running into the next day', () {
       expect(durationOf('23:00', '01:00'), const Duration(hours: 2));
-      expect(durationOf('22:30', '06:00'), const Duration(hours: 7, minutes: 30));
+      expect(
+        durationOf('22:30', '06:00'),
+        const Duration(hours: 7, minutes: 30),
+      );
     });
 
     test('treats an identical start and end as a full day', () {
@@ -91,11 +97,17 @@ void main() {
     test('does not flag back-to-back ranges', () {
       // Half-open: a task ending at 11:00 and one starting at 11:00 are not
       // double-booked, which is the common case for a packed schedule.
-      expect(range('09:00', '11:00').overlaps(range('11:00', '12:00')), isFalse);
+      expect(
+        range('09:00', '11:00').overlaps(range('11:00', '12:00')),
+        isFalse,
+      );
     });
 
     test('does not flag disjoint ranges', () {
-      expect(range('09:00', '10:00').overlaps(range('14:00', '15:00')), isFalse);
+      expect(
+        range('09:00', '10:00').overlaps(range('14:00', '15:00')),
+        isFalse,
+      );
     });
 
     test('detects an overnight range overlapping an early-morning one', () {
@@ -139,6 +151,20 @@ void main() {
         total += r.minutesInHour(hour);
       }
       expect(total, r.duration.inMinutes);
+    });
+  });
+
+  group('ClockTime arithmetic', () {
+    test('fromMinutes wraps onto the clock', () {
+      expect(ClockTime.fromMinutes(90).formatted, '01:30');
+      expect(ClockTime.fromMinutes(1500).formatted, '01:00');
+      expect(ClockTime.fromMinutes(-30).formatted, '23:30');
+    });
+
+    test('plusMinutes moves forward and back across midnight', () {
+      final t = ClockTime.tryParse('23:15')!;
+      expect(t.plusMinutes(60).formatted, '00:15');
+      expect(t.plusMinutes(-75).formatted, '22:00');
     });
   });
 }

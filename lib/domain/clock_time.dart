@@ -31,6 +31,17 @@ class ClockTime implements Comparable<ClockTime> {
     return ClockTime._(hours * 60 + minutes);
   }
 
+  /// [minutes] after midnight, wrapped onto the clock: 1500 is 01:00 and
+  /// -30 is 23:30.
+  factory ClockTime.fromMinutes(int minutes) =>
+      ClockTime._(minutes % _minutesPerDay);
+
+  static const int _minutesPerDay = 24 * 60;
+
+  /// This time moved by [minutes], wrapping past midnight.
+  ClockTime plusMinutes(int minutes) =>
+      ClockTime.fromMinutes(minutesSinceMidnight + minutes);
+
   /// Hour component, `0..23`.
   int get hour => minutesSinceMidnight ~/ 60;
 
@@ -51,8 +62,7 @@ class ClockTime implements Comparable<ClockTime> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ClockTime &&
-          minutesSinceMidnight == other.minutesSinceMidnight;
+      other is ClockTime && minutesSinceMidnight == other.minutesSinceMidnight;
 
   @override
   int get hashCode => minutesSinceMidnight.hashCode;
@@ -89,10 +99,9 @@ class TimeRange {
 
   /// End expressed as minutes from the start's midnight, so an overnight
   /// range reads as a value above 1440 rather than wrapping.
-  int get _normalizedEndMinutes =>
-      crossesMidnight
-          ? end.minutesSinceMidnight + _minutesPerDay
-          : end.minutesSinceMidnight;
+  int get _normalizedEndMinutes => crossesMidnight
+      ? end.minutesSinceMidnight + _minutesPerDay
+      : end.minutesSinceMidnight;
 
   /// Elapsed time, treating an overnight range as continuing into the next
   /// day. A range starting and ending at the same minute is a full day, which
@@ -120,9 +129,8 @@ class TimeRange {
     for (final offset in [0, _minutesPerDay]) {
       final from = hourStart + offset;
       final to = from + 60;
-      final lower = from > start.minutesSinceMidnight
-          ? from
-          : start.minutesSinceMidnight;
+      final lower =
+          from > start.minutesSinceMidnight ? from : start.minutesSinceMidnight;
       final upper = to < _normalizedEndMinutes ? to : _normalizedEndMinutes;
       if (upper > lower) overlapMinutes += upper - lower;
     }

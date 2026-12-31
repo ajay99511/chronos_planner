@@ -11,6 +11,8 @@ import 'package:chronosky/features/schedule/ui/calendar_events.dart';
 import 'package:chronosky/features/schedule/ui/task_card.dart';
 import 'package:flutter/material.dart';
 
+import 'package:chronosky/features/schedule/services/time_slots.dart';
+
 /// The five things a task card can do, grouped so [TaskListArea] does not
 /// need five separate callback parameters.
 @immutable
@@ -146,6 +148,9 @@ class TaskListArea extends StatelessWidget {
   }
 
   Widget _buildList() {
+    // The day's double-booked tasks, worked out once per build rather than
+    // once per card.
+    final overlapping = overlappingTaskIds(tasks);
     final entries = events.isEmpty
         ? [for (final t in tasks) TaskEntry(t)]
         : mergeDayEntries(
@@ -178,7 +183,7 @@ class TaskListArea extends StatelessWidget {
                     // One pixel narrower, so rounding cannot force an extra
                     // wrap and drop a card onto its own row.
                     width: cardWidth - 1,
-                    child: _entry(entry),
+                    child: _entry(entry, overlapping),
                   ),
               ],
             ),
@@ -189,14 +194,14 @@ class TaskListArea extends StatelessWidget {
           padding: padding,
           physics: const BouncingScrollPhysics(),
           itemCount: entries.length,
-          itemBuilder: (context, index) => _entry(entries[index]),
+          itemBuilder: (context, index) => _entry(entries[index], overlapping),
         );
       },
     );
   }
 
-  Widget _entry(DayEntry entry) => switch (entry) {
-        TaskEntry(:final task) => _card(task),
+  Widget _entry(DayEntry entry, Set<String> overlapping) => switch (entry) {
+        TaskEntry(:final task) => _card(task, overlapping.contains(task.id)),
         EventEntry(:final event) => CalendarEventCard(
             key: ValueKey('event-card-${event.id}'),
             event: event,
@@ -206,9 +211,10 @@ class TaskListArea extends StatelessWidget {
           ),
       };
 
-  Widget _card(Task task) => TaskCard(
+  Widget _card(Task task, bool overlaps) => TaskCard(
         task: task,
         viewMode: viewMode,
+        overlaps: overlaps,
         onToggle: () => actions.onToggle(task),
         onDelete: () => actions.onDelete(task),
         onEdit: () => actions.onEdit(task),

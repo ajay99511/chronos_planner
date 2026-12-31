@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'package:chronosky/domain/repeat_days.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -117,9 +119,13 @@ class WorkPlansView extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 4),
+                      // What the plan does, in words: a repeating plan fills
+                      // the week by itself, which an unlabelled repeat icon
+                      // did not say.
                       Text(
-                        AppStrings.planTaskCount(tmpl.tasks.length),
-                        maxLines: 1,
+                        planSummary(tmpl),
+                        key: Key('plan-summary-${tmpl.id}'),
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall
                             .copyWith(color: AppColors.textSecondary),
@@ -151,7 +157,8 @@ class WorkPlansView extends StatelessWidget {
                               child: const Text(
                                 'OPEN',
                                 style: TextStyle(
-                                    fontSize: AppTextStyles.minFontSize,),
+                                  fontSize: AppTextStyles.minFontSize,
+                                ),
                               ),
                             ),
                           ),
@@ -174,7 +181,8 @@ class WorkPlansView extends StatelessWidget {
                               child: const Text(
                                 'APPLY',
                                 style: TextStyle(
-                                    fontSize: AppTextStyles.minFontSize,),
+                                  fontSize: AppTextStyles.minFontSize,
+                                ),
                               ),
                             ),
                           ),
@@ -307,4 +315,16 @@ class WorkPlansView extends StatelessWidget {
       descCtrl.dispose();
     });
   }
+}
+
+/// "6 tasks · Repeats Weekdays · 2 reminders": a plan's size, the days it
+/// applies itself on, and how many of its tasks remind.
+String planSummary(PlanTemplate plan) {
+  final reminders = plan.tasks.where((t) => t.reminderEnabled).length;
+  return [
+    AppStrings.planTaskCount(plan.tasks.length),
+    if (plan.isRecurring)
+      'Repeats ${RepeatDays.of(plan.activeDays.map((d) => d + 1)).label}',
+    if (reminders > 0) reminders == 1 ? '1 reminder' : '$reminders reminders',
+  ].join(' · ');
 }
