@@ -54,32 +54,53 @@ class IntelligenceService {
     return hourlyIntensity;
   }
 
-  /// Recommends an optimal time for a task based on its energy requirement.
+  /// The hour to suggest for a task of [energy], from completed-task
+  /// [peaks] (hour to intensity), as "HH:00".
+  ///
+  /// High energy goes to the busiest hour, when the user usually does their
+  /// hardest work. Medium and low go to the quietest hour *of the day*
+  /// (8 AM to 7 PM): every night hour scores 0, so "the quietest hour"
+  /// alone suggested midnight. A tie goes to the hour nearest 14:00 for
+  /// medium and 16:00 for low, the afternoon dip. With no completed
+  /// history, a fixed sensible hour per energy level.
   String recommendTime(TaskEnergyLevel energy, Map<int, double> peaks) {
-    if (peaks.isEmpty) return '09:00';
-
-    var bestHour = 9;
-    var maxScore = -1.0;
-    var minScore = double.infinity;
+    final anchor = switch (energy) {
+      TaskEnergyLevel.high => 9,
+      TaskEnergyLevel.medium => 14,
+      TaskEnergyLevel.low => 16,
+    };
+    String hh(int hour) => '${hour.toString().padLeft(2, '0')}:00';
+    if (!peaks.values.any((score) => score > 0)) return hh(anchor);
 
     if (energy == TaskEnergyLevel.high) {
-      peaks.forEach((hour, score) {
-        if (score > maxScore) {
-          maxScore = score;
-          bestHour = hour;
+      var best = anchor;
+      var bestScore = -1.0;
+      for (var hour = 0; hour < 24; hour++) {
+        final score = peaks[hour] ?? 0;
+        if (score > bestScore) {
+          bestScore = score;
+          best = hour;
         }
-      });
-    } else {
-      peaks.forEach((hour, score) {
-        if (score < minScore) {
-          minScore = score;
-          bestHour = hour;
-        }
-      });
+      }
+      return hh(best);
     }
 
-    return "${bestHour.toString().padLeft(2, '0')}:00";
+    var best = anchor;
+    var bestScore = double.infinity;
+    for (var hour = _dayStartHour; hour <= _dayEndHour; hour++) {
+      final score = peaks[hour] ?? 0;
+      final nearer = (hour - anchor).abs() < (best - anchor).abs();
+      if (score < bestScore || (score == bestScore && nearer)) {
+        bestScore = score;
+        best = hour;
+      }
+    }
+    return hh(best);
   }
+
+  /// The daytime window medium and low energy tasks are suggested within.
+  static const int _dayStartHour = 8;
+  static const int _dayEndHour = 19;
 
   /// Calculates ROI: (Priority Weight / Cost)
   double calculateTaskROI(Task task) {

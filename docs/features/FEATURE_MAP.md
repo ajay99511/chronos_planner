@@ -10,9 +10,9 @@ What the app does, where each capability lives, and how capabilities depend on e
 ```mermaid
 flowchart LR
   subgraph plan["Plan the week"]
-    schedule["Rolling-week schedule<br/><small>24 files · 13 tests</small>"]
+    schedule["Rolling-week schedule<br/><small>25 files · 15 tests</small>"]
     calendars["Phone calendars on the schedule<br/><small>6 files · 4 tests</small>"]
-    work_plans["WorkPlans (templates)<br/><small>7 files · 4 tests</small>"]
+    work_plans["WorkPlans (templates)<br/><small>7 files · 5 tests</small>"]
   end
   subgraph act["Get it done"]
     workspace["Workspace (notes, checklists, items)<br/><small>7 files · 2 tests</small>"]
@@ -23,7 +23,7 @@ flowchart LR
   end
   subgraph remind["Be reminded"]
     task_reminders["Per-task reminders<br/><small>2 files · 2 tests</small>"]
-    purchases["Receipts (returns #amp; warranties)<br/><small>34 files · 25 tests</small>"]
+    purchases["Receipts (returns #amp; warranties)<br/><small>35 files · 26 tests</small>"]
     notifications["Notification delivery #amp; tones<br/><small>10 files · 7 tests</small>"]
   end
   subgraph reflect["Reflect"]
@@ -38,7 +38,7 @@ flowchart LR
     app_shell["App shell #amp; composition<br/><small>6 files · 6 tests</small>"]
     persistence["Local persistence<br/><small>17 files · 6 tests</small>"]
     core["Core utilities<br/><small>3 files · 2 tests</small>"]
-    design_system["Design system #amp; accessibility<br/><small>9 files · 12 tests</small>"]
+    design_system["Design system #amp; accessibility<br/><small>10 files · 12 tests</small>"]
     domain["Domain vocabulary<br/><small>8 files · 6 tests</small>"]
     dev_tooling["Developer tooling<br/><small>0 files · 7 tests</small>"]
   end
@@ -132,12 +132,13 @@ The core time-blocking surface. Opens on the next seven days from today, auto-cr
 - **Used by:** [`calendars`](#calendars), [`work-plans`](#work-plans), [`alarms`](#alarms), [`focus-mode`](#focus-mode), [`task-reminders`](#task-reminders), [`purchases`](#purchases), [`analytics`](#analytics), [`persistence`](#persistence)
 - **Decisions:** [0004](../../docs/decisions/0004-invariants-in-both-app-and-schema.md)
 
-<details><summary>24 source · 13 test files</summary>
+<details><summary>25 source · 15 test files</summary>
 
 - [`lib/features/schedule/data/day_plan_model.dart`](../../lib/features/schedule/data/day_plan_model.dart)
 - [`lib/features/schedule/data/local_schedule_repository.dart`](../../lib/features/schedule/data/local_schedule_repository.dart)
 - [`lib/features/schedule/data/schedule_repository.dart`](../../lib/features/schedule/data/schedule_repository.dart)
 - [`lib/features/schedule/data/task_model.dart`](../../lib/features/schedule/data/task_model.dart)
+- [`lib/features/schedule/services/time_slots.dart`](../../lib/features/schedule/services/time_slots.dart)
 - [`lib/features/schedule/state/schedule_state_provider.dart`](../../lib/features/schedule/state/schedule_state_provider.dart) _(shared)_
 - [`lib/features/schedule/ui/add_task_sheet.dart`](../../lib/features/schedule/ui/add_task_sheet.dart)
 - [`lib/features/schedule/ui/calendar_event_card.dart`](../../lib/features/schedule/ui/calendar_event_card.dart)
@@ -164,11 +165,13 @@ The core time-blocking surface. Opens on the next seven days from today, auto-cr
 - 🧪 [`test/features/schedule/data/task_model_test.dart`](../../test/features/schedule/data/task_model_test.dart)
 - 🧪 [`test/features/schedule/data/task_validation_test.dart`](../../test/features/schedule/data/task_validation_test.dart)
 - 🧪 [`test/features/schedule/data/watch_upcoming_days_db_test.dart`](../../test/features/schedule/data/watch_upcoming_days_db_test.dart)
+- 🧪 [`test/features/schedule/services/time_slots_test.dart`](../../test/features/schedule/services/time_slots_test.dart)
 - 🧪 [`test/features/schedule/state/schedule_state_provider_test.dart`](../../test/features/schedule/state/schedule_state_provider_test.dart)
 - 🧪 [`test/features/schedule/ui/add_task_sheet_test.dart`](../../test/features/schedule/ui/add_task_sheet_test.dart)
 - 🧪 [`test/features/schedule/ui/calendar_event_card_test.dart`](../../test/features/schedule/ui/calendar_event_card_test.dart)
 - 🧪 [`test/features/schedule/ui/day_complete_celebration_test.dart`](../../test/features/schedule/ui/day_complete_celebration_test.dart)
 - 🧪 [`test/features/schedule/ui/deadline_chips_test.dart`](../../test/features/schedule/ui/deadline_chips_test.dart)
+- 🧪 [`test/features/schedule/ui/schedule_task_list_test.dart`](../../test/features/schedule/ui/schedule_task_list_test.dart)
 - 🧪 [`test/features/schedule/ui/task_type_style_test.dart`](../../test/features/schedule/ui/task_type_style_test.dart)
 - 🧪 [`test/features/schedule/ui/week_navigator_test.dart`](../../test/features/schedule/ui/week_navigator_test.dart)
 
@@ -215,7 +218,7 @@ Reusable day plans. A WorkPlan holds template tasks and can be applied to chosen
 - **Depends on:** [`schedule`](#schedule), [`demo-data`](#demo-data)
 - **Used by:** [`schedule`](#schedule), [`persistence`](#persistence)
 
-<details><summary>7 source · 4 test files</summary>
+<details><summary>7 source · 5 test files</summary>
 
 - [`lib/features/schedule/state/schedule_state_provider.dart`](../../lib/features/schedule/state/schedule_state_provider.dart) _(shared)_
 - [`lib/features/work_plans/data/default_plan_templates.dart`](../../lib/features/work_plans/data/default_plan_templates.dart)
@@ -228,6 +231,7 @@ Reusable day plans. A WorkPlan holds template tasks and can be applied to chosen
 - 🧪 [`test/features/work_plans/data/default_plan_templates_test.dart`](../../test/features/work_plans/data/default_plan_templates_test.dart)
 - 🧪 [`test/features/work_plans/data/local_template_repository_test.dart`](../../test/features/work_plans/data/local_template_repository_test.dart)
 - 🧪 [`test/features/work_plans/data/plan_template_model_test.dart`](../../test/features/work_plans/data/plan_template_model_test.dart)
+- 🧪 [`test/features/work_plans/ui/work_plans_view_test.dart`](../../test/features/work_plans/ui/work_plans_view_test.dart)
 
 </details>
 
@@ -375,7 +379,7 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - **Decisions:** [0015](../../docs/decisions/0015-purchase-return-and-warranty-reminders.md), [0016](../../docs/decisions/0016-receipt-import-on-device.md), [0022](../../docs/decisions/0022-forms-ask-before-discarding.md), [0023](../../docs/decisions/0023-receipt-analysis-and-store-policies.md)
 - **Risk:** Table, column and status names ship to devices (schema v13, receipt columns v15) -- the tab says Receipts but code and storage stay `purchases`; renaming any of them is a migration. Notification kind names are part of each notification's id and payload, and the deadline channel id is immutable once created. Delivery cannot be proven by unit tests; verify on a device with the app closed and after a reboot. Receipt reading (camera, ML Kit, PDFium) is platform wiring that only a device can verify; the parser is heuristic, so the review screen must stay between it and the database.
 
-<details><summary>34 source · 25 test · 2 asset files</summary>
+<details><summary>35 source · 26 test · 2 asset files</summary>
 
 - [`lib/features/purchases/data/demo_purchases.dart`](../../lib/features/purchases/data/demo_purchases.dart)
 - [`lib/features/purchases/data/local_purchase_repository.dart`](../../lib/features/purchases/data/local_purchase_repository.dart)
@@ -401,6 +405,7 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - [`lib/features/purchases/services/receipt_capture.dart`](../../lib/features/purchases/services/receipt_capture.dart)
 - [`lib/features/purchases/state/purchase_provider.dart`](../../lib/features/purchases/state/purchase_provider.dart)
 - [`lib/features/purchases/state/store_policy_provider.dart`](../../lib/features/purchases/state/store_policy_provider.dart)
+- [`lib/features/purchases/ui/entry_fields.dart`](../../lib/features/purchases/ui/entry_fields.dart)
 - [`lib/features/purchases/ui/length_field.dart`](../../lib/features/purchases/ui/length_field.dart)
 - [`lib/features/purchases/ui/purchase_cards.dart`](../../lib/features/purchases/ui/purchase_cards.dart)
 - [`lib/features/purchases/ui/purchase_sheet.dart`](../../lib/features/purchases/ui/purchase_sheet.dart)
@@ -427,6 +432,7 @@ The Receipts tab. Track what you bought against its return window and warranty. 
 - 🧪 [`test/features/purchases/services/purchase_schedule_deadlines_test.dart`](../../test/features/purchases/services/purchase_schedule_deadlines_test.dart)
 - 🧪 [`test/features/purchases/state/purchase_provider_test.dart`](../../test/features/purchases/state/purchase_provider_test.dart)
 - 🧪 [`test/features/purchases/state/store_policy_provider_test.dart`](../../test/features/purchases/state/store_policy_provider_test.dart)
+- 🧪 [`test/features/purchases/ui/entry_fields_test.dart`](../../test/features/purchases/ui/entry_fields_test.dart)
 - 🧪 [`test/features/purchases/ui/parse_price_cents_test.dart`](../../test/features/purchases/ui/parse_price_cents_test.dart)
 - 🧪 [`test/features/purchases/ui/purchase_cards_test.dart`](../../test/features/purchases/ui/purchase_cards_test.dart)
 - 🧪 [`test/features/purchases/ui/purchases_view_test.dart`](../../test/features/purchases/ui/purchases_view_test.dart)
@@ -664,10 +670,11 @@ Theme, motion (respects reduce-motion), glass and neo components, the user-facin
 
 - **Decisions:** [0007](../../docs/decisions/0007-i18n-seam-without-localisation.md), [0018](../../docs/decisions/0018-bundled-font-and-text-contrast-floor.md), [0019](../../docs/decisions/0019-feature-folders.md), [0022](../../docs/decisions/0022-forms-ask-before-discarding.md)
 
-<details><summary>9 source · 12 test · 8 asset files</summary>
+<details><summary>10 source · 12 test · 8 asset files</summary>
 
 - [`lib/design_system/app_notices.dart`](../../lib/design_system/app_notices.dart)
 - [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart)
+- [`lib/design_system/choice_chips.dart`](../../lib/design_system/choice_chips.dart)
 - [`lib/design_system/discard_guard.dart`](../../lib/design_system/discard_guard.dart)
 - [`lib/design_system/empty_state.dart`](../../lib/design_system/empty_state.dart)
 - [`lib/design_system/glass_container.dart`](../../lib/design_system/glass_container.dart)
@@ -775,6 +782,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/core/result.dart`](../../lib/core/result.dart) | [`core`](#core) |
 | [`lib/design_system/app_notices.dart`](../../lib/design_system/app_notices.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/app_theme.dart`](../../lib/design_system/app_theme.dart) | [`design-system`](#design-system) |
+| [`lib/design_system/choice_chips.dart`](../../lib/design_system/choice_chips.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/discard_guard.dart`](../../lib/design_system/discard_guard.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/empty_state.dart`](../../lib/design_system/empty_state.dart) | [`design-system`](#design-system) |
 | [`lib/design_system/glass_container.dart`](../../lib/design_system/glass_container.dart) | [`design-system`](#design-system) |
@@ -848,6 +856,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/purchases/services/receipt_capture.dart`](../../lib/features/purchases/services/receipt_capture.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/state/purchase_provider.dart`](../../lib/features/purchases/state/purchase_provider.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/state/store_policy_provider.dart`](../../lib/features/purchases/state/store_policy_provider.dart) | [`purchases`](#purchases) |
+| [`lib/features/purchases/ui/entry_fields.dart`](../../lib/features/purchases/ui/entry_fields.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/length_field.dart`](../../lib/features/purchases/ui/length_field.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/purchase_cards.dart`](../../lib/features/purchases/ui/purchase_cards.dart) | [`purchases`](#purchases) |
 | [`lib/features/purchases/ui/purchase_sheet.dart`](../../lib/features/purchases/ui/purchase_sheet.dart) | [`purchases`](#purchases) |
@@ -862,6 +871,7 @@ Every source file under `lib/` and the feature(s) it belongs to.
 | [`lib/features/schedule/data/local_schedule_repository.dart`](../../lib/features/schedule/data/local_schedule_repository.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/data/schedule_repository.dart`](../../lib/features/schedule/data/schedule_repository.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/data/task_model.dart`](../../lib/features/schedule/data/task_model.dart) | [`schedule`](#schedule) |
+| [`lib/features/schedule/services/time_slots.dart`](../../lib/features/schedule/services/time_slots.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/state/schedule_state_provider.dart`](../../lib/features/schedule/state/schedule_state_provider.dart) | [`schedule`](#schedule) [`work-plans`](#work-plans) |
 | [`lib/features/schedule/ui/add_task_sheet.dart`](../../lib/features/schedule/ui/add_task_sheet.dart) | [`schedule`](#schedule) |
 | [`lib/features/schedule/ui/calendar_event_card.dart`](../../lib/features/schedule/ui/calendar_event_card.dart) | [`schedule`](#schedule) |

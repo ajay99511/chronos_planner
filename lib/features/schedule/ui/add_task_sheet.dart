@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'package:chronosky/features/schedule/ui/task_form_fields.dart';
 import 'package:chronosky/core/result.dart';
 import 'package:chronosky/design_system/app_theme.dart';
+import 'package:chronosky/design_system/choice_chips.dart';
 import 'package:chronosky/design_system/strings.dart';
 import 'package:chronosky/features/alarm_audio/ui/song_picker.dart';
 import 'package:chronosky/features/schedule/data/task_model.dart';
@@ -13,6 +14,8 @@ import 'package:chronosky/domain/reminder_lead.dart';
 import 'package:chronosky/domain/reminder_style.dart';
 import 'package:chronosky/features/analytics/services/intelligence_service.dart';
 import 'package:chronosky/features/analytics/state/analytics_provider.dart';
+import 'package:chronosky/features/schedule/services/time_slots.dart';
+import 'package:chronosky/features/schedule/ui/task_type_style.dart';
 import 'package:chronosky/features/settings/state/settings_provider.dart';
 
 enum _TaskDateMode { exactDate, weekdays }
@@ -27,6 +30,11 @@ class AddTaskSheet extends StatefulWidget {
   final bool showDateControls;
   final String? submitLabel;
 
+  /// The tasks already on [date], to warn about a clash before saving and
+  /// to suggest a free time. Null where there is no calendar to clash with
+  /// (a WorkPlan's own tasks): no warning rather than a wrong one.
+  final List<Task> Function(DateTime date)? existingTasksOn;
+
   const AddTaskSheet({
     super.key,
     required this.onAdd,
@@ -37,6 +45,7 @@ class AddTaskSheet extends StatefulWidget {
     this.availableDates = const [],
     this.showDateControls = true,
     this.submitLabel,
+    this.existingTasksOn,
   });
 
   @override
@@ -62,6 +71,9 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
   bool _endReminderEnabled = false;
   int _endReminderLead = 0;
   String? _formError;
+
+  /// What "Suggest a time" chose and why, under the times it changed.
+  String? _timeNote;
 
   final _intelService = IntelligenceService();
 
@@ -107,15 +119,78 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
     super.dispose();
   }
 
-  void _suggestOptimalTime() {
-    final analytics = Provider.of<AnalyticsProvider>(context, listen: false);
-    final peaks = analytics.energyPeaks;
-    final suggestion = _intelService.recommendTime(_selectedEnergy, peaks);
+  TimeRange? get _range => TimeRange.tryParse(_startTime, _endTime);
 
+  /// The days this task is being saved to.
+  List<DateTime> get _targetDates => !_isEditing &&
+          widget.showDateControls &&
+          _dateMode == _TaskDateMode.weekdays
+      ? _selectedRepeatDates
+      : [_selectedDate];
+
+  /// Other tasks on [date], never this one.
+  List<Task> _othersOn(DateTime date) => [
+        for (final t in widget.existingTasksOn?.call(date) ?? const <Task>[])
+          if (t.id != widget.editingTask?.id) t,
+      ];
+
+  /// Tasks the times as they stand would overlap, on any target day.
+  List<Task> get _clashes {
+    final range = _range;
+    if (range == null) return const [];
+    return [
+      for (final date in _targetDates)
+        for (final t in _othersOn(date))
+          if (TimeRange.tryParse(t.startTime, t.endTime)?.overlaps(range) ??
+              false)
+            t,
+    ];
+  }
+
+  void _setTimes(ClockTime start, int minutes) {
+    _startTime = start.formatted;
+    _endTime = start.plusMinutes(minutes).formatted;
+  }
+
+  /// Fills the times from the user's energy history, keeping the task's
+  /// length, and moving to the nearest free time on the day if the
+  /// suggested one is taken. Says what it did, under the times.
+  void _suggestOptimalTime() {
+    final peaks =
+        Provider.of<AnalyticsProvider>(context, listen: false).energyPeaks;
+    final learned = peaks.values.any((score) => score > 0);
+    final preferred = ClockTime.tryParse(
+      _intelService.recommendTime(_selectedEnergy, peaks),
+    )!;
+    final minutes = keptMinutes(_range);
+    final date = _targetDates.isEmpty ? _selectedDate : _targetDates.first;
+    final busy = [
+      for (final t in _othersOn(date))
+        if (TimeRange.tryParse(t.startTime, t.endTime) case final r?) r,
+    ];
+    final free = nearestFreeStart(
+      preferred: preferred,
+      minutes: minutes,
+      busy: busy,
+    );
+    final energy = _selectedEnergy.label.toLowerCase();
+    final why = !learned
+        ? 'a usual time for $energy-energy work; it learns from tasks you '
+            'complete'
+        : _selectedEnergy == TaskEnergyLevel.high
+            ? 'when you usually do your most work'
+            : 'a quieter part of your day';
     setState(() {
-      _startTime = suggestion;
-      final hour = ClockTime.tryParse(suggestion)?.hour ?? 9;
-      _endTime = '${((hour + 1) % 24).toString().padLeft(2, '0')}:00';
+      _formError = null;
+      _setTimes(free ?? preferred, minutes);
+      _timeNote = free == null
+          ? 'Suggested ${preferred.formatted}, $why. It overlaps other '
+              'tasks: there is no free ${durationLabel(minutes)} between '
+              '07:00 and 22:00.'
+          : free == preferred
+              ? 'Suggested ${preferred.formatted}: $why.'
+              : 'Suggested ${free.formatted}, the nearest free time to '
+                  '${preferred.formatted} ($why).';
     });
   }
 
@@ -194,7 +269,6 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
               EnergyPicker(
                 selected: _selectedEnergy,
                 onSelected: (e) => setState(() => _selectedEnergy = e),
-                onSuggestTime: _suggestOptimalTime,
               ),
               const SizedBox(height: 16),
               _buildReminderSelector(),
@@ -277,7 +351,8 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
           maxLines: 2,
           decoration: const InputDecoration(
             hintText: 'Add a description (optional)',
-            hintStyle: TextStyle(color: Colors.white12),
+            // textTertiary (4.6:1); white12 was about 1.3:1, nearly unseen.
+            hintStyle: TextStyle(color: AppColors.textTertiary),
             border: InputBorder.none,
           ),
         ),
@@ -462,8 +537,28 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
   }
 
   Widget _buildTimePickers() {
+    final range = _range;
+    final clashes = _clashes;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.sm,
+          children: [
+            const FormSectionLabel('TIME'),
+            // Beside the times it changes, not under Energy where its effect
+            // was off screen.
+            TextButton.icon(
+              key: const Key('suggest-time'),
+              onPressed: _suggestOptimalTime,
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: const Text('Suggest a time'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.action),
+            ),
+          ],
+        ),
         LayoutBuilder(
           builder: (context, constraints) {
             final stack = constraints.maxWidth < 340;
@@ -501,6 +596,41 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
             );
           },
         ),
+        const SizedBox(height: AppSpacing.sm + 4),
+        // The length as one tap; the end follows the start.
+        ChoiceRow<int>(
+          options: [
+            for (final m in taskDurationChoices)
+              Choice(durationLabel(m), m, key: Key('duration-$m')),
+          ],
+          selected: (m) => range != null && range.duration.inMinutes == m,
+          onSelected: (m) => setState(() {
+            _formError = null;
+            _timeNote = null;
+            _setTimes(range?.start ?? ClockTime.tryParse(_startTime)!, m);
+          }),
+        ),
+        if (_timeNote != null)
+          _TimeNote(
+            _timeNote!,
+            key: const Key('suggest-time-note'),
+            icon: Icons.auto_awesome_rounded,
+          ),
+        // Before saving, not only after: the toast after saving came once
+        // the choice was already made.
+        if (clashes.isNotEmpty)
+          _TimeNote(
+            clashes.length == 1
+                ? AppStrings.overlapsWithTask(
+                    clashes.first.title,
+                    clashes.first.startTime,
+                    clashes.first.endTime,
+                  )
+                : AppStrings.overlapsWithCount(clashes.length),
+            key: const Key('time-clash'),
+            icon: Icons.warning_amber_rounded,
+            warning: true,
+          ),
       ],
     );
   }
@@ -522,8 +652,11 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
         _formError = null;
         final f =
             '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+        _timeNote = null;
         if (isStart) {
-          _startTime = f;
+          // The end follows the start, so moving a meeting keeps its length
+          // instead of leaving an end before the new start.
+          _setTimes(ClockTime.tryParse(f)!, keptMinutes(_range));
         } else {
           _endTime = f;
         }
@@ -772,6 +905,44 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
       child: Text(
         widget.submitLabel ?? (_isEditing ? 'SAVE CHANGES' : 'CREATE TASK'),
         style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+}
+
+/// A short line under the times: what a suggestion did, or a clash.
+class _TimeNote extends StatelessWidget {
+  const _TimeNote(
+    this.text, {
+    super.key,
+    required this.icon,
+    this.warning = false,
+  });
+
+  final String text;
+  final IconData icon;
+  final bool warning;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = warning ? Colors.amberAccent : AppColors.textSecondary;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Semantics(
+        liveRegion: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: AppSpacing.xs + 2),
+            Expanded(
+              child: Text(
+                text,
+                style: AppTextStyles.bodySmall.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

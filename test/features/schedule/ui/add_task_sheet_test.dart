@@ -102,4 +102,114 @@ void main() {
       expect(find.text('09:00'), findsNothing);
     });
   });
+
+  group('times', () {
+    final day = DateTime(2026, 12, 30);
+
+    /// The sheet for a new task on [day], with [existing] already there,
+    /// and what it saved.
+    Future<List<Task>> pumpNew(
+      WidgetTester tester, {
+      List<Task> existing = const [],
+      Task? editing,
+    }) async {
+      final provider = scheduleProviderWith(
+        scheduleRepo: scheduleRepo,
+        templateRepo: templateRepo,
+        prefRepo: prefRepo,
+      );
+      addTearDown(provider.dispose);
+      final saved = <Task>[];
+      await pumpWithProviders(
+        tester,
+        AddTaskSheet(
+          editingTask: editing,
+          defaultDate: day,
+          showDateControls: false,
+          existingTasksOn: (d) => d == day ? existing : const [],
+          onAdd: (t, _) => saved.add(t),
+          onUpdate: saved.add,
+        ),
+        scheduleProvider: provider,
+        analyticsProvider: AnalyticsProvider(provider),
+        surfaceSize: const Size(500, 1600),
+      );
+      await tester.pumpAndSettle();
+      return saved;
+    }
+
+    testWidgets('a duration is one tap, and the end follows the start',
+        (tester) async {
+      await pumpNew(tester);
+      expect(find.text('09:00'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('duration-90')));
+      await tester.pump();
+      expect(find.text('10:30'), findsOneWidget);
+      final chip =
+          tester.widget<ChoiceChip>(find.byKey(const Key('duration-90')));
+      expect(chip.selected, isTrue);
+    });
+
+    testWidgets('a clash shows before saving; back-to-back does not',
+        (tester) async {
+      await pumpNew(
+        tester,
+        existing: [
+          taskFixture(
+            id: 'standup',
+            title: 'Standup',
+            startTime: '09:30',
+            endTime: '09:45',
+          ),
+        ],
+      );
+      expect(find.byKey(const Key('time-clash')), findsOneWidget);
+      expect(find.textContaining('Standup'), findsOneWidget);
+
+      // 09:00-09:30 ends as the standup starts: not a clash.
+      await tester.tap(find.byKey(const Key('duration-30')));
+      await tester.pump();
+      expect(find.byKey(const Key('time-clash')), findsNothing);
+    });
+
+    testWidgets('editing a task never clashes with itself', (tester) async {
+      final task = taskFixture(id: 'me', startTime: '09:00', endTime: '10:00');
+      await pumpNew(tester, existing: [task], editing: task);
+      expect(find.byKey(const Key('time-clash')), findsNothing);
+    });
+
+    testWidgets('a suggestion keeps the length, avoids a clash, and says so',
+        (tester) async {
+      // No history: medium energy suggests 14:00, which is taken.
+      await pumpNew(
+        tester,
+        existing: [
+          taskFixture(
+            id: 'review',
+            title: 'Review',
+            startTime: '14:00',
+            endTime: '15:00',
+          ),
+        ],
+      );
+      await tester.tap(find.byKey(const Key('duration-45')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('suggest-time')));
+      await tester.pump();
+
+      // 13:30-14:15 and 14:30 clash; 15:00-15:45 is the nearest free.
+      expect(find.text('15:00'), findsOneWidget);
+      expect(find.text('15:45'), findsOneWidget);
+      expect(find.byKey(const Key('time-clash')), findsNothing);
+      expect(
+        find.textContaining('nearest free time to 14:00'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('learns from tasks you complete'),
+        findsOneWidget,
+        reason: 'no history yet, and it says so',
+      );
+    });
+  });
 }

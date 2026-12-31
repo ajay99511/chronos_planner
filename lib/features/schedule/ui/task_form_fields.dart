@@ -152,12 +152,15 @@ class EnergyPicker extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onSelected,
-    required this.onSuggestTime,
+    this.onSuggestTime,
   });
 
   final TaskEnergyLevel selected;
   final ValueChanged<TaskEnergyLevel> onSelected;
-  final VoidCallback onSuggestTime;
+
+  /// Shows a "Suggest Optimal Time" button here when set. The task form
+  /// puts its suggestion beside the times instead.
+  final VoidCallback? onSuggestTime;
 
   @override
   Widget build(BuildContext context) {
@@ -171,16 +174,17 @@ class EnergyPicker extends StatelessWidget {
           runSpacing: AppSpacing.xs,
           children: [
             const FormSectionLabel('ENERGY LEVEL'),
-            TextButton(
-              onPressed: onSuggestTime,
-              child: const Text(
-                'Suggest Optimal Time',
-                style: TextStyle(
-                  fontSize: AppTextStyles.minFontSize,
-                  color: AppColors.neonCyan,
+            if (onSuggestTime != null)
+              TextButton(
+                onPressed: onSuggestTime,
+                child: const Text(
+                  'Suggest Optimal Time',
+                  style: TextStyle(
+                    fontSize: AppTextStyles.minFontSize,
+                    color: AppColors.neonCyan,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         ColorChoiceChips<TaskEnergyLevel>(

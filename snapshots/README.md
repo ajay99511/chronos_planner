@@ -13,7 +13,7 @@ All are 24-bit PNG without alpha, as Play requires, and well under its
 |---|---|---|---|---|
 | `00_feature_graphic_1024x500.png` | 1024 × 500 | Feature graphic | Logo, promise, three capabilities, Schedule and Receipts screens | Plan your days. Keep every receipt. |
 | `01_schedule_week_at_a_glance.png` | 1080 × 1920 | Phone screenshot 1 | Schedule: the rolling week, today's tasks with energy and reminders | Your whole week, at a glance |
-| `02_add_task_in_seconds.png` | 1080 × 1920 | Phone screenshot 2 | The New Task sheet, filled in | Add a task in seconds |
+| `02_add_task_in_seconds.png` | 1080 × 1920 | Phone screenshot 2 | The New Task sheet: length chips and a suggested free time | Add a task in seconds |
 | `03_receipts_return_windows.png` | 1080 × 1920 | Phone screenshot 3 | Receipts: countdowns to the last return day, refundable total | Never miss a return window |
 | `04_scan_receipt_on_device.png` | 1080 × 1920 | Phone screenshot 4 | Review receipt: what was read, where each value came from | Scan a receipt. We do the typing. |
 | `05_insights_energy_peaks.png` | 1080 × 1920 | Phone screenshot 5 | Insights: energy by hour, time by category | See when you work best |
